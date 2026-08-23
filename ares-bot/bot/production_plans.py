@@ -6928,16 +6928,38 @@ def zerg_macro_gas_stop_blocked(
     return (
         opp_race == "zerg"
         and ai_build == "macro"
-        and vespene < gas_ceiling
         and (
-            visible_corruptors >= corruptor_gate
+            now >= 300.0
             or (
+                vespene < gas_ceiling
+                and (
+                    visible_corruptors >= corruptor_gate
+                    or (
                 now >= escort_at
                 and fleet_onfield >= escort_fleet
                 and stalkers < stalker_floor
+                    )
+                )
             )
         )
     )
+
+
+def zerg_macro_upgrade_kept(upgrade_name: str) -> bool:
+    """O445:Macro冻结L2/L3研究，把约千气留给暴风/虚空/高模。"""
+    return str(upgrade_name).upper() in {
+        "PSISTORMTECH",
+        "PROTOSSAIRWEAPONSLEVEL1",
+        "PROTOSSAIRARMORSLEVEL1",
+        "PROTOSSSHIELDSLEVEL1",
+    }
+
+
+def zerg_macro_conversion_stalker_cap(
+    *, conversion_active: bool, dynamic_cap: int, conversion_cap: int = 12
+) -> int:
+    """O445:4虚空未成型时追猎最多12，停止用气追腐化数量放大。"""
+    return min(dynamic_cap, conversion_cap) if conversion_active else dynamic_cap
 
 
 def zerg_macro_emergency_gas_pull(

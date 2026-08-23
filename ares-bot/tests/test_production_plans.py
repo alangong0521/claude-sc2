@@ -248,6 +248,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
+    zerg_macro_upgrade_kept,
+    zerg_macro_conversion_stalker_cap,
     zerg_macro_emergency_gas_pull,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
@@ -2351,6 +2353,18 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         # 自定义 base
         self.assertEqual(pivot_stalker_cap(0, base=8), 8)
         self.assertEqual(pivot_stalker_cap(20, base=8), 30)
+        self.assertEqual(
+            zerg_macro_conversion_stalker_cap(
+                conversion_active=True, dynamic_cap=28
+            ),
+            12,
+        )
+        self.assertEqual(
+            zerg_macro_conversion_stalker_cap(
+                conversion_active=False, dynamic_cap=28
+            ),
+            28,
+        )
 
 
 class TestO96EscortAndTransitionExpand(unittest.TestCase):
@@ -6817,12 +6831,22 @@ class TestO381Plans(unittest.TestCase):
                 now=500.0, fleet_onfield=4, stalkers=5, vespene=500.0,
             )
         )
-        self.assertFalse(
+        self.assertTrue(
             zerg_macro_gas_stop_blocked(
                 opp_race="zerg", ai_build="macro", visible_corruptors=20,
                 now=900.0, fleet_onfield=12, stalkers=2, vespene=600.0,
             )
         )
+        self.assertFalse(
+            zerg_macro_gas_stop_blocked(
+                opp_race="zerg", ai_build="macro", visible_corruptors=0,
+                now=299.9, fleet_onfield=0, stalkers=0, vespene=518.0,
+            )
+        )
+        self.assertTrue(zerg_macro_upgrade_kept("PSISTORMTECH"))
+        self.assertTrue(zerg_macro_upgrade_kept("PROTOSSAIRWEAPONSLEVEL1"))
+        self.assertFalse(zerg_macro_upgrade_kept("PROTOSSSHIELDSLEVEL2"))
+        self.assertFalse(zerg_macro_upgrade_kept("PROTOSSAIRWEAPONSLEVEL3"))
         self.assertTrue(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro",

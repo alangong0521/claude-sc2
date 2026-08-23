@@ -277,6 +277,8 @@ from bot.production_plans import (
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
+    zerg_macro_upgrade_kept,
+    zerg_macro_conversion_stalker_cap,
     zerg_macro_emergency_gas_pull,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
@@ -2902,6 +2904,8 @@ class ProductionManager(Manager):
                 UpgradeId.PSISTORMTECH,
                 *(u for u in _upgrades if u != UpgradeId.PSISTORMTECH),
             ]
+        if self._opp_race == "zerg" and self._ai_build == "macro":
+            _upgrades = [u for u in _upgrades if zerg_macro_upgrade_kept(u.name)]
         # O368-①b(o367 尸检):FB 破产分支 —— no_money 自救 ≥3 连击
         # 期间升级(无论贵贱)全停,矿/气全部留给 FB 钉点;保命塔除外
         # 条款在防御侧,升级无豁免。FB 落成/threat 自动解除。
@@ -9621,7 +9625,19 @@ class ProductionManager(Manager):
                 1 for u in self.ai.enemy_units
                 if u.type_id == UnitID.CORRUPTOR
             )
-            _stalker_cap = pivot_stalker_cap(_corruptors)
+            _stalker_cap = zerg_macro_conversion_stalker_cap(
+                conversion_active=zerg_macro_voidray_conversion_active(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    corruptor_credit=self._corruptors_credited(),
+                    voidrays=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.VOIDRAY, include_pending=False
+                    ),
+                    now=self.ai.time,
+                    fleet_onfield=_fleet_for_escort,
+                ),
+                dynamic_cap=pivot_stalker_cap(_corruptors),
+            )
             for name in pv.anti_air_units:
                 uid = getattr(UnitID, name, None)
                 if uid is not None:
