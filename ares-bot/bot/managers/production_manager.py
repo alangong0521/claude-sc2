@@ -279,7 +279,9 @@ from bot.production_plans import (
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
     zerg_macro_conversion_stalker_cap,
+    zerg_macro_stalker_gas_cap_active,
     zerg_macro_emergency_gas_pull,
+    zerg_macro_gas_pull_allowed,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
@@ -9277,7 +9279,10 @@ class ProductionManager(Manager):
                 ),
                 fleet_tech_ready=self._fb_entities_now > 0,
             )
-            and not _zerg_macro_keep_gas
+            and zerg_macro_gas_pull_allowed(
+                keep_gas=_zerg_macro_keep_gas,
+                emergency_pull=_zerg_macro_emergency_pull,
+            )
             and (not _gas_pull_cooling or _zerg_macro_emergency_pull)
         ):
             if not self._o358_gas_pull and event_throttle_ok(
@@ -9626,15 +9631,20 @@ class ProductionManager(Manager):
                 if u.type_id == UnitID.CORRUPTOR
             )
             _stalker_cap = zerg_macro_conversion_stalker_cap(
-                conversion_active=zerg_macro_voidray_conversion_active(
+                conversion_active=zerg_macro_stalker_gas_cap_active(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
-                    corruptor_credit=self._corruptors_credited(),
-                    voidrays=self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.VOIDRAY, include_pending=False
-                    ),
                     now=self.ai.time,
-                    fleet_onfield=_fleet_for_escort,
+                    conversion_active=zerg_macro_voidray_conversion_active(
+                        opp_race=self._opp_race,
+                        ai_build=self._ai_build,
+                        corruptor_credit=self._corruptors_credited(),
+                        voidrays=self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.VOIDRAY, include_pending=False
+                        ),
+                        now=self.ai.time,
+                        fleet_onfield=_fleet_for_escort,
+                    ),
                 ),
                 dynamic_cap=pivot_stalker_cap(_corruptors),
             )

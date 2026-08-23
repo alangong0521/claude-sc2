@@ -6962,6 +6962,15 @@ def zerg_macro_conversion_stalker_cap(
     return min(dynamic_cap, conversion_cap) if conversion_active else dynamic_cap
 
 
+def zerg_macro_stalker_gas_cap_active(
+    *, opp_race: str, ai_build: str, now: float, conversion_active: bool
+) -> bool:
+    """O446:Macro 750s后永久保持追猎12帽，4虚空成型后也不重新吃气放量。"""
+    return conversion_active or (
+        opp_race == "zerg" and ai_build == "macro" and now >= 750.0
+    )
+
+
 def zerg_macro_emergency_gas_pull(
     *,
     opp_race: str,
@@ -6978,6 +6987,13 @@ def zerg_macro_emergency_gas_pull(
         and vespene >= gas_floor
         and minerals < mineral_ceiling
     )
+
+
+def zerg_macro_gas_pull_allowed(
+    *, keep_gas: bool, emergency_pull: bool
+) -> bool:
+    """O446:高气低矿紧急态覆盖常态保气门。"""
+    return not keep_gas or emergency_pull
 
 
 def zerg_macro_escort_fleet_suppressed(
@@ -7638,6 +7654,20 @@ def economic_strike_departure_allowed(
         and visible_enemy_air == 0
         and visible_hard_aa == 0
     )
+
+
+def economic_strike_air_abort_until(
+    *,
+    strike_active: bool,
+    visible_enemy_air: int,
+    now: float,
+    current_until: float,
+    duration: float = 20.0,
+) -> float:
+    """O446:打击期敌空军再现，刷新20s强制回防滞回。"""
+    if strike_active and visible_enemy_air > 0:
+        return max(current_until, now + duration)
+    return current_until
 
 
 def desperation_push_window(

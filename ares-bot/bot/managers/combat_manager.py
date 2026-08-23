@@ -64,6 +64,7 @@ from bot.production_plans import (
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
+    economic_strike_air_abort_until,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -140,6 +141,7 @@ class CombatManager(Manager):
         self._fleet_recall_target: Point2 | None = None
         # O217:基地残敌清剿事件去抖(激活边沿记一条,清除后复位)
         self._intruder_cleanup_active: bool = False
+        self._o446_economic_air_abort_until: float = 0.0
         self._o403_cleanup_logged: bool = False
         self._o403_cleanup_log_ts: float = -9999.0
         # O372-⑤(o371a g2 尸检):推进 commit 期 AA 重评簿记 —— 30s
@@ -1409,6 +1411,30 @@ class CombatManager(Manager):
         _economic_strike_active = getattr(
             self, "_o382_economic_strike_active", False
         )
+        _visible_enemy_air_for_abort = sum(
+            1 for u in self.ai.enemy_units
+            if u.is_flying and is_combat_type(u.type_id)
+        )
+        _old_abort_until = self._o446_economic_air_abort_until
+        self._o446_economic_air_abort_until = economic_strike_air_abort_until(
+            strike_active=_economic_strike_active,
+            visible_enemy_air=_visible_enemy_air_for_abort,
+            now=self.ai.time,
+            current_until=self._o446_economic_air_abort_until,
+        )
+        _economic_air_abort = self.ai.time < self._o446_economic_air_abort_until
+        if self._o446_economic_air_abort_until > _old_abort_until:
+            self._o382_economic_strike_active = False
+            if _old_abort_until <= self.ai.time:
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O446:经济打击敌空军再现,舰队强制回防20s"
+                        f"(空军={_visible_enemy_air_for_abort})"
+                    ),
+                })
+        if _economic_air_abort:
+            _economic_strike_active = False
         _air_recall_threshold = 6
         if _terminal_cleanup:
             _air_recall_threshold = 25
@@ -1464,7 +1490,9 @@ class CombatManager(Manager):
             ):
                 # O205:空军基地遇袭回防 —— 仅对空军生效,地面仍按原 attack_target
                 _is_fleet_air = unit_id in self._FLEET_AIR_TYPES
-                if _air_recall is not None and _is_fleet_air:
+                if _economic_air_abort and _is_fleet_air:
+                    _unit_attack_target = self._defend_anchor()
+                elif _air_recall is not None and _is_fleet_air:
                     _unit_attack_target = _air_recall
                 elif economic_strike_ground_holds_home(
                     is_fleet_air=_is_fleet_air,

@@ -234,6 +234,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
+    economic_strike_air_abort_until,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
     economic_strike_fleet_keeps_strategic_target,
@@ -251,6 +252,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_upgrade_kept,
     zerg_macro_conversion_stalker_cap,
     zerg_macro_emergency_gas_pull,
+    zerg_macro_gas_pull_allowed,
+    zerg_macro_stalker_gas_cap_active,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
@@ -2364,6 +2367,18 @@ class TestO94FirstWaveDefense(unittest.TestCase):
                 conversion_active=False, dynamic_cap=28
             ),
             28,
+        )
+        self.assertTrue(
+            zerg_macro_stalker_gas_cap_active(
+                opp_race="zerg", ai_build="macro", now=750.0,
+                conversion_active=False,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_stalker_gas_cap_active(
+                opp_race="zerg", ai_build="macro", now=749.9,
+                conversion_active=False,
+            )
         )
 
 
@@ -6853,6 +6868,12 @@ class TestO381Plans(unittest.TestCase):
                 vespene=800.0, minerals=199.9,
             )
         )
+        self.assertTrue(
+            zerg_macro_gas_pull_allowed(keep_gas=True, emergency_pull=True)
+        )
+        self.assertFalse(
+            zerg_macro_gas_pull_allowed(keep_gas=True, emergency_pull=False)
+        )
         self.assertFalse(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro",
@@ -7529,6 +7550,20 @@ class TestO381Plans(unittest.TestCase):
             economic_strike_departure_allowed(
                 target_available=True, visible_enemy_air=1, visible_hard_aa=0,
             )
+        )
+        self.assertEqual(
+            economic_strike_air_abort_until(
+                strike_active=True, visible_enemy_air=3,
+                now=900.0, current_until=0.0,
+            ),
+            920.0,
+        )
+        self.assertEqual(
+            economic_strike_air_abort_until(
+                strike_active=False, visible_enemy_air=3,
+                now=905.0, current_until=920.0,
+            ),
+            920.0,
         )
 
 
