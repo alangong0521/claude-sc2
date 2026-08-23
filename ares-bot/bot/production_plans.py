@@ -101,6 +101,38 @@ def carrier_support_cannon_batch_capped(
     )
 
 
+def carrier_support_cannon_dispatch_capped(
+    *,
+    active: bool,
+    cannon_entities_and_tracker: int,
+    survival_exempt: bool,
+    cap: int = 14,
+    survival_reserve: int = 1,
+) -> bool:
+    """O439:常规塔最多占13席，保留第14席给零塔新矿首塔。"""
+    limit = cap if survival_exempt else max(0, cap - survival_reserve)
+    return active and cannon_entities_and_tracker >= limit
+
+
+def carrier_support_cannon_targets(
+    *, capped: bool, main_target: int, expansion_target: int
+) -> tuple[int, int]:
+    """O439:硬账/批量预算触顶后，PSD最终塔目标归零。"""
+    return (0, 0) if capped else (main_target, expansion_target)
+
+
+def cannon_entity_ledger(*, entities: int, workers_en_route: int) -> int:
+    """O439:塔硬账包含未就绪实体；tracker只补尚未开工的派工。"""
+    return max(0, entities) + max(0, workers_en_route)
+
+
+def archon_morph_command_allowed(
+    *, eligible: bool, now: float, retry_at: float
+) -> bool:
+    """O439:同一对高模合体命令在重试窗内只发送一次。"""
+    return eligible and now >= retry_at
+
+
 def carrier_support_archon_morph_allowed(
     *,
     storm_researched: bool,

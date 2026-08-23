@@ -10,10 +10,14 @@ from bot.combat.templar_logic import (
     stormable_enemy,
 )
 from bot.production_plans import (
+    archon_morph_command_allowed,
+    cannon_entity_ledger,
     carrier_support_archon_morph_allowed,
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_capped,
+    carrier_support_cannon_dispatch_capped,
+    carrier_support_cannon_targets,
     carrier_support_package_active,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -125,6 +129,22 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
     assert not carrier_support_cannon_batch_capped(
         active=True, cannons_ready_or_pending=11, registration_paths=3
     )
+    assert cannon_entity_ledger(entities=8, workers_en_route=6) == 14
+    assert carrier_support_cannon_dispatch_capped(
+        active=True, cannon_entities_and_tracker=13, survival_exempt=False
+    )
+    assert not carrier_support_cannon_dispatch_capped(
+        active=True, cannon_entities_and_tracker=13, survival_exempt=True
+    )
+    assert carrier_support_cannon_dispatch_capped(
+        active=True, cannon_entities_and_tracker=14, survival_exempt=True
+    )
+    assert carrier_support_cannon_targets(
+        capped=True, main_target=6, expansion_target=4
+    ) == (0, 0)
+    assert carrier_support_cannon_targets(
+        capped=False, main_target=4, expansion_target=3
+    ) == (4, 3)
     assert carrier_support_archon_morph_allowed(
         storm_researched=True,
         templar_energies=[22.0, 48.0, 80.0],
@@ -139,4 +159,13 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
         storm_researched=True,
         templar_energies=[22.0, 48.0],
         archons=2,
+    )
+    assert archon_morph_command_allowed(
+        eligible=True, now=900.0, retry_at=900.0
+    )
+    assert not archon_morph_command_allowed(
+        eligible=True, now=905.0, retry_at=910.0
+    )
+    assert not archon_morph_command_allowed(
+        eligible=False, now=920.0, retry_at=910.0
     )

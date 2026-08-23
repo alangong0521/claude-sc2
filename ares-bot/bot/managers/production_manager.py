@@ -55,9 +55,13 @@ from bot.production_plans import (
     carrier_quota_active,
     carrier_quota_spawn,
     carrier_support_archon_morph_allowed,
+    archon_morph_command_allowed,
+    cannon_entity_ledger,
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_capped,
+    carrier_support_cannon_dispatch_capped,
+    carrier_support_cannon_targets,
     carrier_support_package_active,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -524,6 +528,8 @@ class ProductionManager(Manager):
         # O183:Zerg Timing/Rush 动态调首扩时间，优先保家再开二矿。
         self._opp_race: str = os.environ.get("OPPONENT_RACE", "").lower()
         self._ai_build: str = os.environ.get("AI_BUILD", "").lower()
+        # O439:原始Archon合体命令锁；失败最多10s后重试，成功期间不逐帧覆盖。
+        self._o439_archon_morph_retry_at: float = 0.0
         # O176:FB 已派工但买不起的让位信号,防御性初始化。
         self._fb_waiting: bool = False
         # O115-③:watchdog 开火记录(停滞确认的科技)——科技攒钱预留在
@@ -4370,26 +4376,27 @@ class ProductionManager(Manager):
             # 21 超顶被钳。硬顶同时关 main_siege 加强通道(下方)。
             # O391(o390双胜尸检):只数ready会让同帧在途批量越顶，
             # o390a/o390b塔峰仍达26/35；改为实体+tracker在途硬账。
-            _o377_cn_total = (
-                len(
-                    self.manager_mediator.get_own_structures_dict[
-                        UnitID.PHOTONCANNON
-                    ]
-                )
-                + self.manager_mediator.get_building_counter[
+            _o377_cn_total = cannon_entity_ledger(
+                entities=sum(
+                    1 for s in self.ai.structures
+                    if s.type_id == UnitID.PHOTONCANNON
+                ),
+                workers_en_route=self.manager_mediator.get_building_counter[
                     UnitID.PHOTONCANNON
-                ]
+                ],
             )
             _o377_hard_capped = (
                 cannon_hard_cap_active(_o377_cn_total)
                 or carrier_support_cannon_capped(
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
+                    cap=13,
                 )
                 or carrier_support_cannon_batch_capped(
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
                     registration_paths=max(1, self.ai.townhalls.ready.amount),
+                    cap=13,
                 )
             )
             cannons, _cannons_expansion = f2_global_cannon_cap(
@@ -4399,6 +4406,15 @@ class ProductionManager(Manager):
                 fb_done=self._fb_completed_at is not None,
                 threat_active=(self._threat_active or self._rush_active)
                 and not _o377_hard_capped,
+            )
+            # O439:carrier支援塔硬账/批量预算一旦触顶，PSD最终目标必须归零。
+            # 只关闭threat豁免仍会让局部少塔基地按to_count继续派工，重演总量越顶。
+            cannons, _cannons_expansion = carrier_support_cannon_targets(
+                capped=(
+                    _carrier_support_cannon_cap_active and _o377_hard_capped
+                ),
+                main_target=cannons,
+                expansion_target=_cannons_expansion,
             )
             if zerg_macro_cannon_capped(
                 opp_race=self._opp_race,
@@ -7005,17 +7021,23 @@ class ProductionManager(Manager):
             (u for u in _templars_onfield if u.energy <= 49.0),
             key=lambda u: u.energy,
         )
-        if _carrier_support_active and carrier_support_archon_morph_allowed(
+        _archon_morph_eligible = carrier_support_archon_morph_allowed(
             storm_researched=UpgradeId.PSISTORMTECH in self.ai.state.upgrades,
             templar_energies=[u.energy for u in _templars_onfield],
             archons=self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.ARCHON, include_pending=False
             ),
+        )
+        if _carrier_support_active and archon_morph_command_allowed(
+            eligible=_archon_morph_eligible,
+            now=self.ai.time,
+            retry_at=self._o439_archon_morph_retry_at,
         ):
             await self.ai._do_archon_morph(_low_energy_templars[:2])
+            self._o439_archon_morph_retry_at = self.ai.time + 10.0
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
-                "msg": "O436:低能高模合体执政官",
+                "msg": "O439:低能高模合体执政官(命令锁10s)",
             })
         if not self._o381_nexus_fund_active:
             self._rush_gateway_boost()  # E3d:rush 敌兵>叉子时追加 gateway
@@ -11053,24 +11075,24 @@ class ProductionManager(Manager):
             if local_defense_pylon_capped(_local_pylons):
                 return "pylon_local_cap"
         if sid == UnitID.PHOTONCANNON:
-            _macro_cannons_now = (
-                len(
-                    self.manager_mediator.get_own_structures_dict[
-                        UnitID.PHOTONCANNON
-                    ]
-                )
-                + self.manager_mediator.get_building_counter[
+            _macro_cannons_now = cannon_entity_ledger(
+                entities=sum(
+                    1 for s in self.ai.structures
+                    if s.type_id == UnitID.PHOTONCANNON
+                ),
+                workers_en_route=self.manager_mediator.get_building_counter[
                     UnitID.PHOTONCANNON
-                ]
+                ],
             )
-            if carrier_support_cannon_capped(
+            if carrier_support_cannon_dispatch_capped(
                 active=carrier_support_cannon_cap_active(
                     flow_name=self._flow.name,
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     now=self.ai.time,
                 ),
-                cannons_ready_or_pending=_macro_cannons_now,
+                cannon_entities_and_tracker=_macro_cannons_now,
+                survival_exempt=survival_exempt,
             ):
                 return "carrier_support_cannon_cap"
             if zerg_macro_cannon_capped(
