@@ -6977,6 +6977,8 @@ def zerg_macro_emergency_gas_pull(
     ai_build: str,
     vespene: float,
     minerals: float,
+    now: float = 0.0,
+    min_time: float = 900.0,
     gas_floor: float = 800.0,
     mineral_ceiling: float = 200.0,
 ) -> bool:
@@ -6984,6 +6986,7 @@ def zerg_macro_emergency_gas_pull(
     return (
         opp_race == "zerg"
         and ai_build == "macro"
+        and now >= min_time
         and vespene >= gas_floor
         and minerals < mineral_ceiling
     )
@@ -7662,12 +7665,22 @@ def economic_strike_air_abort_until(
     visible_enemy_air: int,
     now: float,
     current_until: float,
-    duration: float = 20.0,
+    duration: float = 90.0,
 ) -> float:
     """O446:打击期敌空军再现，刷新20s强制回防滞回。"""
     if strike_active and visible_enemy_air > 0:
         return max(current_until, now + duration)
     return current_until
+
+
+def economic_strike_economy_recall_active(
+    *, current_bases: int, peak_bases: int, was_active: bool,
+    trigger_bases: int = 2, recover_bases: int = 3,
+) -> bool:
+    """O447:曾达4矿后跌至2矿强制召回，恢复至少3矿才解除。"""
+    if was_active:
+        return current_bases < recover_bases
+    return peak_bases >= 4 and current_bases <= trigger_bases
 
 
 def desperation_push_window(

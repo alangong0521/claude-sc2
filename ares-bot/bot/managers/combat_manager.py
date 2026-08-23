@@ -65,6 +65,7 @@ from bot.production_plans import (
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
+    economic_strike_economy_recall_active,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -142,6 +143,7 @@ class CombatManager(Manager):
         # O217:基地残敌清剿事件去抖(激活边沿记一条,清除后复位)
         self._intruder_cleanup_active: bool = False
         self._o446_economic_air_abort_until: float = 0.0
+        self._o447_economic_collapse_recall: bool = False
         self._o403_cleanup_logged: bool = False
         self._o403_cleanup_log_ts: float = -9999.0
         # O372-⑤(o371a g2 尸检):推进 commit 期 AA 重评簿记 —— 30s
@@ -1435,6 +1437,24 @@ class CombatManager(Manager):
                 })
         if _economic_air_abort:
             _economic_strike_active = False
+        _old_collapse_recall = self._o447_economic_collapse_recall
+        self._o447_economic_collapse_recall = (
+            economic_strike_economy_recall_active(
+                current_bases=self.ai.townhalls.amount,
+                peak_bases=getattr(_pm, "_peak_townhalls", self.ai.townhalls.amount),
+                was_active=self._o447_economic_collapse_recall,
+            )
+        )
+        if self._o447_economic_collapse_recall:
+            self._o382_economic_strike_active = False
+            _economic_strike_active = False
+            if not _old_collapse_recall:
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O447:经济从4矿跌至2矿,舰队回防至恢复3矿"
+                    ),
+                })
         _air_recall_threshold = 6
         if _terminal_cleanup:
             _air_recall_threshold = 25
@@ -1490,7 +1510,10 @@ class CombatManager(Manager):
             ):
                 # O205:空军基地遇袭回防 —— 仅对空军生效,地面仍按原 attack_target
                 _is_fleet_air = unit_id in self._FLEET_AIR_TYPES
-                if _economic_air_abort and _is_fleet_air:
+                if (
+                    (_economic_air_abort or self._o447_economic_collapse_recall)
+                    and _is_fleet_air
+                ):
                     _unit_attack_target = self._defend_anchor()
                 elif _air_recall is not None and _is_fleet_air:
                     _unit_attack_target = _air_recall

@@ -235,6 +235,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
+    economic_strike_economy_recall_active,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
     economic_strike_fleet_keeps_strategic_target,
@@ -6865,7 +6866,13 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro",
-                vespene=800.0, minerals=199.9,
+                vespene=800.0, minerals=199.9, now=900.0,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_emergency_gas_pull(
+                opp_race="zerg", ai_build="macro",
+                vespene=900.0, minerals=100.0, now=899.9,
             )
         )
         self.assertTrue(
@@ -6877,7 +6884,7 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro",
-                vespene=799.9, minerals=100.0,
+                vespene=799.9, minerals=100.0, now=900.0,
             )
         )
         self.assertTrue(
@@ -7556,14 +7563,29 @@ class TestO381Plans(unittest.TestCase):
                 strike_active=True, visible_enemy_air=3,
                 now=900.0, current_until=0.0,
             ),
-            920.0,
+            990.0,
         )
         self.assertEqual(
             economic_strike_air_abort_until(
                 strike_active=False, visible_enemy_air=3,
-                now=905.0, current_until=920.0,
+                now=905.0, current_until=990.0,
             ),
-            920.0,
+            990.0,
+        )
+        self.assertTrue(
+            economic_strike_economy_recall_active(
+                current_bases=2, peak_bases=4, was_active=False
+            )
+        )
+        self.assertTrue(
+            economic_strike_economy_recall_active(
+                current_bases=2, peak_bases=4, was_active=True
+            )
+        )
+        self.assertFalse(
+            economic_strike_economy_recall_active(
+                current_bases=3, peak_bases=4, was_active=True
+            )
         )
 
 

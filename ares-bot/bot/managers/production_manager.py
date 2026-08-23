@@ -9260,6 +9260,7 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             vespene=self.ai.vespene,
             minerals=self.ai.minerals,
+            now=self.ai.time,
         )
         if (
             gas_to_minerals_needed(
