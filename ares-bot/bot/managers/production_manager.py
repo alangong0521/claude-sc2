@@ -63,6 +63,7 @@ from bot.production_plans import (
     carrier_support_cannon_dispatch_capped,
     carrier_support_cannon_targets,
     carrier_support_package_active,
+    carrier_support_tech_priority,
     carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -2825,6 +2826,20 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
         )
+        if (
+            not _rebuild_nexus
+            and not self._o381_nexus_fund_active
+            and carrier_support_tech_priority(
+                active=_carrier_support_active,
+                archive_present_or_pending=self._structure_present_or_pending(
+                    UnitID.TEMPLARARCHIVE
+                ),
+            )
+        ):
+            # O441:通用upgrade_tech_buildings在update尾部，F2/扩产已先花矿。
+            # 前移Twilight→Archive注册；tech progress/can_afford由原守卫统一处理。
+            await self._build_core_structure(UnitID.TWILIGHTCOUNCIL)
+            await self._build_core_structure(UnitID.TEMPLARARCHIVE)
         _upgrades = self._flow.upgrade_ids()
         # O435:支援包开启后优先研究灵能风暴；放在空军升级前，避免 L2/L3
         # 队列把 Storm 拖到 800s 混合主力之后。Archive 仍由下方带资金守卫的
@@ -4398,7 +4413,7 @@ class ProductionManager(Manager):
                 or carrier_support_cannon_batch_capped(
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
-                    registration_paths=max(1, self.ai.townhalls.ready.amount),
+                    registration_paths=max(6, self.ai.townhalls.ready.amount),
                     cap=13,
                 )
             )
@@ -6963,6 +6978,15 @@ class ProductionManager(Manager):
                     voidrays=self.manager_mediator.get_own_unit_count(
                         unit_type_id=UnitID.VOIDRAY, include_pending=False
                     ),
+                    now=self.ai.time,
+                    fleet_onfield=(
+                        self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.TEMPEST, include_pending=False
+                        )
+                        + self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.CARRIER, include_pending=False
+                        )
+                    ),
                 ),
             )
             and self.ai.can_afford(UnitID.STALKER)
@@ -9477,6 +9501,8 @@ class ProductionManager(Manager):
                 voidrays=self.manager_mediator.get_own_unit_count(
                     unit_type_id=UnitID.VOIDRAY, include_pending=False
                 ),
+                now=self.ai.time,
+                fleet_onfield=_fleet_for_escort,
             ),
         ):
             # O388-②:两座Gateway从900s起补到8追猎后自灭；同优先级
@@ -9623,6 +9649,15 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             corruptor_credit=_visible_corruptors_for_spawn,
             voidrays=_voidrays_for_conversion,
+            now=self.ai.time,
+            fleet_onfield=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                )
+            ),
         ):
             spawn.pop(UnitID.TEMPEST, None)
             spawn.pop(UnitID.CARRIER, None)

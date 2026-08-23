@@ -19,6 +19,7 @@ from bot.production_plans import (
     carrier_support_cannon_dispatch_capped,
     carrier_support_cannon_targets,
     carrier_support_package_active,
+    carrier_support_tech_priority,
     carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -67,6 +68,12 @@ def test_support_caps_are_matchup_specific():
     )
     assert not carrier_support_templar_reserves_gateway(
         active=True, current_or_pending=2, cap=3, archive_ready=False
+    )
+    assert carrier_support_tech_priority(
+        active=True, archive_present_or_pending=False
+    )
+    assert not carrier_support_tech_priority(
+        active=True, archive_present_or_pending=True
     )
 
 
@@ -138,6 +145,12 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
     )
     assert not carrier_support_cannon_batch_capped(
         active=True, cannons_ready_or_pending=11, registration_paths=3
+    )
+    assert not carrier_support_cannon_batch_capped(
+        active=True, cannons_ready_or_pending=7, registration_paths=6, cap=13
+    )
+    assert carrier_support_cannon_batch_capped(
+        active=True, cannons_ready_or_pending=8, registration_paths=6, cap=13
     )
     assert cannon_entity_ledger(entities=8, workers_en_route=6) == 14
     assert carrier_support_cannon_dispatch_capped(

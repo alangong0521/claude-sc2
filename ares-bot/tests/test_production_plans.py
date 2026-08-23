@@ -6714,6 +6714,18 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertTrue(
+            zerg_macro_voidray_conversion_active(
+                opp_race="zerg", ai_build="macro",
+                corruptor_credit=0, voidrays=0, now=750.0, fleet_onfield=5,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_conversion_active(
+                opp_race="zerg", ai_build="macro",
+                corruptor_credit=0, voidrays=0, now=749.9, fleet_onfield=5,
+            )
+        )
+        self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4
             )

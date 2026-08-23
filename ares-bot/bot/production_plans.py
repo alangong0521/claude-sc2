@@ -75,6 +75,13 @@ def carrier_support_templar_reserves_gateway(
     )
 
 
+def carrier_support_tech_priority(
+    *, active: bool, archive_present_or_pending: bool
+) -> bool:
+    """O441:支援包开启后，Archive科技链在F2/追加产能前抢先注册。"""
+    return active and not archive_present_or_pending
+
+
 def carrier_support_cannon_capped(
     *, active: bool, cannons_ready_or_pending: int, cap: int = 14
 ) -> bool:
@@ -6788,18 +6795,26 @@ def zerg_macro_voidray_conversion_active(
     ai_build: str,
     corruptor_credit: int,
     voidrays: int,
+    now: float = 0.0,
+    fleet_onfield: int = 0,
     corruptor_trigger: int = 4,
     voidray_target: int = 4,
+    preempt_at: float = 750.0,
+    preempt_fleet: int = 5,
 ) -> bool:
-    """O433/O434:4艘实际在场虚空成型前暂停新暴风/航母。
+    """O433/O434/O441:4艘实际在场虚空成型前暂停新暴风/航母。
 
     ``voidrays`` 必须传实际在场数，不得含在产；在产不等于已能接战，O434
     正是场上2艘+在产2艘时过早恢复暴风，随后两艘虚空被19腐化清空。
+    O441在799s仍0腐化、863s突现12腐化；750s且已有5舰时预防性启动。
     """
     return (
         opp_race == "zerg"
         and ai_build == "macro"
-        and corruptor_credit >= corruptor_trigger
+        and (
+            corruptor_credit >= corruptor_trigger
+            or (now >= preempt_at and fleet_onfield >= preempt_fleet)
+        )
         and voidrays < voidray_target
     )
 
