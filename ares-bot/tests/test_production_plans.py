@@ -250,6 +250,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
+    zerg_macro_voidray_target,
     zerg_macro_economic_air_support_ready,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
@@ -6891,6 +6892,20 @@ class TestO381Plans(unittest.TestCase):
             zerg_macro_voidray_direct_train_needed(
                 conversion_active=True, voidrays_onfield=0,
                 voidrays_or_pending=6,
+            )
+        )
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=7), 4)
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 6)
+        self.assertTrue(
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=True, voidrays_onfield=3,
+                voidrays_or_pending=6, target=6, field_floor=4, reserve_cap=8,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=True, voidrays_onfield=4,
+                voidrays_or_pending=6, target=6, field_floor=4, reserve_cap=8,
             )
         )
         self.assertTrue(

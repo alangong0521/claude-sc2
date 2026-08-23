@@ -276,6 +276,7 @@ from bot.production_plans import (
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
+    zerg_macro_voidray_target,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
@@ -7021,6 +7022,12 @@ class ProductionManager(Manager):
         _direct_voidrays_total = (
             _direct_voidrays_onfield + cy_unit_pending(self.ai, UnitID.VOIDRAY)
         )
+        _direct_voidray_target = zerg_macro_voidray_target(
+            visible_enemy_air=sum(
+                1 for u in self.ai.enemy_units
+                if u.is_flying and is_combat_type(u.type_id)
+            )
+        )
         _direct_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -7035,11 +7042,15 @@ class ProductionManager(Manager):
                     unit_type_id=UnitID.CARRIER, include_pending=False
                 )
             ),
+            voidray_target=_direct_voidray_target,
         )
         self._o443_voidray_direct_active = zerg_macro_voidray_direct_train_needed(
             conversion_active=_direct_voidray_conversion,
             voidrays_onfield=_direct_voidrays_onfield,
             voidrays_or_pending=_direct_voidrays_total,
+            target=_direct_voidray_target,
+            field_floor=4 if _direct_voidray_target >= 6 else 2,
+            reserve_cap=_direct_voidray_target + 2,
         )
         if (
             self._o443_voidray_direct_active
@@ -9786,6 +9797,12 @@ class ProductionManager(Manager):
         _voidrays_or_pending = (
             _voidrays_for_conversion + cy_unit_pending(self.ai, UnitID.VOIDRAY)
         )
+        _spawn_voidray_target = zerg_macro_voidray_target(
+            visible_enemy_air=sum(
+                1 for u in self.ai.enemy_units
+                if u.is_flying and is_combat_type(u.type_id)
+            )
+        )
         _voidray_conversion_active = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -9793,6 +9810,7 @@ class ProductionManager(Manager):
             voidrays=_voidrays_for_conversion,
             now=self.ai.time,
             fleet_onfield=_fleet_for_escort,
+            voidray_target=_spawn_voidray_target,
         )
         _voidray_normal_needed = zerg_macro_voidray_needed(
             opp_race=self._opp_race,
@@ -9809,6 +9827,7 @@ class ProductionManager(Manager):
                 and not self._o443_voidray_direct_active
             ),
             voidrays_or_pending=_voidrays_or_pending,
+            target=_spawn_voidray_target,
         ):
             spawn = {
                 UnitID.VOIDRAY: {"proportion": 0.4, "priority": 0},

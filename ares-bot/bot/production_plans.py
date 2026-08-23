@@ -6917,6 +6917,14 @@ def zerg_macro_voidray_direct_train_needed(
     )
 
 
+def zerg_macro_voidray_target(
+    *, visible_enemy_air: int, base_target: int = 4,
+    high_air_trigger: int = 8, high_target: int = 6,
+) -> int:
+    """O457:可见敌空军≥8时虚空目标4→6。"""
+    return high_target if visible_enemy_air >= high_air_trigger else base_target
+
+
 def zerg_macro_economic_air_support_ready(
     *, voidrays_onfield: int, min_voidrays: int = 2
 ) -> bool:
