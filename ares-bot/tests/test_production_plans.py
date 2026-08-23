@@ -2431,16 +2431,28 @@ class TestO94FirstWaveDefense(unittest.TestCase):
                 visible_ground=20, zealots=0,
             )
         )
+        self.assertTrue(
+            zerg_macro_early_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=600.0,
+                visible_ground=0, zealots=2,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_early_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=599.9,
+                visible_ground=0, zealots=2,
+            )
+        )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=800.0,
-                visible_ground=10,
+                opp_race="zerg", ai_build="macro", now=700.0,
+                visible_ground=0,
             ),
             4,
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=799.9,
+                opp_race="zerg", ai_build="macro", now=699.9,
                 visible_ground=20,
             ),
             2,
@@ -6896,6 +6908,12 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=7), 4)
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 6)
+        self.assertEqual(
+            zerg_macro_voidray_target(
+                visible_enemy_air=0, preemptive=True
+            ),
+            6,
+        )
         self.assertTrue(
             zerg_macro_voidray_direct_train_needed(
                 conversion_active=True, voidrays_onfield=3,

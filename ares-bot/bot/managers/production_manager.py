@@ -7026,7 +7026,8 @@ class ProductionManager(Manager):
             visible_enemy_air=sum(
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
-            )
+            ),
+            preemptive=(self.ai.time >= 650.0 and _support_fleet_onfield >= 5),
         )
         _direct_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -9801,7 +9802,8 @@ class ProductionManager(Manager):
             visible_enemy_air=sum(
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
-            )
+            ),
+            preemptive=(self.ai.time >= 650.0 and _fleet_for_escort >= 5),
         )
         _voidray_conversion_active = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,

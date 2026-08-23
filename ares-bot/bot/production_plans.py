@@ -6918,11 +6918,13 @@ def zerg_macro_voidray_direct_train_needed(
 
 
 def zerg_macro_voidray_target(
-    *, visible_enemy_air: int, base_target: int = 4,
+    *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
     high_air_trigger: int = 8, high_target: int = 6,
 ) -> int:
     """O457:可见敌空军≥8时虚空目标4→6。"""
-    return high_target if visible_enemy_air >= high_air_trigger else base_target
+    return high_target if (
+        preemptive or visible_enemy_air >= high_air_trigger
+    ) else base_target
 
 
 def zerg_macro_economic_air_support_ready(
@@ -7065,6 +7067,7 @@ def zerg_macro_early_ground_buffer_needed(
     now: float,
     visible_ground: int,
     zealots: int,
+    preempt_at: float = 600.0,
     max_time: float = 650.0,
     min_ground: int = 10,
     zealot_cap: int = 6,
@@ -7074,7 +7077,7 @@ def zerg_macro_early_ground_buffer_needed(
         opp_race == "zerg"
         and ai_build == "macro"
         and now <= max_time
-        and visible_ground >= min_ground
+        and (visible_ground >= min_ground or now >= preempt_at)
         and zealots < zealot_cap
     )
 
@@ -7114,14 +7117,14 @@ def zerg_macro_emergency_gas_pull(
 def zerg_macro_immortal_cap(
     *, opp_race: str, ai_build: str, now: float, visible_ground: int,
     base_cap: int = 2,
-    late_cap: int = 4, min_time: float = 800.0, min_ground: int = 10,
+    late_cap: int = 4, min_time: float = 700.0, min_ground: int = 10,
 ) -> int:
     """O455:800s后重地面波把不朽上限2抬到4。"""
     return late_cap if (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
-        and visible_ground >= min_ground
+        and (now >= 700.0 or visible_ground >= min_ground)
     ) else base_cap
 
 
