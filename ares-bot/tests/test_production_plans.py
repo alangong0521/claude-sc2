@@ -7574,17 +7574,17 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertTrue(
             economic_strike_economy_recall_active(
-                current_bases=2, peak_bases=4, was_active=False
+                current_bases=3, peak_bases=4, was_active=False
             )
         )
         self.assertTrue(
             economic_strike_economy_recall_active(
-                current_bases=2, peak_bases=4, was_active=True
+                current_bases=3, peak_bases=4, was_active=True
             )
         )
         self.assertFalse(
             economic_strike_economy_recall_active(
-                current_bases=3, peak_bases=4, was_active=True
+                current_bases=4, peak_bases=4, was_active=True
             )
         )
 

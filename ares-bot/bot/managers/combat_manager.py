@@ -608,6 +608,9 @@ class CombatManager(Manager):
             return self._defend_anchor()  # O37:主基塔够 → 蹲最暴露的分矿
         if stance == "retreat":
             return self.ai.start_location
+        if getattr(self, "_o447_economic_collapse_recall", False):
+            # O448:在战略目标入口截断，禁止召回期O390每帧重新激活/刷屏。
+            return self.ai.start_location
         _q5_last_stand = q5_last_stand_active(
             now=getattr(self.ai, "time", 0.0),
             fleet_count=(
@@ -1431,7 +1434,7 @@ class CombatManager(Manager):
                 self.ai._events.append({
                     "t": round(self.ai.time, 1),
                     "msg": (
-                        "O446:经济打击敌空军再现,舰队强制回防20s"
+                        "O446:经济打击敌空军再现,舰队强制回防90s"
                         f"(空军={_visible_enemy_air_for_abort})"
                     ),
                 })
@@ -1452,7 +1455,7 @@ class CombatManager(Manager):
                 self.ai._events.append({
                     "t": round(self.ai.time, 1),
                     "msg": (
-                        "O447:经济从4矿跌至2矿,舰队回防至恢复3矿"
+                        "O448:经济跌至3矿,舰队回主基至恢复4矿"
                     ),
                 })
         _air_recall_threshold = 6
@@ -1510,10 +1513,9 @@ class CombatManager(Manager):
             ):
                 # O205:空军基地遇袭回防 —— 仅对空军生效,地面仍按原 attack_target
                 _is_fleet_air = unit_id in self._FLEET_AIR_TYPES
-                if (
-                    (_economic_air_abort or self._o447_economic_collapse_recall)
-                    and _is_fleet_air
-                ):
+                if self._o447_economic_collapse_recall and _is_fleet_air:
+                    _unit_attack_target = self.ai.start_location
+                elif _economic_air_abort and _is_fleet_air:
                     _unit_attack_target = self._defend_anchor()
                 elif _air_recall is not None and _is_fleet_air:
                     _unit_attack_target = _air_recall

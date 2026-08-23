@@ -7675,9 +7675,9 @@ def economic_strike_air_abort_until(
 
 def economic_strike_economy_recall_active(
     *, current_bases: int, peak_bases: int, was_active: bool,
-    trigger_bases: int = 2, recover_bases: int = 3,
+    trigger_bases: int = 3, recover_bases: int = 4,
 ) -> bool:
-    """O447:曾达4矿后跌至2矿强制召回，恢复至少3矿才解除。"""
+    """O447/O448:曾达4矿后跌至3矿即召回，恢复4矿才解除。"""
     if was_active:
         return current_bases < recover_bases
     return peak_bases >= 4 and current_bases <= trigger_bases
