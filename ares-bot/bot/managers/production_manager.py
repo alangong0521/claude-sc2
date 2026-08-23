@@ -286,6 +286,8 @@ from bot.production_plans import (
     zerg_macro_early_ground_buffer_needed,
     zerg_macro_emergency_gas_pull,
     zerg_macro_gas_pull_allowed,
+    zerg_macro_immortal_cap,
+    zerg_macro_collapse_ground_buffer_needed,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
@@ -6963,6 +6965,12 @@ class ProductionManager(Manager):
             self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.OBSERVER)
             + cy_unit_pending(self.ai, UnitID.OBSERVER)
         )
+        _support_visible_ground = sum(
+            1 for u in self.ai.enemy_units
+            if not u.is_structure
+            and not u.is_flying
+            and is_combat_type(u.type_id)
+        )
         _support_observer_needed = carrier_support_unit_needed(
             active=_carrier_support_active,
             current_or_pending=_support_observers_now,
@@ -6973,8 +6981,16 @@ class ProductionManager(Manager):
         _support_immortal_needed = carrier_support_unit_needed(
             active=_carrier_support_active,
             current_or_pending=_immortals_now,
-            cap=carrier_support_unit_cap(
-                "IMMORTAL", opp_race=self._opp_race, ai_build=self._ai_build
+            cap=zerg_macro_immortal_cap(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                now=self.ai.time,
+                visible_ground=_support_visible_ground,
+                base_cap=carrier_support_unit_cap(
+                    "IMMORTAL",
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                ),
             ),
         )
         if not self._o381_nexus_fund_active and (
@@ -7183,11 +7199,20 @@ class ProductionManager(Manager):
             visible_ground=_visible_zerg_ground_combat,
             zealots=_zealots_now,
         )
+        _collapse_ground_buffer = zerg_macro_collapse_ground_buffer_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            current_bases=self.ai.townhalls.amount,
+            visible_ground=_visible_zerg_ground_combat,
+            zealots=_zealots_now,
+        )
         if (
             not self._o381_nexus_fund_active
             and not _support_templar_reserve
             and (
                 _early_ground_buffer
+                or _collapse_ground_buffer
                 or zerg_macro_ground_screen_needed(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
@@ -7196,7 +7221,11 @@ class ProductionManager(Manager):
                     zealots=_zealots_now,
                 )
             )
-            and (_early_ground_buffer or not self.ai.can_afford(UnitID.STALKER))
+            and (
+                _early_ground_buffer
+                or _collapse_ground_buffer
+                or not self.ai.can_afford(UnitID.STALKER)
+            )
             and self.ai.can_afford(UnitID.ZEALOT)
         ):
             for _gw in structures_dict[UnitID.GATEWAY]:
@@ -9343,6 +9372,7 @@ class ProductionManager(Manager):
             vespene=self.ai.vespene,
             minerals=self.ai.minerals,
             now=self.ai.time,
+            current_bases=self.ai.townhalls.amount,
         )
         if (
             gas_to_minerals_needed(

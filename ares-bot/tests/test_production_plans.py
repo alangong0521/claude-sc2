@@ -259,6 +259,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_emergency_gas_pull,
     zerg_macro_gas_pull_allowed,
     zerg_macro_stalker_gas_cap_active,
+    zerg_macro_immortal_cap,
+    zerg_macro_collapse_ground_buffer_needed,
     zerg_macro_stargate_floor_needed,
     zerg_macro_early_ground_buffer_needed,
     zerg_macro_escort_fleet_suppressed,
@@ -2409,6 +2411,32 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             zerg_macro_early_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=650.1,
                 visible_ground=20, zealots=0,
+            )
+        )
+        self.assertEqual(
+            zerg_macro_immortal_cap(
+                opp_race="zerg", ai_build="macro", now=800.0,
+                visible_ground=10,
+            ),
+            4,
+        )
+        self.assertEqual(
+            zerg_macro_immortal_cap(
+                opp_race="zerg", ai_build="macro", now=799.9,
+                visible_ground=20,
+            ),
+            2,
+        )
+        self.assertTrue(
+            zerg_macro_collapse_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=2, visible_ground=10, zealots=3,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_collapse_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=3, visible_ground=10, zealots=3,
             )
         )
 
@@ -6917,6 +6945,18 @@ class TestO381Plans(unittest.TestCase):
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro",
                 vespene=800.0, minerals=199.9, now=900.0,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_emergency_gas_pull(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=2, vespene=600.0, minerals=100.0,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_emergency_gas_pull(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=3, vespene=600.0, minerals=100.0,
             )
         )
         self.assertFalse(

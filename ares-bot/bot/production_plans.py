@@ -7060,17 +7060,57 @@ def zerg_macro_emergency_gas_pull(
     vespene: float,
     minerals: float,
     now: float = 0.0,
+    current_bases: int = 99,
     min_time: float = 900.0,
     gas_floor: float = 800.0,
     mineral_ceiling: float = 200.0,
 ) -> bool:
     """O430:Macro高气低矿危机绕过O359的30s冷却。"""
+    effective_gas_floor = 600.0 if current_bases <= 2 else gas_floor
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
-        and vespene >= gas_floor
+        and vespene >= effective_gas_floor
         and minerals < mineral_ceiling
+    )
+
+
+def zerg_macro_immortal_cap(
+    *, opp_race: str, ai_build: str, now: float, visible_ground: int,
+    base_cap: int = 2,
+    late_cap: int = 4, min_time: float = 800.0, min_ground: int = 10,
+) -> int:
+    """O455:800s后重地面波把不朽上限2抬到4。"""
+    return late_cap if (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now >= min_time
+        and visible_ground >= min_ground
+    ) else base_cap
+
+
+def zerg_macro_collapse_ground_buffer_needed(
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    current_bases: int,
+    visible_ground: int,
+    zealots: int,
+    min_time: float = 800.0,
+    max_bases: int = 2,
+    min_ground: int = 10,
+    zealot_cap: int = 8,
+) -> bool:
+    """O455:经济崩塌期用纯矿狂热补到8，替空军守住地面收入点。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now >= min_time
+        and current_bases <= max_bases
+        and visible_ground >= min_ground
+        and zealots < zealot_cap
     )
 
 
