@@ -82,6 +82,13 @@ def carrier_support_tech_priority(
     return active and not archive_present_or_pending
 
 
+def carrier_support_robo_priority(
+    *, active: bool, robo_present_or_pending: bool
+) -> bool:
+    """O450:支援期Robo被拆后与Archive同级前移重建。"""
+    return active and not robo_present_or_pending
+
+
 def carrier_support_cannon_capped(
     *, active: bool, cannons_ready_or_pending: int, cap: int = 14
 ) -> bool:
@@ -6960,6 +6967,52 @@ def zerg_macro_conversion_stalker_cap(
 ) -> int:
     """O445:4虚空未成型时追猎最多12，停止用气追腐化数量放大。"""
     return min(dynamic_cap, conversion_cap) if conversion_active else dynamic_cap
+
+
+def zerg_macro_stargate_floor_needed(
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    stargates: int,
+    fleet_onfield: int,
+    minerals: float,
+    vespene: float,
+    min_time: float = 450.0,
+    target: int = 5,
+    fleet_ceiling: int = 12,
+) -> bool:
+    """O450:Macro 450s起在舰队12前确保5星门产能地板。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now >= min_time
+        and stargates < target
+        and fleet_onfield < fleet_ceiling
+        and minerals >= 150.0
+        and vespene >= 150.0
+    )
+
+
+def zerg_macro_early_ground_buffer_needed(
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    visible_ground: int,
+    zealots: int,
+    max_time: float = 650.0,
+    min_ground: int = 10,
+    zealot_cap: int = 6,
+) -> bool:
+    """O450:650s前重地面波用纯矿狂热缓冲，保气给支援科技/舰队。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now <= max_time
+        and visible_ground >= min_ground
+        and zealots < zealot_cap
+    )
 
 
 def zerg_macro_stalker_gas_cap_active(

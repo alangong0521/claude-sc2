@@ -65,6 +65,7 @@ from bot.production_plans import (
     carrier_support_cannon_targets,
     carrier_support_package_active,
     carrier_support_tech_priority,
+    carrier_support_robo_priority,
     carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -280,6 +281,8 @@ from bot.production_plans import (
     zerg_macro_upgrade_kept,
     zerg_macro_conversion_stalker_cap,
     zerg_macro_stalker_gas_cap_active,
+    zerg_macro_stargate_floor_needed,
+    zerg_macro_early_ground_buffer_needed,
     zerg_macro_emergency_gas_pull,
     zerg_macro_gas_pull_allowed,
     zerg_macro_escort_fleet_suppressed,
@@ -2894,6 +2897,45 @@ class ProductionManager(Manager):
             # 前移Twilight→Archive注册；tech progress/can_afford由原守卫统一处理。
             await self._build_core_structure(UnitID.TWILIGHTCOUNCIL)
             await self._build_core_structure(UnitID.TEMPLARARCHIVE)
+        if (
+            not _rebuild_nexus
+            and not self._o381_nexus_fund_active
+            and carrier_support_robo_priority(
+                active=_carrier_support_active,
+                robo_present_or_pending=self._structure_present_or_pending(
+                    UnitID.ROBOTICSFACILITY
+                ),
+            )
+        ):
+            await self._build_core_structure(UnitID.ROBOTICSFACILITY)
+        _support_fleet_onfield = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
+            )
+            + self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            )
+        )
+        if zerg_macro_stargate_floor_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            stargates=(
+                len(self.manager_mediator.get_own_structures_dict[UnitID.STARGATE])
+                + self.manager_mediator.get_building_counter[UnitID.STARGATE]
+            ),
+            fleet_onfield=_support_fleet_onfield,
+            minerals=self.ai.minerals,
+            vespene=self.ai.vespene,
+        ):
+            _rc_o450 = self._dispatch_structure(
+                UnitID.STARGATE, self.ai.start_location, critical=True
+            )
+            if _rc_o450 == "dispatched":
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": "O450:Zerg Macro五星门产能地板",
+                })
         _upgrades = self._flow.upgrade_ids()
         # O435:支援包开启后优先研究灵能风暴；放在空军升级前，避免 L2/L3
         # 队列把 Storm 拖到 800s 混合主力之后。Archive 仍由下方带资金守卫的
@@ -7099,22 +7141,31 @@ class ProductionManager(Manager):
             and not u.is_flying
             and is_combat_type(u.type_id)
         )
+        _zealots_now = (
+            self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.ZEALOT)
+            + cy_unit_pending(self.ai, UnitID.ZEALOT)
+        )
+        _early_ground_buffer = zerg_macro_early_ground_buffer_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            visible_ground=_visible_zerg_ground_combat,
+            zealots=_zealots_now,
+        )
         if (
             not self._o381_nexus_fund_active
             and not _support_templar_reserve
-            and zerg_macro_ground_screen_needed(
-                opp_race=self._opp_race,
-                ai_build=self._ai_build,
-                visible_ground_combat=_visible_zerg_ground_combat,
-                corruptor_credit=self._corruptors_credited(),
-                zealots=(
-                    self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.ZEALOT
-                    )
-                    + cy_unit_pending(self.ai, UnitID.ZEALOT)
-                ),
+            and (
+                _early_ground_buffer
+                or zerg_macro_ground_screen_needed(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    visible_ground_combat=_visible_zerg_ground_combat,
+                    corruptor_credit=self._corruptors_credited(),
+                    zealots=_zealots_now,
+                )
             )
-            and not self.ai.can_afford(UnitID.STALKER)
+            and (_early_ground_buffer or not self.ai.can_afford(UnitID.STALKER))
             and self.ai.can_afford(UnitID.ZEALOT)
         ):
             for _gw in structures_dict[UnitID.GATEWAY]:

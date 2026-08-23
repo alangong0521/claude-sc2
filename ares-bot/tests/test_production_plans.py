@@ -256,6 +256,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_emergency_gas_pull,
     zerg_macro_gas_pull_allowed,
     zerg_macro_stalker_gas_cap_active,
+    zerg_macro_stargate_floor_needed,
+    zerg_macro_early_ground_buffer_needed,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
@@ -2380,6 +2382,30 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             zerg_macro_stalker_gas_cap_active(
                 opp_race="zerg", ai_build="macro", now=749.9,
                 conversion_active=False,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_stargate_floor_needed(
+                opp_race="zerg", ai_build="macro", now=450.0,
+                stargates=3, fleet_onfield=4, minerals=150, vespene=150,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_stargate_floor_needed(
+                opp_race="zerg", ai_build="macro", now=449.9,
+                stargates=3, fleet_onfield=4, minerals=150, vespene=150,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_early_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=500.0,
+                visible_ground=10, zealots=2,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_early_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=650.1,
+                visible_ground=20, zealots=0,
             )
         )
 
