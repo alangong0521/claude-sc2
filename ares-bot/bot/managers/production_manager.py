@@ -56,6 +56,7 @@ from bot.production_plans import (
     carrier_quota_spawn,
     carrier_support_archon_morph_allowed,
     carrier_support_cannon_batch_capped,
+    carrier_support_cannon_cap_active,
     carrier_support_cannon_capped,
     carrier_support_package_active,
     carrier_support_unit_cap,
@@ -2809,6 +2810,12 @@ class ProductionManager(Manager):
             now=self.ai.time,
             first_fleet_seen=self._first_fleet_seen(),
         )
+        _carrier_support_cannon_cap_active = carrier_support_cannon_cap_active(
+            flow_name=self._flow.name,
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+        )
         _upgrades = self._flow.upgrade_ids()
         # O435:支援包开启后优先研究灵能风暴；放在空军升级前，避免 L2/L3
         # 队列把 Storm 拖到 800s 混合主力之后。Archive 仍由下方带资金守卫的
@@ -4376,11 +4383,11 @@ class ProductionManager(Manager):
             _o377_hard_capped = (
                 cannon_hard_cap_active(_o377_cn_total)
                 or carrier_support_cannon_capped(
-                    active=_carrier_support_active,
+                    active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
                 )
                 or carrier_support_cannon_batch_capped(
-                    active=_carrier_support_active,
+                    active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
                     registration_paths=max(1, self.ai.townhalls.ready.amount),
                 )
@@ -11057,12 +11064,11 @@ class ProductionManager(Manager):
                 ]
             )
             if carrier_support_cannon_capped(
-                active=carrier_support_package_active(
+                active=carrier_support_cannon_cap_active(
                     flow_name=self._flow.name,
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     now=self.ai.time,
-                    first_fleet_seen=self._first_fleet_seen(),
                 ),
                 cannons_ready_or_pending=_macro_cannons_now,
             ):

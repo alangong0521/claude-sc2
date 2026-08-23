@@ -5410,9 +5410,10 @@ class TestO365Fixes(unittest.TestCase):
 
     def test_expansion_defense_guard_active(self):
         # O371-①a(o370b 三局裸奔实证):分矿防御守卫去 zerg 门
-        # zerg timing/rush 与原门完全一致(行为不变)
+        # O438:Macro重建矿同样需要开工即持续首塔守卫。
         self.assertTrue(expansion_defense_guard_active("zerg", "timing"))
         self.assertTrue(expansion_defense_guard_active("zerg", "rush"))
+        self.assertTrue(expansion_defense_guard_active("zerg", "macro"))
         self.assertFalse(expansion_defense_guard_active("zerg", "power"))
         # terran 全 build 生效(o370b 死因 = 本门)
         self.assertTrue(expansion_defense_guard_active("terran", "power"))
@@ -6462,15 +6463,20 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         macro = {**base, "ai_build": "macro", "now": 650.0}
-        self.assertFalse(zerg_rush_economic_strike_window(**macro))
+        self.assertTrue(zerg_rush_economic_strike_window(**macro))
+        self.assertFalse(
+            zerg_rush_economic_strike_window(
+                **{**macro, "fleet_count": 11}
+            )
+        )
         self.assertTrue(
             zerg_rush_economic_strike_window(
-                **{**macro, "fleet_count": 16}
+                **{**macro, "fleet_count": 12}
             )
         )
         self.assertFalse(
             zerg_rush_economic_strike_window(
-                **{**macro, "now": 649.9, "fleet_count": 16}
+                **{**macro, "now": 649.9, "fleet_count": 12}
             )
         )
 

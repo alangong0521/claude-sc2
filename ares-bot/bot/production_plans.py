@@ -71,6 +71,22 @@ def carrier_support_cannon_capped(
     return active and cannons_ready_or_pending >= cap
 
 
+def carrier_support_cannon_cap_active(
+    *,
+    flow_name: str,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    start_at: float = 420.0,
+) -> bool:
+    """O438:塔投资闸按时间独立启用，不等待首舰才认账已派塔工。"""
+    return (
+        flow_name == "carrier"
+        and (opp_race, ai_build) in _CARRIER_SUPPORT_MATCHUPS
+        and now >= start_at
+    )
+
+
 def carrier_support_cannon_batch_capped(
     *,
     active: bool,
@@ -6552,9 +6568,10 @@ def zerg_rush_economic_strike_window(
     min_time: float = 720.0,
     min_fleet: int = 8,
 ) -> bool:
-    """O390/O415:Zerg Rush/Macro 波间隙主动斩最外围经济。"""
+    """O390/O415/O438:Zerg Rush/Macro 波间隙主动斩最外围经济。"""
     effective_min_time = 650.0 if ai_build == "macro" else min_time
-    effective_min_fleet = 16 if ai_build == "macro" else min_fleet
+    # O438:Macro 实机峰值14、旧16门整局不可达，敌方由5矿滚到8矿。
+    effective_min_fleet = 12 if ai_build == "macro" else min_fleet
     return (
         opp_race == "zerg"
         and ai_build in ("rush", "macro")
@@ -8073,9 +8090,10 @@ def expansion_defense_guard_active(opp_race: str, ai_build: str) -> bool:
     裸奔 60-80s 被 ~495-510s 首波(25-30 supply M&M+坦克)准点
     收走。去门:zerg timing/rush 返回值与原门完全一致(行为
     不变,只放宽),terran 全 build 生效;protoss 尚无尸检证据,
-    不放宽。
+    不放宽。O438 Macro 在1264/1337s重建矿后不进本守卫，第二座新矿
+    落成约10s即裸奔掉落；Macro 同样放宽，Power/Air仍无证据不动。
     """
-    return (opp_race == "zerg" and ai_build in ("timing", "rush")) or (
+    return (opp_race == "zerg" and ai_build in ("timing", "rush", "macro")) or (
         opp_race == "terran"
     )
 

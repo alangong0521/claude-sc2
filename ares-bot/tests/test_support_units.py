@@ -12,6 +12,7 @@ from bot.combat.templar_logic import (
 from bot.production_plans import (
     carrier_support_archon_morph_allowed,
     carrier_support_cannon_batch_capped,
+    carrier_support_cannon_cap_active,
     carrier_support_cannon_capped,
     carrier_support_package_active,
     carrier_support_unit_cap,
@@ -106,6 +107,12 @@ def test_observer_stays_leashed_and_avoids_air_threats():
 
 
 def test_support_cannon_cap_and_spent_templar_archon_morph():
+    assert carrier_support_cannon_cap_active(
+        flow_name="carrier", opp_race="zerg", ai_build="macro", now=420.0
+    )
+    assert not carrier_support_cannon_cap_active(
+        flow_name="carrier", opp_race="zerg", ai_build="macro", now=419.9
+    )
     assert carrier_support_cannon_capped(
         active=True, cannons_ready_or_pending=14
     )
