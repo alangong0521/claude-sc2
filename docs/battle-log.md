@@ -13393,3 +13393,33 @@ Terran Macro：
    1 skipped**；voidray/production/combat/main import smoke通过。下一局验收：
    虚空继续存活；两矿期更早转矿并形成3-4不朽+6-8狂热，保住经济与8+暴风
    进入终局，争取首胜。
+
+## O456 Zerg Macro 第四十三轮（Victory 1959.9s；首个正式胜局）
+
+- 正式有效 **Victory 1959.9s**，Zerg Macro攻坚取得首胜，当前连胜1。autopsy、
+  14点state聚合、录像基地时间线均已完成。录像开矿：我方二/三/四/五/六矿
+  224.8/405.1/1047.5/1189.0/1723.1s；电脑多次重建，最后Hatchery@1916.6s。
+- 目标编成完整兑现并存活到终局：21暴风+4虚空+8追猎+4不朽+3高模+观察者，
+  6矿、200人口；资源峰19765矿/9846气。虚空专属微操、两矿转矿、4不朽与
+  狂热缓冲共同把此前换血败局转为压倒性胜局。
+- 关键进程：1133s已有15暴风+5虚空+3不朽；1302s为19暴风+3虚空+4不朽；
+  1475s为19暴风+4虚空+4不朽；1591s敌只剩幼虫/蛋/少量地面，舰队21+4完整。
+  1538s起O403残敌终结模式，1716s已“可见结构=0”，但最终到1959.9s才结束，
+  搜残仍耗约240-420s。
+- 终局慢的根因：`terminal_cleanup_patrol_order`仅取敌出生点最近6个扩张，Zerg
+  多次在远端重建；全部兵种又共用一个`attack_target`串行巡逻，且目标必须实际
+  visible才换点。最近5局（O452-O456） **1胜4负**，连胜1，尚未认证。
+
+### O456 已落地（胜局同等纪律的3项优化）
+
+1. **Zerg Macro巡逻点6→12**：新增`terminal_cleanup_patrol_limit`，Zerg Macro
+   残敌模式覆盖敌侧最近12个扩张点，其他组合维持6。
+2. **按兵种并行搜残lane**：新增`terminal_cleanup_patrol_lane`；在无可见敌单位/
+   结构时，TEMPEST/VOIDRAY/STALKER/IMMORTAL/HIGHTEMPLAR/OBSERVER分别指向不同
+   未开视野扩张点，25舰队不再整团串行扫图。
+3. **巡逻目标20s超时换点**：新增`terminal_cleanup_patrol_advance`；当前点已可见
+   或选中20s仍未揭视野即轮换，避免路径/旧目标卡住终局搜索。
+4. 新增Zerg/非Zerg巡逻数量、Void/Observer lane、19.9/20s换点边界测试；
+   `py_compile`通过；定向 **600 passed**；完整项目 **942 passed, 1 skipped**；
+   voidray/production/combat/main import smoke通过。下一局继续同组合，验收胜法复现
+   与搜残提速；认证目标仍是最近5局≥3胜且3连胜。

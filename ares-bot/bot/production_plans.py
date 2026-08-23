@@ -3049,6 +3049,33 @@ def terminal_cleanup_patrol_order(
     )[:limit]
 
 
+def terminal_cleanup_patrol_limit(opp_race: str, ai_build: str) -> int:
+    """O456:Zerg Macro重建点分散，终局巡逻覆盖12矿而非6矿。"""
+    return 12 if opp_race == "zerg" and ai_build == "macro" else 6
+
+
+def terminal_cleanup_patrol_lane(unit_name: str, lane_count: int) -> int:
+    """O456:按兵种稳定拆分并行搜残lane。"""
+    if lane_count <= 0:
+        return 0
+    order = {
+        "TEMPEST": 0,
+        "VOIDRAY": 1,
+        "STALKER": 2,
+        "IMMORTAL": 3,
+        "HIGHTEMPLAR": 4,
+        "OBSERVER": 5,
+    }
+    return order.get(str(unit_name).upper(), 0) % lane_count
+
+
+def terminal_cleanup_patrol_advance(
+    *, visible: bool, now: float, selected_at: float, timeout: float = 20.0
+) -> bool:
+    """O456:巡逻点20s未揭视野也换点，避免旧目标卡住整支舰队。"""
+    return visible or now - selected_at >= timeout
+
+
 def tech_yields_to_threat(threat_active: bool, rush_active: bool) -> bool:
     """O67(VeryHard Terran Rush game_01 实证):E9 威胁激活时,追加产能/舰队航标
     让位塔链。纯逻辑,可单测。

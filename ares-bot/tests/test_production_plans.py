@@ -281,6 +281,9 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_profile,
     terminal_cleanup_target_class,
     terminal_cleanup_patrol_order,
+    terminal_cleanup_patrol_limit,
+    terminal_cleanup_patrol_lane,
+    terminal_cleanup_patrol_advance,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -1961,6 +1964,20 @@ class TestTerminalCleanup(unittest.TestCase):
         self.assertEqual(
             terminal_cleanup_patrol_order(points, (100.0, 100.0), limit=3),
             [(100.0, 100.0), (80.0, 80.0), (70.0, 70.0)],
+        )
+        self.assertEqual(terminal_cleanup_patrol_limit("zerg", "macro"), 12)
+        self.assertEqual(terminal_cleanup_patrol_limit("terran", "macro"), 6)
+        self.assertEqual(terminal_cleanup_patrol_lane("VOIDRAY", 6), 1)
+        self.assertEqual(terminal_cleanup_patrol_lane("OBSERVER", 6), 5)
+        self.assertTrue(
+            terminal_cleanup_patrol_advance(
+                visible=False, now=120.0, selected_at=100.0
+            )
+        )
+        self.assertFalse(
+            terminal_cleanup_patrol_advance(
+                visible=False, now=119.9, selected_at=100.0
+            )
         )
 
 

@@ -82,6 +82,9 @@ from bot.production_plans import (
     terminal_cleanup_profile,
     terminal_cleanup_target_class,
     terminal_cleanup_patrol_order,
+    terminal_cleanup_patrol_limit,
+    terminal_cleanup_patrol_lane,
+    terminal_cleanup_patrol_advance,
     q5_last_stand_active,
     terran_timing_force_push_allowed,
 )
@@ -553,6 +556,10 @@ class CombatManager(Manager):
         patrol_xy = terminal_cleanup_patrol_order(
             [(p.x, p.y) for p in self.ai.expansion_locations_list],
             (focus.x, focus.y),
+            limit=terminal_cleanup_patrol_limit(
+                getattr(self.ai.production_manager, "_opp_race", ""),
+                getattr(self.ai.production_manager, "_ai_build", ""),
+            ),
         )
         target_class = terminal_cleanup_target_class(
             known_townhalls=known_townhalls.amount,
@@ -572,8 +579,14 @@ class CombatManager(Manager):
             if not hasattr(self, "_o425_cleanup_patrol"):
                 self._o425_cleanup_patrol = cycle(patrol_points)
                 self._o425_cleanup_target = next(self._o425_cleanup_patrol)
-            if self.ai.is_visible(self._o425_cleanup_target):
+                self._o425_cleanup_target_at = self.ai.time
+            if terminal_cleanup_patrol_advance(
+                visible=self.ai.is_visible(self._o425_cleanup_target),
+                now=self.ai.time,
+                selected_at=getattr(self, "_o425_cleanup_target_at", 0.0),
+            ):
                 self._o425_cleanup_target = next(self._o425_cleanup_patrol)
+                self._o425_cleanup_target_at = self.ai.time
             return self._o425_cleanup_target
         if target_class == "combat":
             return combat_units.closest_to(focus).position
@@ -1556,6 +1569,23 @@ class CombatManager(Manager):
                     ),
                 })
         self._o386_strike_split_active = _strike_split
+        _cleanup_unseen_points: list[Point2] = []
+        if _terminal_cleanup and not self.ai.enemy_structures and not self.ai.enemy_units:
+            _cleanup_patrol_xy = terminal_cleanup_patrol_order(
+                [(p.x, p.y) for p in self.ai.expansion_locations_list],
+                (
+                    self.ai.focused_enemy_start().x,
+                    self.ai.focused_enemy_start().y,
+                ),
+                limit=terminal_cleanup_patrol_limit(
+                    getattr(_pm, "_opp_race", ""),
+                    getattr(_pm, "_ai_build", ""),
+                ),
+            )
+            _cleanup_unseen_points = [
+                Point2(p) for p in _cleanup_patrol_xy
+                if not self.ai.is_visible(Point2(p))
+            ]
         for spec in self._army.by_role("ATTACKING"):
             combat = self._combat_dispatch.get(spec.combat)
             if combat is None:
@@ -1568,7 +1598,13 @@ class CombatManager(Manager):
             ):
                 # O205:空军基地遇袭回防 —— 仅对空军生效,地面仍按原 attack_target
                 _is_fleet_air = unit_id in self._FLEET_AIR_TYPES
-                if self._o447_economic_collapse_recall and _is_fleet_air:
+                if _cleanup_unseen_points:
+                    _unit_attack_target = _cleanup_unseen_points[
+                        terminal_cleanup_patrol_lane(
+                            unit_id.name, len(_cleanup_unseen_points)
+                        )
+                    ]
+                elif self._o447_economic_collapse_recall and _is_fleet_air:
                     _unit_attack_target = self.ai.start_location
                 elif _economic_air_abort and _is_fleet_air:
                     _unit_attack_target = self._defend_anchor()
