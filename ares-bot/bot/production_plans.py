@@ -5754,6 +5754,7 @@ def cannon_investment_freeze(
     enemy_corruptors: int,
     wave_active: bool,
     corruptor_min: int = 4,
+    corruptor_credit: int = 0,
 ) -> bool:
     """O369-⑤(o368b g2 实证):塔投资总量闸。纯逻辑,可单测。
 
@@ -5763,14 +5764,19 @@ def cannon_investment_freeze(
     supply,O367-⑤c 同口径)仍可按 wave floor 补 —— 冻结管常态
     投资,不管波到脸的生死窗。
     O370-①a(o369 双 lane 尸检,6/6 局误触发真回归):触发口径
-    改认**实际可见腐化 ≥corruptor_min** —— 旧判据「t>600 且
+    改认腐化 ≥corruptor_min。O434 起调用方传60s粘滞信用，而非只认
+    当前视野：腐化海离开视野后仍应冻结常态新增塔，不能在819-860s
+    再花约450矿补3塔、拖慢虚空转换。旧判据「t>600 且
     (腐化≥4 或舰队<8)」在舰队成型前恒真,t>600 常开,全部在
     敌可见腐化=0(或腐化首见前 270-360s)开火,与 spec「腐化
     ≥4」系统性不符(o369a g1 三矿钳 0 塔被 29 地面抄丢、o369b
-    g1 三矿 target=0 裸奔 44s 被拆)。腐化计数从 enemies 读,
-    与 zt_golden_window_push 的腐化口径一致(调用方同一计数)。
+    g1 三矿 target=0 裸奔 44s 被拆)。粘滞信用仍只在真实看见腐化后
+    建账，不会复活旧版的舰队规模误触发。
     """
-    return (not wave_active) and enemy_corruptors >= corruptor_min
+    return (
+        not wave_active
+        and max(enemy_corruptors, corruptor_credit) >= corruptor_min
+    )
 
 
 def cannon_freeze_clamp(
@@ -6555,11 +6561,22 @@ def zerg_rush_late_stalker_escort_needed(
     min_time: float = 900.0,
     min_fleet: int = 8,
     stalker_floor: int = 8,
+    voidray_conversion_active: bool = False,
+    conversion_stalker_floor: int = 12,
 ) -> bool:
-    """O388/O414:Zerg Rush/Macro 腐化转型前补追猎护航。"""
+    """O388/O414/O434:Zerg Rush/Macro 腐化转型前补追猎护航。
+
+    Macro 常态补到16；反腐化虚空转换期间临时钳到12，避免六门把矿全部
+    吃成追猎，导致星门只有1-2虚空能在首轮腐化海前成型。转换完成后自动
+    恢复16地板。
+    """
     effective_min_time = 500.0 if ai_build == "macro" else min_time
     effective_min_fleet = 4 if ai_build == "macro" else min_fleet
-    effective_floor = 16 if ai_build == "macro" else stalker_floor
+    effective_floor = (
+        conversion_stalker_floor
+        if ai_build == "macro" and voidray_conversion_active
+        else (16 if ai_build == "macro" else stalker_floor)
+    )
     return (
         opp_race == "zerg"
         and ai_build in ("rush", "macro")
@@ -6620,7 +6637,11 @@ def zerg_macro_voidray_conversion_active(
     corruptor_trigger: int = 4,
     voidray_target: int = 4,
 ) -> bool:
-    """O433:4虚空成型前暂停新暴风/航母，5星门并行反腐化。"""
+    """O433/O434:4艘实际在场虚空成型前暂停新暴风/航母。
+
+    ``voidrays`` 必须传实际在场数，不得含在产；在产不等于已能接战，O434
+    正是场上2艘+在产2艘时过早恢复暴风，随后两艘虚空被19腐化清空。
+    """
     return (
         opp_race == "zerg"
         and ai_build == "macro"

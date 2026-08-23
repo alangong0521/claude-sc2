@@ -4167,9 +4167,10 @@ class ProductionManager(Manager):
             # 数量;35+ 波(wave_active,O367-⑤c 同口径)仍可按
             # wave floor 补 —— 冻结管常态投资,不管波到脸的生死窗。
             # O370-①a(o369 双 lane 尸检,6/6 局误触发真回归):触发
-            # 改认实际可见腐化 ≥4(旧判据舰队<8 在成型前恒真,t>600
-            # 常开,全部在敌 0 腐化时开火);腐化计数从 enemies 读,
-            # 与 zt_golden_window_push 同口径。
+            # 改认腐化信用 ≥4(旧判据舰队<8 在成型前恒真,t>600
+            # 常开,全部在敌 0 腐化时开火)。O434:改传60s粘滞信用 ——
+            # 819-860s 腐化离视野时新增3塔约耗450矿，首虚空拖到859.8s；
+            # 真实见过腐化后应持续冻结。
             # O370-①b/①c:钳制断向下棘轮(钳 max(现有,冻结启动时
             # 注册 target 快照),塔被拆按快照补回)+新矿首批豁免
             # (落成 <120s 的新矿每座 +1 名额,O368-④a 同口径,
@@ -4182,6 +4183,7 @@ class ProductionManager(Manager):
                     if u.type_id == UnitID.CORRUPTOR
                 ),
                 wave_active=self._visible_enemy_army_supply() > 35.0,
+                corruptor_credit=self._corruptors_credited(),
             )
             if _o370_freeze_now and not self._o369_cannon_freeze:
                 # 冻结启动边沿:快照注册 target(棘轮的锚)
@@ -6831,6 +6833,14 @@ class ProductionManager(Manager):
                     )
                     + cy_unit_pending(self.ai, UnitID.STALKER)
                 ),
+                voidray_conversion_active=zerg_macro_voidray_conversion_active(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    corruptor_credit=self._corruptors_credited(),
+                    voidrays=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.VOIDRAY, include_pending=False
+                    ),
+                ),
             )
             and self.ai.can_afford(UnitID.STALKER)
         ):
@@ -9290,6 +9300,14 @@ class ProductionManager(Manager):
             now=self.ai.time,
             fleet_count=_fleet_for_escort,
             stalkers=_stalkers_for_escort,
+            voidray_conversion_active=zerg_macro_voidray_conversion_active(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                corruptor_credit=self._corruptors_credited(),
+                voidrays=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                ),
+            ),
         ):
             # O388-②:两座Gateway从900s起补到8追猎后自灭；同优先级
             # 放在舰队配方前，确保腐化19条显形前已有地面对空护航。
@@ -9425,11 +9443,10 @@ class ProductionManager(Manager):
         ):
             spawn.pop(UnitID.CARRIER, None)
             force_gap = self._flow.save_up
-        _voidrays_for_conversion = (
-            self.manager_mediator.get_own_unit_count(
-                unit_type_id=UnitID.VOIDRAY
-            )
-            + cy_unit_pending(self.ai, UnitID.VOIDRAY)
+        # O434(o434 859.8s 1虚空/900s 2虚空却恢复暴风):转换完成只认
+        # 实际在场；在产虚空尚不能接战，不能拿来凑“4艘成型”。
+        _voidrays_for_conversion = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
         )
         if zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,

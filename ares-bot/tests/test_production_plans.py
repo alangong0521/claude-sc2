@@ -5262,10 +5262,14 @@ class TestO365Fixes(unittest.TestCase):
         self.assertFalse(reanchor_fallback_default("ROBOTICSFACILITY", 5))
 
     def test_cannon_investment_freeze(self):
-        # O370-①a(o369 尸检):触发只认实际可见腐化 ≥4
+        # O370-①a/O434:调用方传实际可见或60s粘滞腐化信用 ≥4
         # 腐化 ≥4 → 冻结(o368b g2 腐化波档)
         self.assertTrue(cannon_investment_freeze(4, False))
         self.assertTrue(cannon_investment_freeze(9, False))
+        # O434:当前视野归零但60s信用仍为4，继续冻结新增塔。
+        self.assertTrue(
+            cannon_investment_freeze(0, False, corruptor_credit=4)
+        )
         # 敌 0 腐化 → 不冻结(o369 6/6 局误触发档:旧判据舰队<8
         # 在 t>600 常开,腐化首见前 270-360s 就开火)
         self.assertFalse(cannon_investment_freeze(0, False))
@@ -6584,6 +6588,25 @@ class TestO381Plans(unittest.TestCase):
                 **{**macro, "stalkers": 15}
             )
         )
+        # O434:虚空转换期追猎临时钳12，把矿留给星门；完成后恢复16。
+        self.assertFalse(
+            zerg_rush_late_stalker_escort_needed(
+                **{
+                    **macro,
+                    "stalkers": 12,
+                    "voidray_conversion_active": True,
+                }
+            )
+        )
+        self.assertTrue(
+            zerg_rush_late_stalker_escort_needed(
+                **{
+                    **macro,
+                    "stalkers": 11,
+                    "voidray_conversion_active": True,
+                }
+            )
+        )
         self.assertFalse(
             zerg_rush_late_stalker_escort_needed(
                 **{**macro, "now": 499.9}
@@ -6673,6 +6696,13 @@ class TestO381Plans(unittest.TestCase):
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
                 corruptor_credit=4, voidrays=4,
+            )
+        )
+        # O434 运行时必须传在场数：2在场+2在产仍按2，继续暂停主舰。
+        self.assertTrue(
+            zerg_macro_voidray_conversion_active(
+                opp_race="zerg", ai_build="macro",
+                corruptor_credit=4, voidrays=2,
             )
         )
         self.assertTrue(
