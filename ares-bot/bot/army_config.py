@@ -44,7 +44,7 @@ COMBAT_KINDS = (
     "siege_offensive", "medivac_support", "medivac_transport", "templar_caster",
     "ghost_offensive", "raven_support", "queen_support", "reaper_harass",
     "infestor_caster", "dt_offensive", "carrier_offensive", "warp_prism_offensive",
-    "immortal_offensive", "observer_support",
+    "immortal_offensive", "observer_support", "voidray_offensive",
 )
 
 # 种族块键(army_composition.yml 支持 per-race:顶层 protoss/terran/zerg 各一套 units)

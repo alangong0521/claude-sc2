@@ -26,6 +26,7 @@ from bot.combat.stalker_offensive import StalkerOffensive
 from bot.combat.templar_caster import TemplarCaster
 from bot.combat.tempest_offensive import TempestOffensive
 from bot.combat.warp_prism_offensive import WarpPrismOffensive
+from bot.combat.voidray_offensive import VoidrayOffensive
 from bot.production_plans import (
     carrier_push_safe,
     carrier_push_fleet_floor,
@@ -130,6 +131,7 @@ class CombatManager(Manager):
         self.immortal_offensive: BaseUnit = ImmortalOffensive(ai, config, mediator)
         self.observer_support: BaseUnit = ObserverSupport(ai, config, mediator)
         self.carrier_offensive: BaseUnit = CarrierOffensive(ai, config, mediator)
+        self.voidray_offensive: BaseUnit = VoidrayOffensive(ai, config, mediator)
         # 兵种组成从 army_composition.yml 读(单一真相源,按 bot 种族选块),决定指挥哪些兵种、
         # 用哪个 combat class。不再写死只指挥 TEMPEST —— 加兵种只改 yaml。
         from bot.army_config import ArmyComposition, bot_race_name
@@ -196,6 +198,7 @@ class CombatManager(Manager):
             "immortal_offensive": self.immortal_offensive,  # O435:不朽重甲集火
             "observer_support": self.observer_support,      # O435:观察者跟队反隐
             "carrier_offensive": self.carrier_offensive,    # O12/O14:航母锚点放机+残血后撤
+            "voidray_offensive": self.voidray_offensive,    # O454:虚空贴暴风/棱镜/撤退
         }
 
     # 静态防御(镜像 bot/main.py _STATIC_DEFENCE,避免循环 import)

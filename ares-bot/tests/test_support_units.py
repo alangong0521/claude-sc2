@@ -13,6 +13,11 @@ from bot.combat.templar_logic import (
     storm_prefers_air_targets,
     stormable_enemy,
 )
+from bot.combat.voidray_logic import (
+    voidray_should_align,
+    voidray_should_retreat,
+    voidray_target_priority,
+)
 from bot.production_plans import (
     archon_morph_command_allowed,
     cannon_entity_ledger,
@@ -224,4 +229,30 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
     )
     assert not archon_morph_command_allowed(
         eligible=False, now=920.0, retry_at=920.0
+    )
+
+
+def test_voidray_escorts_aligns_and_retreats():
+    armored_air = voidray_target_priority(
+        armored=True, flying=True, can_attack_air=True, health=200
+    )
+    ground_light = voidray_target_priority(
+        armored=False, flying=False, can_attack_air=False, health=20
+    )
+    assert armored_air > ground_light
+    assert voidray_should_align(
+        ability_available=True, armored_targets_in_range=1
+    )
+    assert not voidray_should_align(
+        ability_available=True, armored_targets_in_range=0
+    )
+    assert voidray_should_retreat(
+        shield_health_percentage=0.2,
+        enemy_air_threats=1,
+        friendly_air_escorts=4,
+    )
+    assert voidray_should_retreat(
+        shield_health_percentage=1.0,
+        enemy_air_threats=5,
+        friendly_air_escorts=2,
     )

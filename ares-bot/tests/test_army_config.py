@@ -280,17 +280,18 @@ class TestNewCombatKinds(unittest.TestCase):
     def test_combat_kinds_count(self):
         # O435 新增 immortal_offensive / observer_support 两个底层 bot。
         from bot.army_config import COMBAT_KINDS
-        self.assertEqual(len(COMBAT_KINDS), 18)
-        self.assertEqual(len(set(COMBAT_KINDS)), 18)  # 无重复
+        self.assertEqual(len(COMBAT_KINDS), 19)
+        self.assertEqual(len(set(COMBAT_KINDS)), 19)  # 无重复
 
     def test_o435_support_kinds_accepted(self):
         ac = ArmyComposition.from_dict({"units": [
             {"id": "immortal", "combat": "immortal_offensive"},
             {"id": "observer", "combat": "observer_support"},
+            {"id": "voidray", "combat": "voidray_offensive"},
         ]})
         self.assertEqual(
             [u.combat for u in ac.units],
-            ["immortal_offensive", "observer_support"],
+            ["immortal_offensive", "observer_support", "voidray_offensive"],
         )
 
     def test_unknown_combat_still_rejected(self):

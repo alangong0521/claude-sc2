@@ -93,8 +93,8 @@ protoss:
       notes: 凤凰,对空;重力灄取需专属类(UseAbility)。
     - id: VOIDRAY
       proportion: 0.0
-      combat: default
-      notes: 虚空,对重甲/巨像。
+      combat: voidray_offensive
+      notes: O454 虚空贴暴风护航、腐化/大龙重甲棱镜、劣势撤退。
     - id: CARRIER
       proportion: 0.0
       combat: carrier_offensive   # O24:启用(default 对航母是 bug — StutterUnitBack 恒退不放机);调参后实机验证
