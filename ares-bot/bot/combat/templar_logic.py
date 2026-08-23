@@ -26,3 +26,29 @@ def storm_cast_allowed(
         and targets >= min_targets
         and now - last_cast_at >= command_cooldown
     )
+
+
+def storm_prefers_air_targets(
+    *, flying_targets: int, total_targets: int, min_flying_targets: int = 5
+) -> bool:
+    """O437:腐化/维京大团优先按纯空军簇选点。
+
+    常规 ``avoid_own_ground`` 会在空军贴着我方地面屏障时拒绝施法；只在
+    至少五个真实飞行目标成团时承担友军地面溅射风险，确保反空军 Storm
+    不会永远停留在候选阶段。
+    """
+    return total_targets >= flying_targets >= min_flying_targets
+
+
+def storm_cast_confirmed(
+    *, energy_before: float, energy_now: float, min_energy_spent: float = 60.0
+) -> bool:
+    """O437:以能量真实下降确认 Storm 已成交，而非把注册行为当施法。"""
+    return energy_before - energy_now >= min_energy_spent
+
+
+def storm_command_timed_out(
+    *, now: float, ordered_at: float, timeout: float = 4.0
+) -> bool:
+    """O437:移动目标/友军遮挡导致命令未成交时，有限等待后允许重选点。"""
+    return now - ordered_at >= timeout

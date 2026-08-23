@@ -16,7 +16,13 @@ from sc2.unit import Unit
 from sc2.units import Units
 
 from bot.combat.base_unit import BaseUnit
-from bot.combat.templar_logic import storm_cast_allowed, stormable_enemy
+from bot.combat.templar_logic import (
+    storm_cast_allowed,
+    storm_cast_confirmed,
+    storm_command_timed_out,
+    storm_prefers_air_targets,
+    stormable_enemy,
+)
 
 if TYPE_CHECKING:
     from ares import AresBot
@@ -33,6 +39,10 @@ class TemplarCaster(BaseUnit):
     config: dict
     mediator: ManagerMediator
     _last_storm_at: float = -9999.0
+    _pending_storm_tag: int | None = None
+    _pending_storm_energy: float = 0.0
+    _pending_storm_at: float = -9999.0
+    _pending_storm_candidates: int = 0
 
     def execute(self, units: Units, **kwargs) -> None:
         """逐个高模:能量够+敌扎堆 → 放风暴;否则跟队/自保。
@@ -50,6 +60,37 @@ class TemplarCaster(BaseUnit):
             query_tree=UnitTreeQueryType.AllEnemy,
             return_as_dict=True,
         )
+        pending = (
+            units.find_by_tag(self._pending_storm_tag)
+            if self._pending_storm_tag is not None
+            else None
+        )
+        if pending is not None and storm_cast_confirmed(
+            energy_before=self._pending_storm_energy,
+            energy_now=pending.energy,
+        ):
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O437:高模灵能风暴确认"
+                    f"(候选{self._pending_storm_candidates})"
+                ),
+            })
+            self._pending_storm_tag = None
+        elif self._pending_storm_tag is not None and (
+            pending is None
+            or storm_command_timed_out(
+                now=self.ai.time,
+                ordered_at=self._pending_storm_at,
+            )
+        ):
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": "O437:高模风暴命令超时重选",
+            })
+            self._pending_storm_tag = None
+
+        command_pending = self._pending_storm_tag is not None
         cast_already = False
         for unit in sorted(units, key=lambda u: u.energy, reverse=True):
             enemies: list[Unit] = [
@@ -59,12 +100,19 @@ class TemplarCaster(BaseUnit):
                     is_structure=bool(u.is_structure),
                 )
             ]
+            flying_enemies = [u for u in enemies if u.is_flying]
+            prefer_air = storm_prefers_air_targets(
+                flying_targets=len(flying_enemies),
+                total_targets=len(enemies),
+            )
+            storm_targets = flying_enemies if prefer_air else enemies
             plan: CombatManeuver = CombatManeuver()
             can_storm = (
                 _PSI_STORM is not None
+                and not command_pending
                 and storm_cast_allowed(
                     energy=unit.energy,
-                    targets=len(enemies),
+                    targets=len(storm_targets),
                     cast_already=cast_already,
                     now=self.ai.time,
                     last_cast_at=self._last_storm_at,
@@ -74,15 +122,19 @@ class TemplarCaster(BaseUnit):
             )
             if can_storm:
                 plan.add(UseAOEAbility(
-                    unit, _PSI_STORM, targets=enemies,
-                    min_targets=_MIN_TARGETS, avoid_own_ground=True,
+                    unit, _PSI_STORM, targets=storm_targets,
+                    min_targets=_MIN_TARGETS, avoid_own_ground=not prefer_air,
                 ))
                 cast_already = True
                 self._last_storm_at = self.ai.time
-                self.ai._events.append({
-                    "t": round(self.ai.time, 1),
-                    "msg": f"O436:高模灵能风暴(候选{len(enemies)})",
-                })
+                self._pending_storm_tag = unit.tag
+                self._pending_storm_energy = unit.energy
+                self._pending_storm_at = self.ai.time
+                self._pending_storm_candidates = len(storm_targets)
+                command_pending = True
+            elif self._pending_storm_tag == unit.tag:
+                # 已下达 Storm 的高模不能被 KeepUnitSafe/AMove 覆盖命令。
+                continue
             elif enemies:
                 # 敌近但不放风暴(能量不够)→ 别送,自保
                 plan.add(KeepUnitSafe(unit, self.mediator.get_ground_grid))

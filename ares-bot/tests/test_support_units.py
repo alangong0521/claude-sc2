@@ -2,9 +2,16 @@
 
 from bot.combat.immortal_logic import immortal_target_key, immortal_wounded
 from bot.combat.observer_logic import observer_anchor, observer_in_danger
-from bot.combat.templar_logic import storm_cast_allowed, stormable_enemy
+from bot.combat.templar_logic import (
+    storm_cast_allowed,
+    storm_cast_confirmed,
+    storm_command_timed_out,
+    storm_prefers_air_targets,
+    stormable_enemy,
+)
 from bot.production_plans import (
     carrier_support_archon_morph_allowed,
+    carrier_support_cannon_batch_capped,
     carrier_support_cannon_capped,
     carrier_support_package_active,
     carrier_support_unit_cap,
@@ -62,6 +69,15 @@ def test_storm_cast_budget_prevents_triple_overlap():
     assert not storm_cast_allowed(**{**base, "last_cast_at": 699.5}, cast_already=False)
 
 
+def test_storm_air_priority_confirmation_and_timeout():
+    assert storm_prefers_air_targets(flying_targets=5, total_targets=11)
+    assert not storm_prefers_air_targets(flying_targets=4, total_targets=20)
+    assert storm_cast_confirmed(energy_before=76.0, energy_now=1.0)
+    assert not storm_cast_confirmed(energy_before=76.0, energy_now=74.0)
+    assert storm_command_timed_out(now=904.0, ordered_at=900.0)
+    assert not storm_command_timed_out(now=903.9, ordered_at=900.0)
+
+
 def test_immortal_prioritizes_armored_and_retreats_when_wounded():
     armored = immortal_target_key(
         armored=True, can_attack_ground=True, is_structure=False, health=500
@@ -95,6 +111,12 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
     )
     assert not carrier_support_cannon_capped(
         active=True, cannons_ready_or_pending=13
+    )
+    assert carrier_support_cannon_batch_capped(
+        active=True, cannons_ready_or_pending=12, registration_paths=3
+    )
+    assert not carrier_support_cannon_batch_capped(
+        active=True, cannons_ready_or_pending=11, registration_paths=3
     )
     assert carrier_support_archon_morph_allowed(
         storm_researched=True,

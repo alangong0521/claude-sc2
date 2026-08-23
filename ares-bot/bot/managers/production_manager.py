@@ -55,6 +55,7 @@ from bot.production_plans import (
     carrier_quota_active,
     carrier_quota_spawn,
     carrier_support_archon_morph_allowed,
+    carrier_support_cannon_batch_capped,
     carrier_support_cannon_capped,
     carrier_support_package_active,
     carrier_support_unit_cap,
@@ -4377,6 +4378,11 @@ class ProductionManager(Manager):
                 or carrier_support_cannon_capped(
                     active=_carrier_support_active,
                     cannons_ready_or_pending=_o377_cn_total,
+                )
+                or carrier_support_cannon_batch_capped(
+                    active=_carrier_support_active,
+                    cannons_ready_or_pending=_o377_cn_total,
+                    registration_paths=max(1, self.ai.townhalls.ready.amount),
                 )
             )
             cannons, _cannons_expansion = f2_global_cannon_cap(

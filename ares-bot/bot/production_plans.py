@@ -71,6 +71,20 @@ def carrier_support_cannon_capped(
     return active and cannons_ready_or_pending >= cap
 
 
+def carrier_support_cannon_batch_capped(
+    *,
+    active: bool,
+    cannons_ready_or_pending: int,
+    registration_paths: int,
+    cap: int = 14,
+) -> bool:
+    """O437:为同帧多个 PSD 注册路径预留名额，避免 12→19 批量越顶。"""
+    return (
+        active
+        and cannons_ready_or_pending + max(1, registration_paths) > cap
+    )
+
+
 def carrier_support_archon_morph_allowed(
     *,
     storm_researched: bool,
