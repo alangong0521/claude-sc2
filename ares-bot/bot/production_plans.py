@@ -7675,12 +7675,20 @@ def economic_strike_air_abort_until(
 
 def economic_strike_economy_recall_active(
     *, current_bases: int, peak_bases: int, was_active: bool,
-    trigger_bases: int = 3, recover_bases: int = 4,
 ) -> bool:
-    """O447/O448:曾达4矿后跌至3矿即召回，恢复4矿才解除。"""
+    """O449:曾达3+矿后损失任一基地即召回，恢复历史峰值才解除。"""
+    if peak_bases < 3:
+        return False
     if was_active:
-        return current_bases < recover_bases
-    return peak_bases >= 4 and current_bases <= trigger_bases
+        return current_bases < peak_bases
+    return current_bases < peak_bases
+
+
+def economic_strike_economy_safe(
+    *, current_bases: int, min_bases: int = 3
+) -> bool:
+    """O449:少于3矿无条件关闭经济打击窗口。"""
+    return current_bases >= min_bases
 
 
 def desperation_push_window(

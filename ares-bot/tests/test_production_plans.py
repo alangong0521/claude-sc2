@@ -236,6 +236,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_economy_recall_active,
+    economic_strike_economy_safe,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
     economic_strike_fleet_keeps_strategic_target,
@@ -7574,19 +7575,21 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertTrue(
             economic_strike_economy_recall_active(
-                current_bases=3, peak_bases=4, was_active=False
+                current_bases=2, peak_bases=3, was_active=False
             )
         )
         self.assertTrue(
             economic_strike_economy_recall_active(
-                current_bases=3, peak_bases=4, was_active=True
+                current_bases=2, peak_bases=3, was_active=True
             )
         )
         self.assertFalse(
             economic_strike_economy_recall_active(
-                current_bases=4, peak_bases=4, was_active=True
+                current_bases=3, peak_bases=3, was_active=True
             )
         )
+        self.assertTrue(economic_strike_economy_safe(current_bases=3))
+        self.assertFalse(economic_strike_economy_safe(current_bases=2))
 
 
 if __name__ == "__main__":

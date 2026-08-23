@@ -66,6 +66,7 @@ from bot.production_plans import (
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_economy_recall_active,
+    economic_strike_economy_safe,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -611,6 +612,9 @@ class CombatManager(Manager):
         if getattr(self, "_o447_economic_collapse_recall", False):
             # O448:在战略目标入口截断，禁止召回期O390每帧重新激活/刷屏。
             return self.ai.start_location
+        if self.ai.time < getattr(self, "_o446_economic_air_abort_until", 0.0):
+            # O449:90s空军撤锁在战略入口生效，期间不重新构造O390。
+            return self._defend_anchor()
         _q5_last_stand = q5_last_stand_active(
             now=getattr(self.ai, "time", 0.0),
             fleet_count=(
@@ -918,6 +922,12 @@ class CombatManager(Manager):
             if (
                 (_opp_is_terran or _opp_is_zerg_econ)
                 and self.ai.time >= 720.0
+                and (
+                    not _opp_is_zerg_econ
+                    or economic_strike_economy_safe(
+                        current_bases=len(self.ai.townhalls)
+                    )
+                )
                 and _economic_fleet_count >= 8
                 and _visible_enemy_air_combat == 0
                 and _hard_aa == 0
@@ -1455,7 +1465,7 @@ class CombatManager(Manager):
                 self.ai._events.append({
                     "t": round(self.ai.time, 1),
                     "msg": (
-                        "O448:经济跌至3矿,舰队回主基至恢复4矿"
+                        "O449:经济损失基地,舰队回主基至恢复历史峰值"
                     ),
                 })
         _air_recall_threshold = 6
