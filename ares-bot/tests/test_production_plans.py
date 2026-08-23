@@ -241,6 +241,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_ground_screen_needed,
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
+    zerg_macro_voidray_spawn_required,
+    zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_emergency_gas_pull,
@@ -6723,6 +6725,28 @@ class TestO381Plans(unittest.TestCase):
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
                 corruptor_credit=0, voidrays=0, now=749.9, fleet_onfield=5,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_voidray_spawn_required(
+                normal_needed=False, conversion_active=True,
+                voidrays_or_pending=1,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_spawn_required(
+                normal_needed=False, conversion_active=True,
+                voidrays_or_pending=4,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_conversion_suppresses_primary(
+                conversion_active=True, tempests_onfield=5,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_conversion_suppresses_primary(
+                conversion_active=True, tempests_onfield=4,
             )
         )
         self.assertTrue(

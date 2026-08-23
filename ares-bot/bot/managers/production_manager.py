@@ -271,6 +271,8 @@ from bot.production_plans import (
     zerg_macro_ground_screen_needed,
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
+    zerg_macro_voidray_spawn_required,
+    zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_emergency_gas_pull,
@@ -4413,7 +4415,7 @@ class ProductionManager(Manager):
                 or carrier_support_cannon_batch_capped(
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
-                    registration_paths=max(6, self.ai.townhalls.ready.amount),
+                    registration_paths=max(10, self.ai.townhalls.ready.amount),
                     cap=13,
                 )
             )
@@ -9548,16 +9550,30 @@ class ProductionManager(Manager):
                     spawn[uid] = {
                         "proportion": pv.anti_air_proportion, "priority": 0,
                     }
-        if zerg_macro_voidray_needed(
+        _voidrays_for_conversion = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
+        _voidrays_or_pending = (
+            _voidrays_for_conversion + cy_unit_pending(self.ai, UnitID.VOIDRAY)
+        )
+        _voidray_conversion_active = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
             corruptor_credit=self._corruptors_credited(),
-            voidrays=(
-                self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.VOIDRAY
-                )
-                + cy_unit_pending(self.ai, UnitID.VOIDRAY)
-            ),
+            voidrays=_voidrays_for_conversion,
+            now=self.ai.time,
+            fleet_onfield=_fleet_for_escort,
+        )
+        _voidray_normal_needed = zerg_macro_voidray_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            corruptor_credit=self._corruptors_credited(),
+            voidrays=_voidrays_or_pending,
+        )
+        if zerg_macro_voidray_spawn_required(
+            normal_needed=_voidray_normal_needed,
+            conversion_active=_voidray_conversion_active,
+            voidrays_or_pending=_voidrays_or_pending,
         ):
             spawn = {
                 UnitID.VOIDRAY: {"proportion": 0.4, "priority": 0},
@@ -9639,24 +9655,11 @@ class ProductionManager(Manager):
         ):
             spawn.pop(UnitID.CARRIER, None)
             force_gap = self._flow.save_up
-        # O434(o434 859.8s 1虚空/900s 2虚空却恢复暴风):转换完成只认
-        # 实际在场；在产虚空尚不能接战，不能拿来凑“4艘成型”。
-        _voidrays_for_conversion = self.manager_mediator.get_own_unit_count(
-            unit_type_id=UnitID.VOIDRAY, include_pending=False
-        )
-        if zerg_macro_voidray_conversion_active(
-            opp_race=self._opp_race,
-            ai_build=self._ai_build,
-            corruptor_credit=_visible_corruptors_for_spawn,
-            voidrays=_voidrays_for_conversion,
-            now=self.ai.time,
-            fleet_onfield=(
-                self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.TEMPEST, include_pending=False
-                )
-                + self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.CARRIER, include_pending=False
-                )
+        # O442:转换必须同时满足“强制注入虚空”和“保留5暴风硬底”。
+        if zerg_macro_conversion_suppresses_primary(
+            conversion_active=_voidray_conversion_active,
+            tempests_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
             ),
         ):
             spawn.pop(UnitID.TEMPEST, None)

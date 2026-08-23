@@ -6819,6 +6819,26 @@ def zerg_macro_voidray_conversion_active(
     )
 
 
+def zerg_macro_voidray_spawn_required(
+    *,
+    normal_needed: bool,
+    conversion_active: bool,
+    voidrays_or_pending: int,
+    target: int = 4,
+) -> bool:
+    """O442:预防性转换必须显式把虚空放进配方，而不只是删除主舰。"""
+    return normal_needed or (
+        conversion_active and voidrays_or_pending < target
+    )
+
+
+def zerg_macro_conversion_suppresses_primary(
+    *, conversion_active: bool, tempests_onfield: int, tempest_floor: int = 5
+) -> bool:
+    """O442:转换期保留5暴风硬底，战损低于底线立即恢复主舰补产。"""
+    return conversion_active and tempests_onfield >= tempest_floor
+
+
 def zerg_macro_ground_screen_needed(
     *,
     opp_race: str,

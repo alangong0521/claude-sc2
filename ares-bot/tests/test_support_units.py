@@ -147,10 +147,10 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
         active=True, cannons_ready_or_pending=11, registration_paths=3
     )
     assert not carrier_support_cannon_batch_capped(
-        active=True, cannons_ready_or_pending=7, registration_paths=6, cap=13
+        active=True, cannons_ready_or_pending=3, registration_paths=10, cap=13
     )
     assert carrier_support_cannon_batch_capped(
-        active=True, cannons_ready_or_pending=8, registration_paths=6, cap=13
+        active=True, cannons_ready_or_pending=4, registration_paths=10, cap=13
     )
     assert cannon_entity_ledger(entities=8, workers_en_route=6) == 14
     assert carrier_support_cannon_dispatch_capped(
