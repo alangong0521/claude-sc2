@@ -69,6 +69,7 @@ from bot.production_plans import (
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_strike_collapse_override_active,
+    zerg_macro_economic_air_support_ready,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -928,8 +929,13 @@ class CombatManager(Manager):
                 and self.ai.time >= 720.0
                 and (
                     not _opp_is_zerg_econ
-                    or economic_strike_economy_safe(
-                        current_bases=len(self.ai.townhalls)
+                    or (
+                        economic_strike_economy_safe(
+                            current_bases=len(self.ai.townhalls)
+                        )
+                        and zerg_macro_economic_air_support_ready(
+                            voidrays_onfield=_voidrays_for_economic_strike
+                        )
                     )
                 )
                 and _economic_fleet_count >= 8
@@ -1477,6 +1483,9 @@ class CombatManager(Manager):
                 collapse_since=self._o451_collapse_since,
                 current_bases=self.ai.townhalls.amount,
                 fleet_count=_collapse_fleet_count,
+                voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                ),
             )
         ):
             self._o447_economic_collapse_recall = False

@@ -6999,6 +6999,7 @@ class ProductionManager(Manager):
         )
         self._o443_voidray_direct_active = zerg_macro_voidray_direct_train_needed(
             conversion_active=_direct_voidray_conversion,
+            voidrays_onfield=_direct_voidrays_onfield,
             voidrays_or_pending=_direct_voidrays_total,
         )
         if (

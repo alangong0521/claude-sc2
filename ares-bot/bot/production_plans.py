@@ -6862,10 +6862,26 @@ def zerg_macro_voidray_spawn_required(
 
 
 def zerg_macro_voidray_direct_train_needed(
-    *, conversion_active: bool, voidrays_or_pending: int, target: int = 4
+    *,
+    conversion_active: bool,
+    voidrays_onfield: int,
+    voidrays_or_pending: int,
+    target: int = 4,
+    field_floor: int = 2,
+    reserve_cap: int = 6,
 ) -> bool:
-    """O443:转换期由生产层直接给空闲星门下单，绕过配比/升级截断。"""
-    return conversion_active and voidrays_or_pending < target
+    """O443/O452:转换期直产，并用最多6队列保证实际至少2虚空。"""
+    return conversion_active and (
+        voidrays_or_pending < target
+        or (voidrays_onfield < field_floor and voidrays_or_pending < reserve_cap)
+    )
+
+
+def zerg_macro_economic_air_support_ready(
+    *, voidrays_onfield: int, min_voidrays: int = 2
+) -> bool:
+    """O452:Zerg经济打击至少带2艘实际虚空，不能拿在产纸面兵出击。"""
+    return voidrays_onfield >= min_voidrays
 
 
 def zerg_macro_conversion_suppresses_primary(
@@ -7750,9 +7766,11 @@ def economic_strike_collapse_timebox_release(
     collapse_since: float | None,
     current_bases: int,
     fleet_count: int,
+    voidrays_onfield: int = 0,
     min_hold: float = 180.0,
     min_bases: int = 3,
     min_fleet: int = 12,
+    min_voidrays: int = 2,
 ) -> bool:
     """O451:崩塌守家180s后若稳定3矿+12舰，开放一次受控经济打击窗。"""
     return (
@@ -7760,6 +7778,7 @@ def economic_strike_collapse_timebox_release(
         and now - collapse_since >= min_hold
         and current_bases >= min_bases
         and fleet_count >= min_fleet
+        and voidrays_onfield >= min_voidrays
     )
 
 

@@ -250,6 +250,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
+    zerg_macro_economic_air_support_ready,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
@@ -6825,13 +6826,33 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_voidray_direct_train_needed(
-                conversion_active=True, voidrays_or_pending=3,
+                conversion_active=True, voidrays_onfield=1,
+                voidrays_or_pending=3,
             )
         )
         self.assertFalse(
             zerg_macro_voidray_direct_train_needed(
-                conversion_active=True, voidrays_or_pending=4,
+                conversion_active=True, voidrays_onfield=2,
+                voidrays_or_pending=4,
             )
+        )
+        self.assertTrue(
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=True, voidrays_onfield=0,
+                voidrays_or_pending=4,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=True, voidrays_onfield=0,
+                voidrays_or_pending=6,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_economic_air_support_ready(voidrays_onfield=2)
+        )
+        self.assertFalse(
+            zerg_macro_economic_air_support_ready(voidrays_onfield=1)
         )
         self.assertTrue(
             zerg_macro_conversion_suppresses_primary(
@@ -7621,13 +7642,19 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             economic_strike_collapse_timebox_release(
                 now=1380.0, collapse_since=1200.0,
-                current_bases=3, fleet_count=12,
+                current_bases=3, fleet_count=12, voidrays_onfield=2,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1379.9, collapse_since=1200.0,
-                current_bases=3, fleet_count=12,
+                current_bases=3, fleet_count=12, voidrays_onfield=2,
+            )
+        )
+        self.assertFalse(
+            economic_strike_collapse_timebox_release(
+                now=1400.0, collapse_since=1200.0,
+                current_bases=3, fleet_count=20, voidrays_onfield=1,
             )
         )
         self.assertTrue(
