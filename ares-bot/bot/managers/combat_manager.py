@@ -14,8 +14,10 @@ from bot.combat.dt_offensive import DtOffensive
 from bot.combat.generic_offensive import GenericOffensive
 from bot.combat.ghost_offensive import GhostOffensive
 from bot.combat.infestor_caster import InfestorCaster
+from bot.combat.immortal_offensive import ImmortalOffensive
 from bot.combat.medivac_support import MedivacSupport
 from bot.combat.medivac_transport import MedivacTransport
+from bot.combat.observer_support import ObserverSupport
 from bot.combat.queen_support import QueenSupport
 from bot.combat.raven_support import RavenSupport
 from bot.combat.reaper_harass import ReaperHarass
@@ -117,6 +119,8 @@ class CombatManager(Manager):
         self.queen_support: BaseUnit = QueenSupport(ai, config, mediator)
         self.reaper_harass: BaseUnit = ReaperHarass(ai, config, mediator)
         self.infestor_caster: BaseUnit = InfestorCaster(ai, config, mediator)
+        self.immortal_offensive: BaseUnit = ImmortalOffensive(ai, config, mediator)
+        self.observer_support: BaseUnit = ObserverSupport(ai, config, mediator)
         self.carrier_offensive: BaseUnit = CarrierOffensive(ai, config, mediator)
         # 兵种组成从 army_composition.yml 读(单一真相源,按 bot 种族选块),决定指挥哪些兵种、
         # 用哪个 combat class。不再写死只指挥 TEMPEST —— 加兵种只改 yaml。
@@ -177,6 +181,8 @@ class CombatManager(Manager):
             "queen_support": self.queen_support,            # 女王输血
             "reaper_harass": self.reaper_harass,            # 死神手雷
             "infestor_caster": self.infestor_caster,        # 感染虫真菌
+            "immortal_offensive": self.immortal_offensive,  # O435:不朽重甲集火
+            "observer_support": self.observer_support,      # O435:观察者跟队反隐
             "carrier_offensive": self.carrier_offensive,    # O12/O14:航母锚点放机+残血后撤
         }
 

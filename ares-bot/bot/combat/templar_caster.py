@@ -16,6 +16,7 @@ from sc2.unit import Unit
 from sc2.units import Units
 
 from bot.combat.base_unit import BaseUnit
+from bot.combat.templar_logic import stormable_enemy
 
 if TYPE_CHECKING:
     from ares import AresBot
@@ -50,7 +51,11 @@ class TemplarCaster(BaseUnit):
         )
         for unit in units:
             enemies: list[Unit] = [
-                u for u in near[unit.tag] if not u.is_memory and not u.is_flying
+                u for u in near[unit.tag]
+                if stormable_enemy(
+                    is_memory=bool(u.is_memory),
+                    is_structure=bool(u.is_structure),
+                )
             ]
             plan: CombatManeuver = CombatManeuver()
             can_storm = (

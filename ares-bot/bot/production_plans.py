@@ -8,6 +8,62 @@ from __future__ import annotations
 import math
 
 
+_CARRIER_SUPPORT_MATCHUPS = frozenset({
+    ("zerg", "macro"),
+    ("zerg", "air"),
+    ("zerg", "timing"),
+    ("terran", "air"),
+})
+
+
+def carrier_support_package_active(
+    *,
+    flow_name: str,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    first_fleet_seen: bool,
+    start_at: float = 420.0,
+) -> bool:
+    """O435:carrier 未过组合启用高模/机械台/反隐支援包。
+
+    首舰出现后再开支线，避免重新制造“辅助科技抢死 SG/FB opener”；420s 是
+    Zerg Macro 550s 首轮地面接触与 800s 腐化混合主力前的最晚预建窗。
+    """
+    return (
+        flow_name == "carrier"
+        and (opp_race, ai_build) in _CARRIER_SUPPORT_MATCHUPS
+        and now >= start_at
+        and first_fleet_seen
+    )
+
+
+def carrier_support_unit_cap(
+    unit_name: str,
+    *,
+    opp_race: str,
+    ai_build: str,
+) -> int:
+    """O435 支援兵种帽：高模3、观察者1；不朽仅地面重甲墙出2。"""
+    if (opp_race, ai_build) not in _CARRIER_SUPPORT_MATCHUPS:
+        return 0
+    name = str(unit_name).strip().upper()
+    if name == "HIGHTEMPLAR":
+        return 3
+    if name == "OBSERVER":
+        return 1
+    if name == "IMMORTAL" and opp_race == "zerg" and ai_build == "macro":
+        return 2
+    return 0
+
+
+def carrier_support_unit_needed(
+    *, active: bool, current_or_pending: int, cap: int
+) -> bool:
+    """O435 支援单位是否继续补充；cap<=0/支援未开均不生产。"""
+    return active and cap > 0 and current_or_pending < cap
+
+
 def worker_target(num_townhalls: int, per_base: int = 22, cap: int = 70) -> int:
     """农民目标数:每基地 per_base 个(16 矿+6 气),全局封顶 cap 给军队留供给。
 

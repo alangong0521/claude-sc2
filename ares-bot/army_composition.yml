@@ -60,15 +60,21 @@ protoss:
       priority: 3
       role: ATTACKING
       combat: templar_caster
-      notes: 高模,灵能风暴。需 TWILIGHT+TEMPLARARCHIVE。
+      notes: 高模,灵能风暴可打空地密集单位。需 TWILIGHT+TEMPLARARCHIVE。
     - id: DARKTEMPLAR
       proportion: 0.0
       combat: dt_offensive
       notes: 黑暗圣堂,隐形近战。被反隐照到且盾不满即撤(Sharky DT 微操)。
     - id: IMMORTAL
       proportion: 0.0
-      combat: default
-      notes: 不朽,对重甲。需 ROBOTICSFACILITY。
+      combat: immortal_offensive
+      notes: 不朽,对重甲。专属重甲集火+伤兵回撤；需 ROBOTICSFACILITY。
+    - id: OBSERVER
+      proportion: 0.0
+      priority: 2
+      role: ATTACKING
+      combat: observer_support
+      notes: 观察者反隐；跟随主力，潜伏者/雷/隐刀在主力附近时前压，遇对空自保。
     - id: COLOSSUS
       proportion: 0.0
       combat: default

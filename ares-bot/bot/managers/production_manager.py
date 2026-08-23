@@ -54,6 +54,9 @@ from bot.production_plans import (
     cannon_safe_anchor,
     carrier_quota_active,
     carrier_quota_spawn,
+    carrier_support_package_active,
+    carrier_support_unit_cap,
+    carrier_support_unit_needed,
     carrier_transition_ready,
     carrier_transition_time_box,
     chrono_first_zealot,
@@ -2796,7 +2799,25 @@ class ProductionManager(Manager):
                 (_pf0.cap + _pf0.cap2) if _pf0 else 0,
             )
         )
+        _carrier_support_active = carrier_support_package_active(
+            flow_name=self._flow.name,
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            first_fleet_seen=self._first_fleet_seen(),
+        )
         _upgrades = self._flow.upgrade_ids()
+        # O435:支援包开启后优先研究灵能风暴；放在空军升级前，避免 L2/L3
+        # 队列把 Storm 拖到 800s 混合主力之后。Archive 仍由下方带资金守卫的
+        # upgrade_tech_buildings → _build_core_structure 补建。
+        if (
+            _carrier_support_active
+            and UpgradeId.PSISTORMTECH not in self.ai.state.upgrades
+        ):
+            _upgrades = [
+                UpgradeId.PSISTORMTECH,
+                *(u for u in _upgrades if u != UpgradeId.PSISTORMTECH),
+            ]
         # O368-①b(o367 尸检):FB 破产分支 —— no_money 自救 ≥3 连击
         # 期间升级(无论贵贱)全停,矿/气全部留给 FB 钉点;保命塔除外
         # 条款在防御侧,升级无豁免。FB 落成/threat 自动解除。
@@ -6762,6 +6783,46 @@ class ProductionManager(Manager):
             self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.IMMORTAL)
             + cy_unit_pending(self.ai, UnitID.IMMORTAL)
         )
+        _support_observers_now = (
+            self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.OBSERVER)
+            + cy_unit_pending(self.ai, UnitID.OBSERVER)
+        )
+        _support_observer_needed = carrier_support_unit_needed(
+            active=_carrier_support_active,
+            current_or_pending=_support_observers_now,
+            cap=carrier_support_unit_cap(
+                "OBSERVER", opp_race=self._opp_race, ai_build=self._ai_build
+            ),
+        )
+        _support_immortal_needed = carrier_support_unit_needed(
+            active=_carrier_support_active,
+            current_or_pending=_immortals_now,
+            cap=carrier_support_unit_cap(
+                "IMMORTAL", opp_race=self._opp_race, ai_build=self._ai_build
+            ),
+        )
+        if not self._o381_nexus_fund_active and (
+            _support_observer_needed or _support_immortal_needed
+        ):
+            for _robo in self.manager_mediator.get_own_structures_dict[
+                UnitID.ROBOTICSFACILITY
+            ]:
+                if not (_robo.is_ready and _robo.is_idle):
+                    continue
+                if _support_observer_needed and self.ai.can_afford(UnitID.OBSERVER):
+                    _robo.train(UnitID.OBSERVER)
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": "O435:机械台首产观察者反隐",
+                    })
+                    break
+                if _support_immortal_needed and self.ai.can_afford(UnitID.IMMORTAL):
+                    _robo.train(UnitID.IMMORTAL)
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": "O435:机械台产不朽反蟑螂重甲",
+                    })
+                    break
         _visible_terran_armored_ground = sum(
             1
             for u in self.ai.enemy_units
@@ -6883,6 +6944,39 @@ class ProductionManager(Manager):
                         "msg": "O426:无气地面波直产狂热屏障",
                     })
                     break
+        _support_templars_now = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.HIGHTEMPLAR
+            )
+            + cy_unit_pending(self.ai, UnitID.HIGHTEMPLAR)
+        )
+        if (
+            not self._o381_nexus_fund_active
+            and carrier_support_unit_needed(
+                active=_carrier_support_active,
+                current_or_pending=_support_templars_now,
+                cap=carrier_support_unit_cap(
+                    "HIGHTEMPLAR",
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                ),
+            )
+            and any(
+                ta.is_ready
+                for ta in self.manager_mediator.get_own_structures_dict[
+                    UnitID.TEMPLARARCHIVE
+                ]
+            )
+            and self.ai.can_afford(UnitID.HIGHTEMPLAR)
+        ):
+            for _gw in structures_dict[UnitID.GATEWAY]:
+                if _gw.is_ready and _gw.is_idle:
+                    _gw.train(UnitID.HIGHTEMPLAR)
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": "O435:Gateway产高模反空地混合波",
+                    })
+                    break
         if not self._o381_nexus_fund_active:
             self._rush_gateway_boost()  # E3d:rush 敌兵>叉子时追加 gateway
         self._morph_gateways()
@@ -6914,6 +7008,14 @@ class ProductionManager(Manager):
                     ):
                         continue
                     await self._build_core_structure(_tech_building)
+        # O435:观察者/不朽共用机械台。只在首舰已出且目标组合命中后开支线，
+        # 避免 Robo 在 SG/FB opener 前抢150矿/100气。
+        if (
+            _carrier_support_active
+            and not _rebuild_nexus
+            and not self._o381_nexus_fund_active
+        ):
+            await self._build_core_structure(UnitID.ROBOTICSFACILITY)
 
         # one off task to build an oracle（流派配置里 one_off 含 ORACLE 才造；
         # 需舰队航标 + 有空闲就绪星门）
