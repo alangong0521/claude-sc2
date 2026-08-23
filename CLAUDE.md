@@ -153,9 +153,16 @@ SC2 bot（神族 Aristaeus），基于 [ares-sc2](ares-bot/ares-sc2/) 框架。�
 > `scripts/replay_bases.py` 录像/经济对照 → ≥3 个有据优化点（每项都要有明确
 > 落地点；可合并在同一提交，但只写文档/工程债不算落地）→ 代码/配置改动 +
 > 纯函数/单测 → py_compile + 全量单测 + import smoke → battle-log 记账 →
-> commit+push → 才能启动下一局。验证不过就回退或继续修，不允许带未验证的
+> 本地 commit + 尝试 push → 才能启动下一局。验证不过就回退或继续修，不允许带未验证的
 > 改动开下一轮。双 lane 中已经并行启动的另一局可以自然结束，但它归属旧版本，
 > 不能冒充新优化的验证；在闭环完成前不得再启动任何新 lane。
+>
+> **GitHub push 非阻塞规则（司令 2026-08-22 拍板）**：若 GitHub push 因网络、
+> 代理、认证或远端服务异常失败，记录失败原因和待推送提交即可，**不得因此停止
+> 任务推进**；本地 commit 完成且工作区 clean 后照常进入下一步/下一局。下一步
+> 工作完成并形成新的本地 commit 后，再重试一次 GitHub push。若所有目标最终均
+> 已完成而 push 仍失败，则在最终交接中列明未推送提交、分支和建议命令，交由人类
+> 执行 push。push 失败不取消尸检、测试、战报、本地提交等其他硬门。
 > **import 冒烟必做（o314 实证）**：`poetry run python -c "import sys;
 > sys.path.insert(0,'ares-sc2/src'); import bot.managers.production_manager,
 > bot.main"` —— py_compile 不查 import 解析、单测不 import 生产模块，

@@ -15,15 +15,15 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 
 - 分支：`develop`
 - 最新本地提交：`bb0c8cf o434 虚空成型口径与转换资源仲裁`。
-- **该提交尚未push**：当前环境访问GitHub时代理`127.0.0.1:1`拒绝，去代理
-  直连443也超时；`develop`相对`origin/develop` ahead 1。必须先push成功，
-  工作区保持clean后才能开新局。
+- **当前提交尚未push**：环境访问GitHub时代理`127.0.0.1:1`拒绝，去代理
+  直连443也超时。按CLAUDE.md最新规则，push失败不阻碍推进；记录待推送提交，
+  工作区clean即可开下一局，并在下一步本地commit后重试push。
 - 当前主目标：继续 Zerg Macro；最近5局0胜5负，连胜0。
 - O434：Defeat 1304.7s，已完成日志/state/录像尸检、3项优化、全量测试、
-  battle-log和本地commit；仅push硬门因外部网络未完成。
+  battle-log和本地commit；push失败已记录，不阻碍O435。
 - 最新测试基线：932 passed, 1 skipped；生产模块import smoke通过。
 
-## O434 后的实机待验收项（push成功后才能开O435）
+## O434 后的实机待验收项
 
 1. 腐化信用达到4即把Gateway目标从4提高到6（O434已实机通过，需防回归）。
 2. 实际在场VOIDRAY达到4前持续暂停新TEMPEST/CARRIER；pending不再凑成型数。
@@ -40,7 +40,7 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 5. 对应纯函数/单测
 6. py_compile、完整`pytest tests -q`、import smoke
 7. 更新`docs/battle-log.md`
-8. commit并push `develop`
+8. commit并尝试push `develop`；push失败则记录原因，下一步完成后重试，不阻塞推进
 9. 以上完成后才可启动下一局
 
 ## token降耗执行规约
@@ -53,5 +53,5 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 - 不重复打印完整git diff；只看`--stat`和相关hunk。
 - 每个种族/风格完成后开启新Codex会话，继续引用本文件。
 - 上下文handoff甜点：主观估计约55%时提醒，最迟约60%；优先选在“单局已完成
-  尸检/优化/测试/战报/commit+push”的硬门边界。若push等外部条件阻塞，则像
-  O434一样在本地闭环后立即刷新本文件并停局，不在半个硬门中继续堆上下文。
+  尸检/优化/测试/战报/本地commit”的硬门边界。push失败只记录并在下一步后重试，
+  不再作为停局或handoff的必要条件。
