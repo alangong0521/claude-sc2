@@ -62,6 +62,7 @@ from bot.production_plans import (
     terran_economic_strike_window,
     zerg_rush_economic_strike_window,
     economic_strike_ground_holds_home,
+    economic_strike_departure_allowed,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -927,6 +928,11 @@ class CombatManager(Manager):
             ):
                 _economic_strike_race = "zerg"
                 _economic_strike_target = _known_economic_bases[-1].position
+            _economic_strike_departure = economic_strike_departure_allowed(
+                target_available=_economic_strike_target is not None,
+                visible_enemy_air=_visible_enemy_air_combat,
+                visible_hard_aa=_hard_aa,
+            )
             # O374-②(o373b g2/o373a g1 尸检):zerg 出发豁免收窄 —
             # 旧「zerg 全局豁免」使出发闸在 zerg lane 形同虚设
             # (o373b g2 顶波团灭、o373a g1 出击 6s 后被抄家);敌可见
@@ -1063,6 +1069,7 @@ class CombatManager(Manager):
                 _opp_is_zerg
                 and _force_push
                 and not _golden_push
+                and not _economic_strike_departure
                 and not force_push_corruptor_ok(
                     _fleet_count, max(_zerg_cb, self._o374_aa_peak)
                 )
@@ -1076,11 +1083,18 @@ class CombatManager(Manager):
             # 收 False;zerg 不豁免本闸(暴风被腐化完克);黄金窗
             # (zt_golden_window_push 自带腐化 ≤4 闸)不动;_force_push
             # 通道由上方 O379-① 同口径闸覆盖(o378b 起,不再豁免)。
-            if _opp_is_zerg and zerg_corruptor_departure_blocked(
+            if (
+                _opp_is_zerg
+                and not _economic_strike_departure
+                and zerg_corruptor_departure_blocked(
                 max(_zerg_cb, self._o374_aa_peak)
+                )
             ):
                 _army_gate_ok = False
-            if not _opp_is_zerg or zerg_aa_exemption_capped(_zerg_cb_eff):
+            if (
+                not _economic_strike_departure
+                and (not _opp_is_zerg or zerg_aa_exemption_capped(_zerg_cb_eff))
+            ):
                 # O378-⑥b(o377b 三局团灭尸检):重评时机改
                 # aa_reeval_due —— 30s 定期对暴风太短(28s 内舰队
                 # 死在两次重评之间);信用对空计数 ≥4 且较上次重评
@@ -1113,7 +1127,8 @@ class CombatManager(Manager):
                     return self._defend_anchor()
             if not (
                 (
-                    _force_push
+                    _economic_strike_departure
+                    or _force_push
                     or (
                         _army_gate_ok
                         # O376-⑤(o375b 尸检):出击舰队下限 4→6

@@ -232,6 +232,7 @@ from bot.production_plans import (  # noqa: E402
     terran_economic_strike_window,
     zerg_rush_economic_strike_window,
     economic_strike_ground_holds_home,
+    economic_strike_departure_allowed,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
     economic_strike_fleet_keeps_strategic_target,
@@ -242,6 +243,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
+    zerg_macro_voidray_direct_train_needed,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
@@ -6740,6 +6742,16 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertTrue(
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=True, voidrays_or_pending=3,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=True, voidrays_or_pending=4,
+            )
+        )
+        self.assertTrue(
             zerg_macro_conversion_suppresses_primary(
                 conversion_active=True, tempests_onfield=5,
             )
@@ -7461,6 +7473,16 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(economic_strike_recall_threshold(14), 10)
         self.assertEqual(economic_strike_recall_threshold(25), 10)
         self.assertEqual(economic_strike_recall_threshold(8), 8)
+        self.assertTrue(
+            economic_strike_departure_allowed(
+                target_available=True, visible_enemy_air=0, visible_hard_aa=0,
+            )
+        )
+        self.assertFalse(
+            economic_strike_departure_allowed(
+                target_available=True, visible_enemy_air=1, visible_hard_aa=0,
+            )
+        )
 
 
 if __name__ == "__main__":

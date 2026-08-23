@@ -57,6 +57,7 @@ from bot.production_plans import (
     carrier_support_archon_morph_allowed,
     archon_morph_command_allowed,
     cannon_entity_ledger,
+    cannon_surplus_cancel_plan,
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_capped,
@@ -272,6 +273,7 @@ from bot.production_plans import (
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
+    zerg_macro_voidray_direct_train_needed,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
@@ -534,6 +536,8 @@ class ProductionManager(Manager):
         self._ai_build: str = os.environ.get("AI_BUILD", "").lower()
         # O439/O440:原始Archon合体命令锁；失败最多20s后重试。
         self._o439_archon_morph_retry_at: float = 0.0
+        self._o443_voidray_direct_active: bool = False
+        self._o443_cannon_cancel_log_ts: float = 0.0
         # O176:FB 已派工但买不起的让位信号,防御性初始化。
         self._fb_waiting: bool = False
         # O115-③:watchdog 开火记录(停滞确认的科技)——科技攒钱预留在
@@ -2828,6 +2832,50 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
         )
+        if _carrier_support_cannon_cap_active:
+            _all_cannons = [
+                s for s in self.ai.structures
+                if s.type_id == UnitID.PHOTONCANNON
+            ]
+            _unfinished_cannons = sorted(
+                (s for s in _all_cannons if not s.is_ready),
+                key=lambda s: s.build_progress,
+            )
+            _tracker = self.manager_mediator.get_building_tracker_dict
+            _cannon_routes = [
+                (tag, info) for tag, info in list(_tracker.items())
+                if info[TRACKER_ID] == UnitID.PHOTONCANNON
+            ]
+            _cancel_routes, _cancel_structures = cannon_surplus_cancel_plan(
+                entities=len(_all_cannons),
+                unfinished_entities=len(_unfinished_cannons),
+                workers_en_route=len(_cannon_routes),
+            )
+            for _tag, _info in _cannon_routes[:_cancel_routes]:
+                self.manager_mediator.get_building_counter[
+                    UnitID.PHOTONCANNON
+                ] -= 1
+                _tracker.pop(_tag, None)
+                if (_worker := self.ai.workers.find_by_tag(_tag)) is not None:
+                    self.manager_mediator.assign_role(
+                        tag=_tag, role=UnitRole.GATHERING
+                    )
+                    if self.ai.mineral_field:
+                        _worker.gather(self.ai.mineral_field.closest_to(_worker))
+            for _cannon in _unfinished_cannons[:_cancel_structures]:
+                _cannon(AbilityId.CANCEL_BUILDINPROGRESS)
+            if (
+                (_cancel_routes or _cancel_structures)
+                and self.ai.time - self._o443_cannon_cancel_log_ts > 5.0
+            ):
+                self._o443_cannon_cancel_log_ts = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O443:塔硬帽主动回收"
+                        f"(撤派{_cancel_routes},取消在建{_cancel_structures})"
+                    ),
+                })
         if (
             not _rebuild_nexus
             and not self._o381_nexus_fund_active
@@ -6880,6 +6928,44 @@ class ProductionManager(Manager):
                         "msg": "O435:机械台产不朽反蟑螂重甲",
                     })
                     break
+        _direct_voidrays_onfield = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
+        _direct_voidrays_total = (
+            _direct_voidrays_onfield + cy_unit_pending(self.ai, UnitID.VOIDRAY)
+        )
+        _direct_voidray_conversion = zerg_macro_voidray_conversion_active(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            corruptor_credit=self._corruptors_credited(),
+            voidrays=_direct_voidrays_onfield,
+            now=self.ai.time,
+            fleet_onfield=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                )
+            ),
+        )
+        self._o443_voidray_direct_active = zerg_macro_voidray_direct_train_needed(
+            conversion_active=_direct_voidray_conversion,
+            voidrays_or_pending=_direct_voidrays_total,
+        )
+        if (
+            self._o443_voidray_direct_active
+            and not self._o381_nexus_fund_active
+            and self.ai.can_afford(UnitID.VOIDRAY)
+        ):
+            for _sg in structures_dict[UnitID.STARGATE]:
+                if _sg.is_ready and _sg.is_idle:
+                    _sg.train(UnitID.VOIDRAY)
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": "O443:转换期星门直产虚空",
+                    })
+                    break
         _visible_terran_armored_ground = sum(
             1
             for u in self.ai.enemy_units
@@ -9571,8 +9657,13 @@ class ProductionManager(Manager):
             voidrays=_voidrays_or_pending,
         )
         if zerg_macro_voidray_spawn_required(
-            normal_needed=_voidray_normal_needed,
-            conversion_active=_voidray_conversion_active,
+            normal_needed=(
+                _voidray_normal_needed and not self._o443_voidray_direct_active
+            ),
+            conversion_active=(
+                _voidray_conversion_active
+                and not self._o443_voidray_direct_active
+            ),
             voidrays_or_pending=_voidrays_or_pending,
         ):
             spawn = {

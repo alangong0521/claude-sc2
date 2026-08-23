@@ -144,6 +144,18 @@ def cannon_entity_ledger(*, entities: int, workers_en_route: int) -> int:
     return max(0, entities) + max(0, workers_en_route)
 
 
+def cannon_surplus_cancel_plan(
+    *, entities: int, unfinished_entities: int, workers_en_route: int, cap: int = 14
+) -> tuple[int, int]:
+    """O443:先撤未开工派工，再取消最低进度未完成塔，使总硬账回到cap。"""
+    excess = max(0, entities + workers_en_route - cap)
+    cancel_route = min(max(0, workers_en_route), excess)
+    cancel_unfinished = min(
+        max(0, unfinished_entities), excess - cancel_route
+    )
+    return cancel_route, cancel_unfinished
+
+
 def archon_morph_command_allowed(
     *, eligible: bool, now: float, retry_at: float
 ) -> bool:
@@ -6832,6 +6844,13 @@ def zerg_macro_voidray_spawn_required(
     )
 
 
+def zerg_macro_voidray_direct_train_needed(
+    *, conversion_active: bool, voidrays_or_pending: int, target: int = 4
+) -> bool:
+    """O443:转换期由生产层直接给空闲星门下单，绕过配比/升级截断。"""
+    return conversion_active and voidrays_or_pending < target
+
+
 def zerg_macro_conversion_suppresses_primary(
     *, conversion_active: bool, tempests_onfield: int, tempest_floor: int = 5
 ) -> bool:
@@ -7576,6 +7595,17 @@ def economic_strike_recall_threshold(
 ) -> int:
     """O384-②:斩分矿是可撤经济打击，基地10地面威胁即召回。"""
     return min(normal_threshold, max_threshold)
+
+
+def economic_strike_departure_allowed(
+    *, target_available: bool, visible_enemy_air: int, visible_hard_aa: int
+) -> bool:
+    """O443:当前制空已清时，经济打击绕过陈旧敌军/腐化信用推进闸。"""
+    return (
+        target_available
+        and visible_enemy_air == 0
+        and visible_hard_aa == 0
+    )
 
 
 def desperation_push_window(

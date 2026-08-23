@@ -12,6 +12,7 @@ from bot.combat.templar_logic import (
 from bot.production_plans import (
     archon_morph_command_allowed,
     cannon_entity_ledger,
+    cannon_surplus_cancel_plan,
     carrier_support_archon_morph_allowed,
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
@@ -153,6 +154,12 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
         active=True, cannons_ready_or_pending=4, registration_paths=10, cap=13
     )
     assert cannon_entity_ledger(entities=8, workers_en_route=6) == 14
+    assert cannon_surplus_cancel_plan(
+        entities=18, unfinished_entities=7, workers_en_route=3
+    ) == (3, 4)
+    assert cannon_surplus_cancel_plan(
+        entities=12, unfinished_entities=4, workers_en_route=1
+    ) == (0, 0)
     assert carrier_support_cannon_dispatch_capped(
         active=True, cannon_entities_and_tracker=13, survival_exempt=False
     )
