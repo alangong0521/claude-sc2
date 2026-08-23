@@ -67,6 +67,8 @@ from bot.production_plans import (
     economic_strike_air_abort_until,
     economic_strike_economy_recall_active,
     economic_strike_economy_safe,
+    economic_strike_collapse_timebox_release,
+    economic_strike_collapse_override_active,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -145,6 +147,8 @@ class CombatManager(Manager):
         self._intruder_cleanup_active: bool = False
         self._o446_economic_air_abort_until: float = 0.0
         self._o447_economic_collapse_recall: bool = False
+        self._o451_collapse_since: float | None = None
+        self._o451_collapse_override_until: float = 0.0
         self._o403_cleanup_logged: bool = False
         self._o403_cleanup_log_ts: float = -9999.0
         # O372-⑤(o371a g2 尸检):推进 commit 期 AA 重评簿记 —— 30s
@@ -1451,13 +1455,42 @@ class CombatManager(Manager):
         if _economic_air_abort:
             _economic_strike_active = False
         _old_collapse_recall = self._o447_economic_collapse_recall
-        self._o447_economic_collapse_recall = (
+        _collapse_override_active = economic_strike_collapse_override_active(
+            now=self.ai.time,
+            override_until=self._o451_collapse_override_until,
+        )
+        self._o447_economic_collapse_recall = False if _collapse_override_active else (
             economic_strike_economy_recall_active(
                 current_bases=self.ai.townhalls.amount,
                 peak_bases=getattr(_pm, "_peak_townhalls", self.ai.townhalls.amount),
                 was_active=self._o447_economic_collapse_recall,
             )
         )
+        if self._o447_economic_collapse_recall and not _old_collapse_recall:
+            self._o451_collapse_since = self.ai.time
+        _collapse_fleet_count = _fleet_now + self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
+        if self._o447_economic_collapse_recall and (
+            economic_strike_collapse_timebox_release(
+                now=self.ai.time,
+                collapse_since=self._o451_collapse_since,
+                current_bases=self.ai.townhalls.amount,
+                fleet_count=_collapse_fleet_count,
+            )
+        ):
+            self._o447_economic_collapse_recall = False
+            self._o451_collapse_since = None
+            self._o451_collapse_override_until = self.ai.time + 120.0
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O451:经济崩塌守家180s后开放120s受控出击窗"
+                    f"(基地={self.ai.townhalls.amount},舰队={_collapse_fleet_count})"
+                ),
+            })
+        elif not self._o447_economic_collapse_recall and not _collapse_override_active:
+            self._o451_collapse_since = None
         if self._o447_economic_collapse_recall:
             self._o382_economic_strike_active = False
             _economic_strike_active = False

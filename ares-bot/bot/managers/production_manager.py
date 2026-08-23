@@ -7107,21 +7107,28 @@ class ProductionManager(Manager):
                     )
                     + cy_unit_pending(self.ai, UnitID.STALKER)
                 ),
-                voidray_conversion_active=zerg_macro_voidray_conversion_active(
+                voidray_conversion_active=zerg_macro_stalker_gas_cap_active(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
-                    corruptor_credit=self._corruptors_credited(),
-                    voidrays=self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.VOIDRAY, include_pending=False
-                    ),
                     now=self.ai.time,
-                    fleet_onfield=(
-                        self.manager_mediator.get_own_unit_count(
-                            unit_type_id=UnitID.TEMPEST, include_pending=False
-                        )
-                        + self.manager_mediator.get_own_unit_count(
-                            unit_type_id=UnitID.CARRIER, include_pending=False
-                        )
+                    conversion_active=zerg_macro_voidray_conversion_active(
+                        opp_race=self._opp_race,
+                        ai_build=self._ai_build,
+                        corruptor_credit=self._corruptors_credited(),
+                        voidrays=self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.VOIDRAY, include_pending=False
+                        ),
+                        now=self.ai.time,
+                        fleet_onfield=(
+                            self.manager_mediator.get_own_unit_count(
+                                unit_type_id=UnitID.TEMPEST,
+                                include_pending=False,
+                            )
+                            + self.manager_mediator.get_own_unit_count(
+                                unit_type_id=UnitID.CARRIER,
+                                include_pending=False,
+                            )
+                        ),
                     ),
                 ),
             )
@@ -9643,15 +9650,20 @@ class ProductionManager(Manager):
             now=self.ai.time,
             fleet_count=_fleet_for_escort,
             stalkers=_stalkers_for_escort,
-            voidray_conversion_active=zerg_macro_voidray_conversion_active(
+            voidray_conversion_active=zerg_macro_stalker_gas_cap_active(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
-                corruptor_credit=self._corruptors_credited(),
-                voidrays=self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.VOIDRAY, include_pending=False
-                ),
                 now=self.ai.time,
-                fleet_onfield=_fleet_for_escort,
+                conversion_active=zerg_macro_voidray_conversion_active(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    corruptor_credit=self._corruptors_credited(),
+                    voidrays=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.VOIDRAY, include_pending=False
+                    ),
+                    now=self.ai.time,
+                    fleet_onfield=_fleet_for_escort,
+                ),
             ),
         ):
             # O388-②:两座Gateway从900s起补到8追猎后自灭；同优先级

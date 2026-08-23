@@ -7744,6 +7744,32 @@ def economic_strike_economy_safe(
     return current_bases >= min_bases
 
 
+def economic_strike_collapse_timebox_release(
+    *,
+    now: float,
+    collapse_since: float | None,
+    current_bases: int,
+    fleet_count: int,
+    min_hold: float = 180.0,
+    min_bases: int = 3,
+    min_fleet: int = 12,
+) -> bool:
+    """O451:崩塌守家180s后若稳定3矿+12舰，开放一次受控经济打击窗。"""
+    return (
+        collapse_since is not None
+        and now - collapse_since >= min_hold
+        and current_bases >= min_bases
+        and fleet_count >= min_fleet
+    )
+
+
+def economic_strike_collapse_override_active(
+    *, now: float, override_until: float
+) -> bool:
+    """O451:时间盒释放后的120s内不立即重新latch。"""
+    return now < override_until
+
+
 def desperation_push_window(
     now: float,
     fleet_count: int,
