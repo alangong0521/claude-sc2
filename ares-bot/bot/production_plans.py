@@ -64,6 +64,29 @@ def carrier_support_unit_needed(
     return active and cap > 0 and current_or_pending < cap
 
 
+def carrier_support_cannon_capped(
+    *, active: bool, cannons_ready_or_pending: int, cap: int = 14
+) -> bool:
+    """O436:支援包成型后塔全通道硬顶14，阻止O436的22→30过冲。"""
+    return active and cannons_ready_or_pending >= cap
+
+
+def carrier_support_archon_morph_allowed(
+    *,
+    storm_researched: bool,
+    templar_energies: list[float],
+    archons: int,
+    archon_cap: int = 2,
+    max_energy: float = 49.0,
+) -> bool:
+    """O436:两名已花掉风暴能量的高模合成执政官，保留剩余战值。"""
+    return (
+        storm_researched
+        and archons < archon_cap
+        and sum(float(e) <= max_energy for e in templar_energies) >= 2
+    )
+
+
 def worker_target(num_townhalls: int, per_base: int = 22, cap: int = 70) -> int:
     """农民目标数:每基地 per_base 个(16 矿+6 气),全局封顶 cap 给军队留供给。
 

@@ -16,7 +16,7 @@ from sc2.unit import Unit
 from sc2.units import Units
 
 from bot.combat.base_unit import BaseUnit
-from bot.combat.templar_logic import stormable_enemy
+from bot.combat.templar_logic import storm_cast_allowed, stormable_enemy
 
 if TYPE_CHECKING:
     from ares import AresBot
@@ -32,6 +32,7 @@ class TemplarCaster(BaseUnit):
     ai: "AresBot"
     config: dict
     mediator: ManagerMediator
+    _last_storm_at: float = -9999.0
 
     def execute(self, units: Units, **kwargs) -> None:
         """逐个高模:能量够+敌扎堆 → 放风暴;否则跟队/自保。
@@ -49,7 +50,8 @@ class TemplarCaster(BaseUnit):
             query_tree=UnitTreeQueryType.AllEnemy,
             return_as_dict=True,
         )
-        for unit in units:
+        cast_already = False
+        for unit in sorted(units, key=lambda u: u.energy, reverse=True):
             enemies: list[Unit] = [
                 u for u in near[unit.tag]
                 if stormable_enemy(
@@ -60,14 +62,27 @@ class TemplarCaster(BaseUnit):
             plan: CombatManeuver = CombatManeuver()
             can_storm = (
                 _PSI_STORM is not None
-                and unit.energy >= _STORM_ENERGY
-                and len(enemies) >= _MIN_TARGETS
+                and storm_cast_allowed(
+                    energy=unit.energy,
+                    targets=len(enemies),
+                    cast_already=cast_already,
+                    now=self.ai.time,
+                    last_cast_at=self._last_storm_at,
+                    energy_cost=_STORM_ENERGY,
+                    min_targets=_MIN_TARGETS,
+                )
             )
             if can_storm:
                 plan.add(UseAOEAbility(
                     unit, _PSI_STORM, targets=enemies,
                     min_targets=_MIN_TARGETS, avoid_own_ground=True,
                 ))
+                cast_already = True
+                self._last_storm_at = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": f"O436:高模灵能风暴(候选{len(enemies)})",
+                })
             elif enemies:
                 # 敌近但不放风暴(能量不够)→ 别送,自保
                 plan.add(KeepUnitSafe(unit, self.mediator.get_ground_grid))

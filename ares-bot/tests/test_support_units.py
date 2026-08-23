@@ -2,8 +2,10 @@
 
 from bot.combat.immortal_logic import immortal_target_key, immortal_wounded
 from bot.combat.observer_logic import observer_anchor, observer_in_danger
-from bot.combat.templar_logic import stormable_enemy
+from bot.combat.templar_logic import storm_cast_allowed, stormable_enemy
 from bot.production_plans import (
+    carrier_support_archon_morph_allowed,
+    carrier_support_cannon_capped,
     carrier_support_package_active,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -53,6 +55,13 @@ def test_storm_candidates_include_air_units_but_not_memory_or_structures():
     assert not stormable_enemy(is_memory=False, is_structure=True)
 
 
+def test_storm_cast_budget_prevents_triple_overlap():
+    base = dict(energy=100, targets=8, now=700.0, last_cast_at=690.0)
+    assert storm_cast_allowed(**base, cast_already=False)
+    assert not storm_cast_allowed(**base, cast_already=True)
+    assert not storm_cast_allowed(**{**base, "last_cast_at": 699.5}, cast_already=False)
+
+
 def test_immortal_prioritizes_armored_and_retreats_when_wounded():
     armored = immortal_target_key(
         armored=True, can_attack_ground=True, is_structure=False, health=500
@@ -78,3 +87,27 @@ def test_observer_stays_leashed_and_avoids_air_threats():
     ) == (10.0, 10.0)
     assert observer_in_danger([11.0, 9.9])
     assert not observer_in_danger([10.1, 20.0])
+
+
+def test_support_cannon_cap_and_spent_templar_archon_morph():
+    assert carrier_support_cannon_capped(
+        active=True, cannons_ready_or_pending=14
+    )
+    assert not carrier_support_cannon_capped(
+        active=True, cannons_ready_or_pending=13
+    )
+    assert carrier_support_archon_morph_allowed(
+        storm_researched=True,
+        templar_energies=[22.0, 48.0, 80.0],
+        archons=0,
+    )
+    assert not carrier_support_archon_morph_allowed(
+        storm_researched=True,
+        templar_energies=[22.0, 60.0, 80.0],
+        archons=0,
+    )
+    assert not carrier_support_archon_morph_allowed(
+        storm_researched=True,
+        templar_energies=[22.0, 48.0],
+        archons=2,
+    )

@@ -54,6 +54,8 @@ from bot.production_plans import (
     cannon_safe_anchor,
     carrier_quota_active,
     carrier_quota_spawn,
+    carrier_support_archon_morph_allowed,
+    carrier_support_cannon_capped,
     carrier_support_package_active,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -4370,7 +4372,13 @@ class ProductionManager(Manager):
                     UnitID.PHOTONCANNON
                 ]
             )
-            _o377_hard_capped = cannon_hard_cap_active(_o377_cn_total)
+            _o377_hard_capped = (
+                cannon_hard_cap_active(_o377_cn_total)
+                or carrier_support_cannon_capped(
+                    active=_carrier_support_active,
+                    cannons_ready_or_pending=_o377_cn_total,
+                )
+            )
             cannons, _cannons_expansion = f2_global_cannon_cap(
                 cannons,
                 _cannons_expansion,
@@ -6977,6 +6985,25 @@ class ProductionManager(Manager):
                         "msg": "O435:Gateway产高模反空地混合波",
                     })
                     break
+        _templars_onfield = [
+            u for u in self.ai.units if u.type_id == UnitID.HIGHTEMPLAR
+        ]
+        _low_energy_templars = sorted(
+            (u for u in _templars_onfield if u.energy <= 49.0),
+            key=lambda u: u.energy,
+        )
+        if _carrier_support_active and carrier_support_archon_morph_allowed(
+            storm_researched=UpgradeId.PSISTORMTECH in self.ai.state.upgrades,
+            templar_energies=[u.energy for u in _templars_onfield],
+            archons=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.ARCHON, include_pending=False
+            ),
+        ):
+            await self.ai._do_archon_morph(_low_energy_templars[:2])
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": "O436:低能高模合体执政官",
+            })
         if not self._o381_nexus_fund_active:
             self._rush_gateway_boost()  # E3d:rush 敌兵>叉子时追加 gateway
         self._morph_gateways()
@@ -11023,6 +11050,17 @@ class ProductionManager(Manager):
                     UnitID.PHOTONCANNON
                 ]
             )
+            if carrier_support_cannon_capped(
+                active=carrier_support_package_active(
+                    flow_name=self._flow.name,
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    now=self.ai.time,
+                    first_fleet_seen=self._first_fleet_seen(),
+                ),
+                cannons_ready_or_pending=_macro_cannons_now,
+            ):
+                return "carrier_support_cannon_cap"
             if zerg_macro_cannon_capped(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
