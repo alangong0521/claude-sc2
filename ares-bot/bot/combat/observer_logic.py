@@ -26,3 +26,15 @@ def observer_in_danger(
     enemy_air_threat_distances: list[float], danger_radius: float = 10.0
 ) -> bool:
     return any(float(d) <= danger_radius for d in enemy_air_threat_distances)
+
+
+def observer_should_scout_expansions(
+    *, now: float, visible_threats: int, known_enemy_bases: int,
+    start_at: float = 900.0, known_target: int = 2,
+) -> bool:
+    """O444:安全期敌矿情报不足时，观察者离队巡查未知扩张点。"""
+    return (
+        now >= start_at
+        and visible_threats == 0
+        and known_enemy_bases < known_target
+    )

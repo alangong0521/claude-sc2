@@ -233,6 +233,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_rush_economic_strike_window,
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
+    economic_strike_fleet_count,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
     economic_strike_fleet_keeps_strategic_target,
@@ -6470,6 +6471,16 @@ class TestO381Plans(unittest.TestCase):
             **base, "ai_build": "macro", "now": 900.0, "fleet_count": 9,
         }
         self.assertTrue(zerg_rush_economic_strike_window(**macro))
+        self.assertTrue(
+            zerg_rush_economic_strike_window(
+                **{**macro, "known_enemy_bases": 1}
+            )
+        )
+        self.assertFalse(
+            zerg_rush_economic_strike_window(
+                **{**macro, "known_enemy_bases": 0}
+            )
+        )
         self.assertFalse(
             zerg_rush_economic_strike_window(
                 **{**macro, "fleet_count": 8}
@@ -6487,6 +6498,18 @@ class TestO381Plans(unittest.TestCase):
         )
 
     def test_economic_strike_ground_holds_home(self):
+        self.assertEqual(
+            economic_strike_fleet_count(
+                primary_fleet=5, voidrays=4, include_voidrays=True
+            ),
+            9,
+        )
+        self.assertEqual(
+            economic_strike_fleet_count(
+                primary_fleet=5, voidrays=4, include_voidrays=False
+            ),
+            5,
+        )
         self.assertTrue(
             economic_strike_ground_holds_home(
                 is_fleet_air=False, economic_strike_active=True

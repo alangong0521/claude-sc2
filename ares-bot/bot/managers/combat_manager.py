@@ -63,6 +63,7 @@ from bot.production_plans import (
     zerg_rush_economic_strike_window,
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
+    economic_strike_fleet_count,
     enemy_townhall_matches_focused_start,
     carrier_fleet_keeps_strategic_target,
     economic_strike_recall_threshold,
@@ -700,6 +701,11 @@ class CombatManager(Manager):
                 and e.type_id in self._HARD_AA
             )
             _fleet_count: int = _carriers + _tempests
+            _voidrays_for_economic_strike = (
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                )
+            )
             # O377-④(o376a g3 尸检):舰队计数口径剔除在产/队列,只算
             # 在场 —— O376-⑤ 的含在产口径被实证击穿:g3 在 776.1s
             # 报 fleet=6,在场仅 3 艘(在产/队列虚高),按虚高数过
@@ -896,11 +902,16 @@ class CombatManager(Manager):
                 _opp_is_zerg
                 and _zerg_econ_build in ("rush", "macro")
             )
+            _economic_fleet_count = economic_strike_fleet_count(
+                primary_fleet=_fleet_count,
+                voidrays=_voidrays_for_economic_strike,
+                include_voidrays=_opp_is_zerg_econ,
+            )
             _known_economic_bases = ()
             if (
                 (_opp_is_terran or _opp_is_zerg_econ)
                 and self.ai.time >= 720.0
-                and _fleet_count >= 8
+                and _economic_fleet_count >= 8
                 and _visible_enemy_air_combat == 0
                 and _hard_aa == 0
             ):
@@ -921,7 +932,7 @@ class CombatManager(Manager):
                 opp_race="zerg" if _opp_is_zerg_econ else "",
                 ai_build=_zerg_econ_build if _opp_is_zerg_econ else "",
                 now=self.ai.time,
-                fleet_count=_fleet_count,
+                fleet_count=_economic_fleet_count,
                 visible_enemy_air_combat=_visible_enemy_air_combat,
                 visible_hard_aa=_hard_aa,
                 known_enemy_bases=len(_known_economic_bases),
@@ -1245,7 +1256,7 @@ class CombatManager(Manager):
                                     if _economic_strike_race == "terran"
                                     else "O390:Zerg波间隙主动斩断分矿"
                                 )
-                                + f"(fleet={_fleet_count},已知基地={len(_known_economic_bases)})"
+                                + f"(fleet={_economic_fleet_count},已知基地={len(_known_economic_bases)})"
                             ),
                         })
                 self._o382_economic_strike_active = True

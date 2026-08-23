@@ -1,7 +1,11 @@
 """O435 高模/不朽/观察者支援包纯逻辑测试。"""
 
 from bot.combat.immortal_logic import immortal_target_key, immortal_wounded
-from bot.combat.observer_logic import observer_anchor, observer_in_danger
+from bot.combat.observer_logic import (
+    observer_anchor,
+    observer_in_danger,
+    observer_should_scout_expansions,
+)
 from bot.combat.templar_logic import (
     storm_cast_allowed,
     storm_cast_confirmed,
@@ -126,6 +130,12 @@ def test_observer_stays_leashed_and_avoids_air_threats():
     ) == (10.0, 10.0)
     assert observer_in_danger([11.0, 9.9])
     assert not observer_in_danger([10.1, 20.0])
+    assert observer_should_scout_expansions(
+        now=900.0, visible_threats=0, known_enemy_bases=1
+    )
+    assert not observer_should_scout_expansions(
+        now=900.0, visible_threats=1, known_enemy_bases=1
+    )
 
 
 def test_support_cannon_cap_and_spent_templar_archon_morph():

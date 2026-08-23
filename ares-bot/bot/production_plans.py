@@ -6635,6 +6635,7 @@ def zerg_rush_economic_strike_window(
     # 离视野才斩外围矿，保留 visible air/hard-AA 双安全闸与10地面召回。
     effective_min_time = 900.0 if ai_build == "macro" else min_time
     effective_min_fleet = 9 if ai_build == "macro" else min_fleet
+    effective_known_bases = 1 if ai_build == "macro" else 2
     return (
         opp_race == "zerg"
         and ai_build in ("rush", "macro")
@@ -6642,7 +6643,16 @@ def zerg_rush_economic_strike_window(
         and fleet_count >= effective_min_fleet
         and visible_enemy_air_combat == 0
         and visible_hard_aa == 0
-        and known_enemy_bases >= 2
+        and known_enemy_bases >= effective_known_bases
+    )
+
+
+def economic_strike_fleet_count(
+    *, primary_fleet: int, voidrays: int, include_voidrays: bool
+) -> int:
+    """O444:Zerg经济打击把虚空计入可执行的空军舰队规模。"""
+    return max(0, primary_fleet) + (
+        max(0, voidrays) if include_voidrays else 0
     )
 
 

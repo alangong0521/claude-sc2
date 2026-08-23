@@ -11,7 +11,11 @@ from sc2.position import Point2
 from sc2.units import Units
 
 from bot.combat.base_unit import BaseUnit
-from bot.combat.observer_logic import observer_anchor, observer_in_danger
+from bot.combat.observer_logic import (
+    observer_anchor,
+    observer_in_danger,
+    observer_should_scout_expansions,
+)
 
 if TYPE_CHECKING:
     from ares import AresBot
@@ -25,6 +29,12 @@ _DETECTION_TARGETS = {
     UnitID.DARKTEMPLAR,
     UnitID.BANSHEE,
     UnitID.GHOST,
+}
+
+_ENEMY_TOWNHALLS = {
+    UnitID.HATCHERY, UnitID.LAIR, UnitID.HIVE,
+    UnitID.NEXUS, UnitID.COMMANDCENTER, UnitID.ORBITALCOMMAND,
+    UnitID.PLANETARYFORTRESS,
 }
 
 
@@ -53,6 +63,22 @@ class ObserverSupport(BaseUnit):
             if regroup_center is not None else None
         )
         target_xy = (attack_target.x, attack_target.y)
+        _known_enemy_bases = sum(
+            1 for s in self.ai.enemy_structures
+            if s.type_id in _ENEMY_TOWNHALLS
+        )
+        _visible_threats = sum(
+            1 for e in self.ai.enemy_units
+            if not e.is_memory
+            and not e.is_structure
+            and (getattr(e, "can_attack_air", False)
+                 or getattr(e, "can_attack_ground", False))
+        )
+        _scout_expansions = observer_should_scout_expansions(
+            now=self.ai.time,
+            visible_threats=_visible_threats,
+            known_enemy_bases=_known_enemy_bases,
+        )
         for unit in units:
             plan = CombatManeuver()
             air_threat_distances = [
@@ -63,14 +89,23 @@ class ObserverSupport(BaseUnit):
             if observer_in_danger(air_threat_distances):
                 plan.add(KeepUnitSafe(unit, self.mediator.get_air_grid))
             else:
-                anchor = observer_anchor(
-                    army_center=army_xy,
-                    attack_target=target_xy,
-                    detection_targets=[(p.x, p.y) for p in detection_targets],
+                _unknown_expansions = [
+                    p for p in self.ai.expansion_locations_list
+                    if not self.ai.is_visible(p)
+                    and all(p.distance_to(th) > 10.0 for th in self.ai.townhalls)
+                ] if _scout_expansions else []
+                anchor = (
+                    min(_unknown_expansions, key=lambda p: unit.distance_to(p))
+                    if _unknown_expansions
+                    else Point2(observer_anchor(
+                        army_center=army_xy,
+                        attack_target=target_xy,
+                        detection_targets=[(p.x, p.y) for p in detection_targets],
+                    ))
                 )
                 plan.add(
                     PathUnitToTarget(
-                        unit, self.mediator.get_air_grid, Point2(anchor)
+                        unit, self.mediator.get_air_grid, anchor
                     )
                 )
             self.ai.register_behavior(plan)
