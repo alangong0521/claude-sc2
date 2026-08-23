@@ -26,6 +26,7 @@ from bot.production_plans import (
     carrier_support_package_active,
     carrier_support_tech_priority,
     carrier_support_robo_priority,
+    carrier_support_storm_direct_research_needed,
     carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -86,6 +87,14 @@ def test_support_caps_are_matchup_specific():
     )
     assert not carrier_support_robo_priority(
         active=True, robo_present_or_pending=True
+    )
+    assert carrier_support_storm_direct_research_needed(
+        active=True, archive_ready_idle=True,
+        storm_pending_or_complete=False, can_afford=True,
+    )
+    assert not carrier_support_storm_direct_research_needed(
+        active=True, archive_ready_idle=True,
+        storm_pending_or_complete=True, can_afford=True,
     )
 
 

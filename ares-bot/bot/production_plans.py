@@ -89,6 +89,19 @@ def carrier_support_robo_priority(
     return active and not robo_present_or_pending
 
 
+def carrier_support_storm_direct_research_needed(
+    *, active: bool, archive_ready_idle: bool,
+    storm_pending_or_complete: bool, can_afford: bool,
+) -> bool:
+    """O453:Archive就绪即直接点Storm，不再等待通用升级链调度。"""
+    return (
+        active
+        and archive_ready_idle
+        and not storm_pending_or_complete
+        and can_afford
+    )
+
+
 def carrier_support_cannon_capped(
     *, active: bool, cannons_ready_or_pending: int, cap: int = 14
 ) -> bool:
@@ -6828,7 +6841,7 @@ def zerg_macro_voidray_conversion_active(
     fleet_onfield: int = 0,
     corruptor_trigger: int = 4,
     voidray_target: int = 4,
-    preempt_at: float = 750.0,
+    preempt_at: float = 650.0,
     preempt_fleet: int = 5,
 ) -> bool:
     """O433/O434/O441:4艘实际在场虚空成型前暂停新暴风/航母。

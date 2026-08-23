@@ -66,6 +66,7 @@ from bot.production_plans import (
     carrier_support_package_active,
     carrier_support_tech_priority,
     carrier_support_robo_priority,
+    carrier_support_storm_direct_research_needed,
     carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
@@ -2908,6 +2909,25 @@ class ProductionManager(Manager):
             )
         ):
             await self._build_core_structure(UnitID.ROBOTICSFACILITY)
+        _ready_idle_archives = [
+            ta for ta in self.manager_mediator.get_own_structures_dict[
+                UnitID.TEMPLARARCHIVE
+            ]
+            if ta.is_ready and ta.is_idle
+        ]
+        if carrier_support_storm_direct_research_needed(
+            active=_carrier_support_active,
+            archive_ready_idle=bool(_ready_idle_archives),
+            storm_pending_or_complete=self.ai.pending_or_complete_upgrade(
+                UpgradeId.PSISTORMTECH
+            ),
+            can_afford=self.ai.can_afford(UpgradeId.PSISTORMTECH),
+        ):
+            _ready_idle_archives[0].research(UpgradeId.PSISTORMTECH)
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": "O453:Archive就绪直研灵能风暴",
+            })
         _support_fleet_onfield = (
             self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.TEMPEST, include_pending=False
@@ -2921,7 +2941,10 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
             stargates=(
-                len(self.manager_mediator.get_own_structures_dict[UnitID.STARGATE])
+                sum(
+                    1 for s in self.ai.structures
+                    if s.type_id == UnitID.STARGATE
+                )
                 + self.manager_mediator.get_building_counter[UnitID.STARGATE]
             ),
             fleet_onfield=_support_fleet_onfield,

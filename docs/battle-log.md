@@ -13300,3 +13300,36 @@ Terran Macro：
    `py_compile`通过；定向 **600 passed**；完整项目 **941 passed, 1 skipped**；
    production/combat/observer/main import smoke通过。下一局验收：经济打击/时间盒
    出发时实际≥2虚空；隐藏腐化再现时保住12+暴风，继续压矿并争取首胜。
+
+## O453 Zerg Macro 第四十轮（Defeat 1013.0s；快空军转型早于虚空/Storm）
+
+- 正式有效 **Defeat 1013.0s**。autopsy、11点state聚合、录像基地时间线均已
+  完成。录像开矿：我方二/三矿234.4/430.1s、重建815.7/895.4s；电脑二至七矿
+  104.6/388.2/565.3/646.7/885.8/968.8s。
+- 本局是快空军克制样本。699s我方5暴风+观察者+不朽、敌暂时离视野；771s
+  7暴风+5狂热+6追猎+2不朽，仍0虚空；787.5s敌突然10腐化+12刺蛇+12蟑螂，
+  851.8s我方主舰全灭。960s对面16飞龙+7腐化，1013s结束。
+- 预防转换门t≥750过晚：699s已有5暴风/448气，是生产4虚空的理想窗口，却
+  直到敌腐化显形才启动；5星门全部被主舰队列占用，虚空直产事件全局0条。
+- Storm同样晚一拍：Archive实体566.5s、高模771.4s，但PSISTORMTECH到851.8s
+  才完成，真实Storm 0次。通用UpgradeController仍未保证Archive一ready就成交。
+- 五星门地板虽在550s达4、635s达5，但记录12条`O450...五星门产能地板`
+  dispatched，说明地板计数仍用就绪结构漏掉未完成星门，重复派工浪费早期资源。
+  最近5局仍 **0胜5负**、连胜0。
+
+### O453 已落地（有效败局的3项优化）
+
+1. **预防虚空窗口750→650s**：`zerg_macro_voidray_conversion_active`默认
+   `preempt_at=650`，舰队≥5且实际虚空<4即启动；O453的699s窗口可提前约100s
+   并发下4虚空，抢在787s十腐化突变前落地。
+2. **Archive就绪直研Storm**：新增`carrier_support_storm_direct_research_needed`；
+   支援active、Archive ready+idle、Storm未pending/完成且买得起时，生产层直接
+   `archive.research(PSISTORMTECH)`并记`O453:Archive就绪直研灵能风暴`，绕过
+   通用升级调度延迟。
+3. **五星门全部实体硬账**：O450地板的星门计数从mediator旧结构口径改为
+   `ai.structures`全部实体+未开工tracker；星门一开工即占名额，不再12次重复
+   dispatched来换峰5实体。
+4. 新增虚空649.9/650s、Storm active/ready/pending/afford边界测试；`py_compile`
+   通过；定向 **608 passed**；完整项目 **941 passed, 1 skipped**；
+   production/combat/observer/main import smoke通过。下一局验收：650-750s已有
+   2-4虚空、Storm完成并真实施法；首腐化海不再秒清舰队，恢复中长局争胜。
