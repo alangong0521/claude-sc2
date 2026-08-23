@@ -6462,21 +6462,23 @@ class TestO381Plans(unittest.TestCase):
                 **{**base, "known_enemy_bases": 1}
             )
         )
-        macro = {**base, "ai_build": "macro", "now": 650.0}
+        macro = {
+            **base, "ai_build": "macro", "now": 900.0, "fleet_count": 9,
+        }
         self.assertTrue(zerg_rush_economic_strike_window(**macro))
         self.assertFalse(
             zerg_rush_economic_strike_window(
-                **{**macro, "fleet_count": 11}
+                **{**macro, "fleet_count": 8}
             )
         )
         self.assertTrue(
             zerg_rush_economic_strike_window(
-                **{**macro, "fleet_count": 12}
+                **{**macro, "fleet_count": 9}
             )
         )
         self.assertFalse(
             zerg_rush_economic_strike_window(
-                **{**macro, "now": 649.9, "fleet_count": 12}
+                **{**macro, "now": 899.9, "fleet_count": 9}
             )
         )
 

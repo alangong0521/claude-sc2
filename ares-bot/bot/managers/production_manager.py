@@ -63,6 +63,7 @@ from bot.production_plans import (
     carrier_support_cannon_dispatch_capped,
     carrier_support_cannon_targets,
     carrier_support_package_active,
+    carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
     carrier_transition_ready,
@@ -528,7 +529,7 @@ class ProductionManager(Manager):
         # O183:Zerg Timing/Rush 动态调首扩时间，优先保家再开二矿。
         self._opp_race: str = os.environ.get("OPPONENT_RACE", "").lower()
         self._ai_build: str = os.environ.get("AI_BUILD", "").lower()
-        # O439:原始Archon合体命令锁；失败最多10s后重试，成功期间不逐帧覆盖。
+        # O439/O440:原始Archon合体命令锁；失败最多20s后重试。
         self._o439_archon_morph_retry_at: float = 0.0
         # O176:FB 已派工但买不起的让位信号,防御性初始化。
         self._fb_waiting: bool = False
@@ -1445,9 +1446,11 @@ class ProductionManager(Manager):
                         ),
                         self.ai.time,
                     )
+                # O440:局部首塔判据同全局硬账，未就绪炮塔也是实体。
+                # 旧ready口径让首塔建造期反复判“零塔”并重复占保命席。
                 _cn_near = sum(
                     1
-                    for s in self.ai.structures.ready
+                    for s in self.ai.structures
                     if s.type_id == UnitID.PHOTONCANNON
                     and s.position.distance_to(_exp_th.position) < 12
                 )
@@ -6877,6 +6880,27 @@ class ProductionManager(Manager):
             for u in self.ai.enemy_units
             if not u.is_structure and u.is_flying and is_combat_type(u.type_id)
         )
+        _support_templars_now = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.HIGHTEMPLAR
+            )
+            + cy_unit_pending(self.ai, UnitID.HIGHTEMPLAR)
+        )
+        _support_templar_reserve = carrier_support_templar_reserves_gateway(
+            active=_carrier_support_active,
+            current_or_pending=_support_templars_now,
+            cap=carrier_support_unit_cap(
+                "HIGHTEMPLAR",
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+            ),
+            archive_ready=any(
+                ta.is_ready
+                for ta in self.manager_mediator.get_own_structures_dict[
+                    UnitID.TEMPLARARCHIVE
+                ]
+            ),
+        )
         _terran_rush_immortal = terran_rush_immortal_needed(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -6913,6 +6937,7 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and self._ai_build == "macro"
+            and not _support_templar_reserve
             and zerg_rush_late_stalker_escort_needed(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -6958,6 +6983,7 @@ class ProductionManager(Manager):
         )
         if (
             not self._o381_nexus_fund_active
+            and not _support_templar_reserve
             and zerg_macro_ground_screen_needed(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -6981,29 +7007,9 @@ class ProductionManager(Manager):
                         "msg": "O426:无气地面波直产狂热屏障",
                     })
                     break
-        _support_templars_now = (
-            self.manager_mediator.get_own_unit_count(
-                unit_type_id=UnitID.HIGHTEMPLAR
-            )
-            + cy_unit_pending(self.ai, UnitID.HIGHTEMPLAR)
-        )
         if (
             not self._o381_nexus_fund_active
-            and carrier_support_unit_needed(
-                active=_carrier_support_active,
-                current_or_pending=_support_templars_now,
-                cap=carrier_support_unit_cap(
-                    "HIGHTEMPLAR",
-                    opp_race=self._opp_race,
-                    ai_build=self._ai_build,
-                ),
-            )
-            and any(
-                ta.is_ready
-                for ta in self.manager_mediator.get_own_structures_dict[
-                    UnitID.TEMPLARARCHIVE
-                ]
-            )
+            and _support_templar_reserve
             and self.ai.can_afford(UnitID.HIGHTEMPLAR)
         ):
             for _gw in structures_dict[UnitID.GATEWAY]:
@@ -7034,10 +7040,10 @@ class ProductionManager(Manager):
             retry_at=self._o439_archon_morph_retry_at,
         ):
             await self.ai._do_archon_morph(_low_energy_templars[:2])
-            self._o439_archon_morph_retry_at = self.ai.time + 10.0
+            self._o439_archon_morph_retry_at = self.ai.time + 20.0
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
-                "msg": "O439:低能高模合体执政官(命令锁10s)",
+                "msg": "O440:低能高模合体执政官(命令锁20s)",
             })
         if not self._o381_nexus_fund_active:
             self._rush_gateway_boost()  # E3d:rush 敌兵>叉子时追加 gateway

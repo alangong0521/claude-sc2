@@ -64,6 +64,17 @@ def carrier_support_unit_needed(
     return active and cap > 0 and current_or_pending < cap
 
 
+def carrier_support_templar_reserves_gateway(
+    *, active: bool, current_or_pending: int, cap: int, archive_ready: bool
+) -> bool:
+    """O440:高模未补齐且Archive就绪时，Gateway直产兵先让出150气。"""
+    return archive_ready and carrier_support_unit_needed(
+        active=active,
+        current_or_pending=current_or_pending,
+        cap=cap,
+    )
+
+
 def carrier_support_cannon_capped(
     *, active: bool, cannons_ready_or_pending: int, cap: int = 14
 ) -> bool:
@@ -6601,9 +6612,10 @@ def zerg_rush_economic_strike_window(
     min_fleet: int = 8,
 ) -> bool:
     """O390/O415/O438:Zerg Rush/Macro 波间隙主动斩最外围经济。"""
-    effective_min_time = 650.0 if ai_build == "macro" else min_time
-    # O438:Macro 实机峰值14、旧16门整局不可达，敌方由5矿滚到8矿。
-    effective_min_fleet = 12 if ai_build == "macro" else min_fleet
+    # O440:12舰常在腐化接战前达到、接战后只剩9舰；900s后9舰且敌空军
+    # 离视野才斩外围矿，保留 visible air/hard-AA 双安全闸与10地面召回。
+    effective_min_time = 900.0 if ai_build == "macro" else min_time
+    effective_min_fleet = 9 if ai_build == "macro" else min_fleet
     return (
         opp_race == "zerg"
         and ai_build in ("rush", "macro")

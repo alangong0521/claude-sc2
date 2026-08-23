@@ -19,6 +19,7 @@ from bot.production_plans import (
     carrier_support_cannon_dispatch_capped,
     carrier_support_cannon_targets,
     carrier_support_package_active,
+    carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
     carrier_support_unit_needed,
 )
@@ -58,6 +59,15 @@ def test_support_caps_are_matchup_specific():
     assert carrier_support_unit_needed(active=True, current_or_pending=1, cap=2)
     assert not carrier_support_unit_needed(active=True, current_or_pending=2, cap=2)
     assert not carrier_support_unit_needed(active=False, current_or_pending=0, cap=2)
+    assert carrier_support_templar_reserves_gateway(
+        active=True, current_or_pending=2, cap=3, archive_ready=True
+    )
+    assert not carrier_support_templar_reserves_gateway(
+        active=True, current_or_pending=3, cap=3, archive_ready=True
+    )
+    assert not carrier_support_templar_reserves_gateway(
+        active=True, current_or_pending=2, cap=3, archive_ready=False
+    )
 
 
 def test_storm_candidates_include_air_units_but_not_memory_or_structures():
@@ -164,8 +174,8 @@ def test_support_cannon_cap_and_spent_templar_archon_morph():
         eligible=True, now=900.0, retry_at=900.0
     )
     assert not archon_morph_command_allowed(
-        eligible=True, now=905.0, retry_at=910.0
+        eligible=True, now=919.9, retry_at=920.0
     )
     assert not archon_morph_command_allowed(
-        eligible=False, now=920.0, retry_at=910.0
+        eligible=False, now=920.0, retry_at=920.0
     )
