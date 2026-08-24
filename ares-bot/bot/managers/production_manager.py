@@ -277,6 +277,8 @@ from bot.production_plans import (
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
     zerg_macro_voidray_target,
+    zerg_macro_voidray_preemptive_active,
+    zerg_macro_voidray_gas_reserve_active,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
@@ -6979,6 +6981,22 @@ class ProductionManager(Manager):
                 "OBSERVER", opp_race=self._opp_race, ai_build=self._ai_build
             ),
         )
+        _support_voidrays_onfield = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
+        _support_voidray_conversion = zerg_macro_voidray_conversion_active(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            corruptor_credit=self._corruptors_credited(),
+            voidrays=_support_voidrays_onfield,
+            now=self.ai.time,
+            fleet_onfield=_support_fleet_onfield,
+        )
+        _voidray_gas_reserve = zerg_macro_voidray_gas_reserve_active(
+            conversion_active=_support_voidray_conversion,
+            voidrays_onfield=_support_voidrays_onfield,
+            vespene=self.ai.vespene,
+        )
         _support_immortal_needed = carrier_support_unit_needed(
             active=_carrier_support_active,
             current_or_pending=_immortals_now,
@@ -6995,7 +7013,8 @@ class ProductionManager(Manager):
             ),
         )
         if not self._o381_nexus_fund_active and (
-            _support_observer_needed or _support_immortal_needed
+            _support_observer_needed
+            or (_support_immortal_needed and not _voidray_gas_reserve)
         ):
             for _robo in self.manager_mediator.get_own_structures_dict[
                 UnitID.ROBOTICSFACILITY
@@ -7009,7 +7028,11 @@ class ProductionManager(Manager):
                         "msg": "O435:机械台首产观察者反隐",
                     })
                     break
-                if _support_immortal_needed and self.ai.can_afford(UnitID.IMMORTAL):
+                if (
+                    _support_immortal_needed
+                    and not _voidray_gas_reserve
+                    and self.ai.can_afford(UnitID.IMMORTAL)
+                ):
                     _robo.train(UnitID.IMMORTAL)
                     self.ai._events.append({
                         "t": round(self.ai.time, 1),
@@ -7027,7 +7050,10 @@ class ProductionManager(Manager):
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
             ),
-            preemptive=(self.ai.time >= 650.0 and _support_fleet_onfield >= 5),
+            preemptive=zerg_macro_voidray_preemptive_active(
+                now=self.ai.time,
+                fleet_onfield=_support_fleet_onfield,
+            ),
         )
         _direct_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -7141,6 +7167,7 @@ class ProductionManager(Manager):
             not self._o381_nexus_fund_active
             and self._ai_build == "macro"
             and not _support_templar_reserve
+            and not _voidray_gas_reserve
             and zerg_rush_late_stalker_escort_needed(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -7251,6 +7278,7 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and _support_templar_reserve
+            and not _voidray_gas_reserve
             and self.ai.can_afford(UnitID.HIGHTEMPLAR)
         ):
             for _gw in structures_dict[UnitID.GATEWAY]:
@@ -9803,7 +9831,10 @@ class ProductionManager(Manager):
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
             ),
-            preemptive=(self.ai.time >= 650.0 and _fleet_for_escort >= 5),
+            preemptive=zerg_macro_voidray_preemptive_active(
+                now=self.ai.time,
+                fleet_onfield=_fleet_for_escort,
+            ),
         )
         _voidray_conversion_active = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,

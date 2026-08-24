@@ -6983,6 +6983,26 @@ def zerg_macro_voidray_target(
     ) else base_target
 
 
+def zerg_macro_voidray_preemptive_active(
+    *, now: float, fleet_onfield: int, min_time: float = 650.0,
+    min_fleet: int = 4,
+) -> bool:
+    """O461:650s已有4主舰即预置虚空，不再等待第5舰。"""
+    return now >= min_time and fleet_onfield >= min_fleet
+
+
+def zerg_macro_voidray_gas_reserve_active(
+    *, conversion_active: bool, voidrays_onfield: int, vespene: float,
+    field_floor: int = 4, gas_floor: float = 150.0,
+) -> bool:
+    """O461:虚空实际未到4且气不足一艘时，其他耗气支援让位。"""
+    return (
+        conversion_active
+        and voidrays_onfield < field_floor
+        and vespene < gas_floor
+    )
+
+
 def zerg_macro_economic_air_support_ready(
     *, voidrays_onfield: int, min_voidrays: int = 2
 ) -> bool:
@@ -7085,9 +7105,9 @@ def zerg_macro_upgrade_kept(upgrade_name: str) -> bool:
 
 
 def zerg_macro_conversion_stalker_cap(
-    *, conversion_active: bool, dynamic_cap: int, conversion_cap: int = 12
+    *, conversion_active: bool, dynamic_cap: int, conversion_cap: int = 6
 ) -> int:
-    """O445:4虚空未成型时追猎最多12，停止用气追腐化数量放大。"""
+    """O445/O461:4虚空未成型时追猎最多6，优先把气转成虚空。"""
     return min(dynamic_cap, conversion_cap) if conversion_active else dynamic_cap
 
 

@@ -251,6 +251,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
     zerg_macro_voidray_target,
+    zerg_macro_voidray_preemptive_active,
+    zerg_macro_voidray_gas_reserve_active,
     zerg_macro_economic_air_support_ready,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_carrier_suppressed,
@@ -2491,7 +2493,7 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             zerg_macro_conversion_stalker_cap(
                 conversion_active=True, dynamic_cap=28
             ),
-            12,
+            6,
         )
         self.assertEqual(
             zerg_macro_conversion_stalker_cap(
@@ -7017,6 +7019,42 @@ class TestO381Plans(unittest.TestCase):
                 visible_enemy_air=0, preemptive=True
             ),
             6,
+        )
+        self.assertFalse(
+            zerg_macro_voidray_preemptive_active(
+                now=649.9, fleet_onfield=4
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_preemptive_active(
+                now=650.0, fleet_onfield=3
+            )
+        )
+        self.assertTrue(
+            zerg_macro_voidray_preemptive_active(
+                now=650.0, fleet_onfield=4
+            )
+        )
+        self.assertTrue(
+            zerg_macro_voidray_gas_reserve_active(
+                conversion_active=True,
+                voidrays_onfield=3,
+                vespene=149.9,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_gas_reserve_active(
+                conversion_active=True,
+                voidrays_onfield=4,
+                vespene=149.9,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_gas_reserve_active(
+                conversion_active=True,
+                voidrays_onfield=3,
+                vespene=150.0,
+            )
         )
         self.assertTrue(
             zerg_macro_voidray_direct_train_needed(
