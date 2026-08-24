@@ -86,6 +86,7 @@ from bot.production_plans import (
     terminal_cleanup_patrol_lane,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
+    terminal_cleanup_parallel_dispatch_allowed,
     q5_last_stand_active,
     terran_timing_force_push_allowed,
 )
@@ -497,6 +498,16 @@ class CombatManager(Manager):
             + self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.CARRIER)
         )
         _pm = getattr(self.ai, "production_manager", None)
+        _enemy_supply_credit = getattr(
+            _pm, "_enemy_army_supply_credited", None
+        )
+        _corruptor_credit = getattr(_pm, "_corruptors_credited", None)
+        _credited_enemy_supply = (
+            _enemy_supply_credit() if callable(_enemy_supply_credit) else 0.0
+        )
+        _credited_corruptors = (
+            _corruptor_credit() if callable(_corruptor_credit) else 0
+        )
         (
             _cleanup_min_time,
             _cleanup_structure_cap,
@@ -523,6 +534,8 @@ class CombatManager(Manager):
                 and u.type_id not in workers
                 and is_combat_type(u.type_id)
             ),
+            enemy_army_supply_credited=_credited_enemy_supply,
+            credited_corruptors=_credited_corruptors,
             max_structures=_cleanup_structure_cap,
             max_workers=_cleanup_worker_cap,
             max_combat=_cleanup_combat_cap,
@@ -537,7 +550,9 @@ class CombatManager(Manager):
                     "t": round(self.ai.time, 1),
                     "msg": (
                         f"O403:残敌终结模式(fleet={fleet},"
-                        f"可见结构={_visible_enemy_structures})"
+                        f"可见结构={_visible_enemy_structures},"
+                        f"敌军信用={_credited_enemy_supply:.0f},"
+                        f"腐化信用={_credited_corruptors})"
                     ),
                 })
         return active
@@ -1620,18 +1635,24 @@ class CombatManager(Manager):
             ):
                 # O205:空军基地遇袭回防 —— 仅对空军生效,地面仍按原 attack_target
                 _is_fleet_air = unit_id in self._FLEET_AIR_TYPES
-                if _cleanup_parallel_points:
-                    _unit_attack_target = _cleanup_parallel_points[
-                        terminal_cleanup_patrol_lane(
-                            unit_id.name, len(_cleanup_parallel_points)
-                        )
-                    ]
-                elif self._o447_economic_collapse_recall and _is_fleet_air:
+                if self._o447_economic_collapse_recall and _is_fleet_air:
                     _unit_attack_target = self.ai.start_location
                 elif _economic_air_abort and _is_fleet_air:
                     _unit_attack_target = self._defend_anchor()
                 elif _air_recall is not None and _is_fleet_air:
                     _unit_attack_target = _air_recall
+                elif terminal_cleanup_parallel_dispatch_allowed(
+                    target_count=len(_cleanup_parallel_points),
+                    is_fleet_air=_is_fleet_air,
+                    economic_recall_active=self._o447_economic_collapse_recall,
+                    air_abort_active=_economic_air_abort,
+                    air_recall_active=_air_recall is not None,
+                ):
+                    _unit_attack_target = _cleanup_parallel_points[
+                        terminal_cleanup_patrol_lane(
+                            unit_id.name, len(_cleanup_parallel_points)
+                        )
+                    ]
                 elif economic_strike_ground_holds_home(
                     is_fleet_air=_is_fleet_air,
                     economic_strike_active=_economic_strike_active,

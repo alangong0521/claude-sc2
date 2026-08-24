@@ -2975,17 +2975,25 @@ def terminal_cleanup_active(
     enemy_structures: int,
     enemy_workers: int,
     enemy_combat: int,
+    enemy_army_supply_credited: float = 0.0,
+    credited_corruptors: int = 0,
     min_time: float = 1200.0,
     min_fleet: int = 16,
     max_structures: int = 10,
     max_workers: int = 12,
     max_combat: int = 12,
+    max_credited_supply: float = 24.0,
+    max_credited_corruptors: int = 2,
 ) -> bool:
-    """O403:大舰队面对残余经济时进入不可被小骚扰打断的清场模式。
+    """O403/O460:大舰队面对确认残余经济时进入不可打断的清场模式。
 
     O401c 在1500-2500s长期维持23-33舰队，却被4-15地面骚扰反复召回；
     电脑持续重建，2700s重新攒出大军并于3012s翻盘。只有敌结构、农民和
     可见作战单位都已压到残余规模时才激活，正常主战不受影响。
+
+    O460 1501/1566s在视野短暂归零时误进终结，实际120s信用敌军仍有
+    18腐化+重地面；舰队被并行lane拆散后于1631-1660s归零。补入敌军
+    supply与腐化180s信用门，迷雾不再伪装成清场窗口。
     """
     return (
         now >= min_time
@@ -2993,6 +3001,8 @@ def terminal_cleanup_active(
         and enemy_structures <= max_structures
         and enemy_workers <= max_workers
         and enemy_combat <= max_combat
+        and enemy_army_supply_credited <= max_credited_supply
+        and credited_corruptors <= max_credited_corruptors
     )
 
 
@@ -3100,6 +3110,26 @@ def terminal_cleanup_parallel_targets(
         if len(result) >= limit:
             break
     return result
+
+
+def terminal_cleanup_parallel_dispatch_allowed(
+    *,
+    target_count: int,
+    is_fleet_air: bool,
+    economic_recall_active: bool,
+    air_abort_active: bool,
+    air_recall_active: bool,
+) -> bool:
+    """O460:终局并行lane不能盖过舰队经济/空袭/基地召回。"""
+    if target_count <= 0:
+        return False
+    if not is_fleet_air:
+        return True
+    return not (
+        economic_recall_active
+        or air_abort_active
+        or air_recall_active
+    )
 
 
 def tech_yields_to_threat(threat_active: bool, rush_active: bool) -> bool:

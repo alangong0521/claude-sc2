@@ -286,6 +286,7 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_patrol_lane,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
+    terminal_cleanup_parallel_dispatch_allowed,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -1927,6 +1928,36 @@ class TestTerminalCleanup(unittest.TestCase):
             terminal_cleanup_active(**{**base, "fleet_count": 10})
         )
 
+    def test_remembered_army_or_corruptors_block_cleanup(self):
+        base = dict(
+            now=1800.0,
+            fleet_count=26,
+            enemy_structures=0,
+            enemy_workers=1,
+            enemy_combat=1,
+        )
+        self.assertTrue(
+            terminal_cleanup_active(
+                **base,
+                enemy_army_supply_credited=24.0,
+                credited_corruptors=2,
+            )
+        )
+        self.assertFalse(
+            terminal_cleanup_active(
+                **base,
+                enemy_army_supply_credited=24.1,
+                credited_corruptors=2,
+            )
+        )
+        self.assertFalse(
+            terminal_cleanup_active(
+                **base,
+                enemy_army_supply_credited=24.0,
+                credited_corruptors=3,
+            )
+        )
+
     def test_terran_uses_earlier_cleanup_limits(self):
         self.assertEqual(terminal_cleanup_limits("terran"), (15, 20))
         self.assertEqual(terminal_cleanup_limits("zerg"), (10, 12))
@@ -1997,6 +2028,40 @@ class TestTerminalCleanup(unittest.TestCase):
         self.assertEqual(
             terminal_cleanup_parallel_targets(**inputs, limit=0),
             [],
+        )
+
+    def test_cleanup_parallel_dispatch_preserves_fleet_recalls(self):
+        base = dict(
+            target_count=6,
+            is_fleet_air=True,
+            economic_recall_active=False,
+            air_abort_active=False,
+            air_recall_active=False,
+        )
+        self.assertTrue(terminal_cleanup_parallel_dispatch_allowed(**base))
+        for recall in (
+            "economic_recall_active",
+            "air_abort_active",
+            "air_recall_active",
+        ):
+            self.assertFalse(
+                terminal_cleanup_parallel_dispatch_allowed(
+                    **{**base, recall: True}
+                )
+            )
+        self.assertTrue(
+            terminal_cleanup_parallel_dispatch_allowed(
+                **{
+                    **base,
+                    "is_fleet_air": False,
+                    "economic_recall_active": True,
+                }
+            )
+        )
+        self.assertFalse(
+            terminal_cleanup_parallel_dispatch_allowed(
+                **{**base, "target_count": 0}
+            )
         )
 
     def test_cleanup_patrols_enemy_side_first(self):
