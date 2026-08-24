@@ -285,6 +285,7 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_patrol_limit,
     terminal_cleanup_patrol_lane,
     terminal_cleanup_patrol_advance,
+    terminal_cleanup_parallel_targets,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -1958,6 +1959,44 @@ class TestTerminalCleanup(unittest.TestCase):
                 **{**base, "patrol_points": 0}
             ),
             "combat",
+        )
+        self.assertEqual(
+            terminal_cleanup_target_class(
+                **{**base, "visible_workers": 1}
+            ),
+            "patrol",
+        )
+
+    def test_cleanup_parallel_targets_merge_in_priority_order(self):
+        self.assertEqual(
+            terminal_cleanup_parallel_targets(
+                known_townhalls=[(90, 90)],
+                visible_structures=[(80, 80)],
+                visible_units=[(70, 70)],
+                patrol_points=[(60, 60)],
+            ),
+            [
+                (90.0, 90.0),
+                (80.0, 80.0),
+                (70.0, 70.0),
+                (60.0, 60.0),
+            ],
+        )
+
+    def test_cleanup_parallel_targets_deduplicate_and_honor_limit(self):
+        inputs = dict(
+            known_townhalls=[(90, 90)],
+            visible_structures=[(90.0, 90.0), (80, 80)],
+            visible_units=[(80.0, 80.0), (70, 70)],
+            patrol_points=[(60, 60)],
+        )
+        self.assertEqual(
+            terminal_cleanup_parallel_targets(**inputs, limit=3),
+            [(90.0, 90.0), (80.0, 80.0), (70.0, 70.0)],
+        )
+        self.assertEqual(
+            terminal_cleanup_parallel_targets(**inputs, limit=0),
+            [],
         )
 
     def test_cleanup_patrols_enemy_side_first(self):

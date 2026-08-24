@@ -3027,10 +3027,10 @@ def terminal_cleanup_target_class(
         return "townhall"
     if visible_structures > 0:
         return "structure"
-    if visible_workers > 0:
-        return "worker"
     if patrol_points > 0:
         return "patrol"
+    if visible_workers > 0:
+        return "worker"
     if visible_combat > 0:
         return "combat"
     return "none"
@@ -3074,6 +3074,32 @@ def terminal_cleanup_patrol_advance(
 ) -> bool:
     """O456:巡逻点20s未揭视野也换点，避免旧目标卡住整支舰队。"""
     return visible or now - selected_at >= timeout
+
+
+def terminal_cleanup_parallel_targets(
+    *,
+    known_townhalls: list[tuple[float, float]],
+    visible_structures: list[tuple[float, float]],
+    visible_units: list[tuple[float, float]],
+    patrol_points: list[tuple[float, float]],
+    limit: int = 12,
+) -> list[tuple[float, float]]:
+    """O459:经济/结构/残兵/巡逻点合并去重，供多兵种并行清场。"""
+    if limit <= 0:
+        return []
+    result: list[tuple[float, float]] = []
+    for point in [
+        *known_townhalls,
+        *visible_structures,
+        *visible_units,
+        *patrol_points,
+    ]:
+        normalized = (float(point[0]), float(point[1]))
+        if normalized not in result:
+            result.append(normalized)
+        if len(result) >= limit:
+            break
+    return result
 
 
 def tech_yields_to_threat(threat_active: bool, rush_active: bool) -> bool:
