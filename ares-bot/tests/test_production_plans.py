@@ -7956,24 +7956,35 @@ class TestO381Plans(unittest.TestCase):
             economic_strike_collapse_timebox_release(
                 now=1380.0, collapse_since=1200.0,
                 current_bases=2, fleet_count=12, voidrays_onfield=2,
+                ground_defenders=12,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1379.9, collapse_since=1200.0,
                 current_bases=2, fleet_count=12, voidrays_onfield=2,
+                ground_defenders=12,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
                 current_bases=2, fleet_count=20, voidrays_onfield=1,
+                ground_defenders=12,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
                 current_bases=1, fleet_count=20, voidrays_onfield=6,
+                ground_defenders=12,
+            )
+        )
+        self.assertFalse(
+            economic_strike_collapse_timebox_release(
+                now=1400.0, collapse_since=1200.0,
+                current_bases=2, fleet_count=20, voidrays_onfield=6,
+                ground_defenders=11,
             )
         )
         self.assertTrue(

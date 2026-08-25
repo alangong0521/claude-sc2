@@ -7969,10 +7969,12 @@ def economic_strike_collapse_timebox_release(
     current_bases: int,
     fleet_count: int,
     voidrays_onfield: int = 0,
+    ground_defenders: int = 999,
     min_hold: float = 180.0,
     min_bases: int = 2,
     min_fleet: int = 12,
     min_voidrays: int = 2,
+    min_ground_defenders: int = 12,
 ) -> bool:
     """O451/O466:崩塌守家180s后若稳定2矿+12舰，开放受控出击窗。"""
     return (
@@ -7981,6 +7983,7 @@ def economic_strike_collapse_timebox_release(
         and current_bases >= min_bases
         and fleet_count >= min_fleet
         and voidrays_onfield >= min_voidrays
+        and ground_defenders >= min_ground_defenders
     )
 
 

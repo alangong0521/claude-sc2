@@ -1444,7 +1444,13 @@ class CombatManager(Manager):
                 25
                 if _terminal_cleanup
                 else economic_collapse_hot_base_min_threat(
-                    collapse_active=self._o447_economic_collapse_recall,
+                    collapse_active=(
+                        self._o447_economic_collapse_recall
+                        or economic_strike_collapse_override_active(
+                            now=self.ai.time,
+                            override_until=self._o451_collapse_override_until,
+                        )
+                    ),
                 )
             )
         )
@@ -1518,6 +1524,17 @@ class CombatManager(Manager):
         _collapse_fleet_count = _fleet_now + self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
         )
+        _collapse_ground_defenders = sum(
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=uid, include_pending=False
+            )
+            for uid in (
+                UnitID.ZEALOT,
+                UnitID.STALKER,
+                UnitID.IMMORTAL,
+                UnitID.ARCHON,
+            )
+        )
         if self._o447_economic_collapse_recall and (
             economic_strike_collapse_timebox_release(
                 now=self.ai.time,
@@ -1527,6 +1544,7 @@ class CombatManager(Manager):
                 voidrays_onfield=self.manager_mediator.get_own_unit_count(
                     unit_type_id=UnitID.VOIDRAY, include_pending=False
                 ),
+                ground_defenders=_collapse_ground_defenders,
             )
         ):
             self._o447_economic_collapse_recall = False
@@ -1563,6 +1581,8 @@ class CombatManager(Manager):
         _air_recall_threshold = 6
         if _terminal_cleanup:
             _air_recall_threshold = 25
+        elif _collapse_override_active:
+            _air_recall_threshold = 4
         elif _economic_strike_active:
             _air_recall_threshold = economic_strike_recall_threshold(
                 fleet_no_recall_threshold(_fleet_now)
