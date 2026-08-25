@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O485 完整闭环后，O486 启动前）
+更新时间：2026-08-25（O486 完整闭环后，O487 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,46 +14,46 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O486 尚未启动。
-- 最新战术闭环：`1c013e1 o485 三秒轮转三十二点终局清场`。
-- O485代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O487 尚未启动。
+- 最新战术闭环：`37abcd8 o486 受控出击需十六舰守军与低敌信`。
+- O486代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O481-O485：`Defeat / Defeat / Defeat / Victory / Victory`，即
-  **2胜3负**；当前连胜**2**。
+- 最近5局 O482-O486：`Defeat / Defeat / Victory / Victory / Defeat`，即
+  **2胜3负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O485闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O486闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O485 对局结果与关键结论
+## O486 对局结果与关键结论
 
-- 正式有效`o485-vh-zerg-macro/game_01`：**Victory 1274.2s**，无运行错误；
+- 正式有效`o486-vh-zerg-macro/game_01`：**Defeat 1280.3s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 900s 15主舰、1053s 17主舰；终局17暴风+8虚空及完整支援、5矿199人口。
-- O403到结束仅34.6s，较O484缩短611s；当前两连胜。
+- 1012-1125s形成10主舰；1150s O451以13合成舰队/约12守军提前释放。
+- 1189s敌70 supply vs我46，随后连续损失9暴风并清空经济，连胜中断。
 
-## O485 已完整闭环
+## O486 已完整闭环
 
-1. Zerg Macro终局巡逻覆盖24→32点。
-2. 并行lane轮转5→3s。
-3. 串行巡逻超时5→3s。
+1. O451舰队门12→16。
+2. O451地面守军门12→16。
+3. O451新增敌军信用≤24门。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   tempest/voidray/production/combat/main import smoke通过。提交为`1c013e1`，未push。
+   tempest/voidray/production/combat/main import smoke通过。提交为`37abcd8`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O486，不再修改O485闭环。
+1. 确认工作区clean后启动O487，不再修改O486闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O487（若O486胜则改为切换Zerg Air）。
+   本地提交后才能继续O488。
 
-## O486 实机验收重点
+## O487 实机验收重点
 
-1. 复现16-17暴风+8-9虚空强编成。
-2. 取得三连胜。
-3. O486若胜，则最近5局3胜且3连胜，完成Zerg Macro严格认证。
+1. 高敌军信用期O451保持关闭。
+2. 16舰+16守军且信用≤24后才受控出击。
+3. 重新开启连胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -64,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o486-vh-zerg-macro --replay
+  -n 1 --tag o487-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
