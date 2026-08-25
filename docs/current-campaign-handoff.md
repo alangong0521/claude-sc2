@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O480 完整闭环后，O481 启动前）
+更新时间：2026-08-25（O481 完整闭环后，O482 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,46 +14,46 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O481 尚未启动。
-- 最新战术闭环：`479245e o480 两矿八塔并封堵三矿静态漏口`。
-- O480代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O482 尚未启动。
+- 最新战术闭环：`7edac9f o481 首波前三矿并收回两矿预付塔位`。
+- O481代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O476-O480：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O477-O481：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O480闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O481闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O480 对局结果与关键结论
+## O481 对局结果与关键结论
 
-- 正式有效`o480-vh-zerg-macro/game_01`：**Defeat 1430.4s**，无运行错误；
+- 正式有效`o481-vh-zerg-macro/game_01`：**Defeat 1341.7s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 两矿期394/450s已10塔，额外600矿把三矿拖到884s；三矿10秒后被4兵拆掉。
-- 900s仅5主舰，未达到O390门；1076/1084s连续损失4暴风后舰队归零。
+- 两矿塔峰8，506/602s已有4/6主舰，但周期波不断破三矿基金，全局未达三矿。
+- 1137s掉单矿，证明等待波间隙/舰队门再扩张的两矿路线不可行。
 
-## O480 已完整闭环
+## O481 已完整闭环
 
-1. 两矿塔帽8/reserve2，三矿后10/reserve4，常规仍6。
-2. 三矿基金锁期间阻止塔/水晶/电池手动派工。
-3. 三矿时间门620→600s。
+1. 三矿时间门600→380s。
+2. 三矿舰队门4→0。
+3. 两矿塔帽8→6/reserve2→0；三矿台账后切10/reserve4。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`479245e`，未push。
+   voidray/production/combat/main import smoke通过。提交为`7edac9f`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O481，不再修改O480闭环。
+1. 确认工作区clean后启动O482，不再修改O481闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O482。
+   本地提交后才能继续O483。
 
-## O481 实机验收重点
+## O482 实机验收重点
 
-1. 两矿期塔峰≤8，避免静态投资回归。
-2. 三矿在650s附近成交并有兵力布防。
-3. 恢复O479的10主舰稳定阶段并转化为首胜。
+1. 三矿约400-500s成交，早于首轮周期波。
+2. Nexus台账出现后切10塔/4生存席预置三矿防御。
+3. 经济先行节奏转化为稳定主舰与首胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -64,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o481-vh-zerg-macro --replay
+  -n 1 --tag o482-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
