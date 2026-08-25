@@ -236,6 +236,8 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_economy_recall_active,
+    economic_collapse_hot_base_min_threat,
+    economic_collapse_recall_target_class,
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_strike_collapse_override_active,
@@ -6847,12 +6849,12 @@ class TestO381Plans(unittest.TestCase):
                 **{**macro, "stalkers": 15}
             )
         )
-        # O434:虚空转换期追猎临时钳12，把矿留给星门；完成后恢复16。
+        # O462:虚空转换期追猎临时钳6，把矿气留给星门；完成后恢复16。
         self.assertFalse(
             zerg_rush_late_stalker_escort_needed(
                 **{
                     **macro,
-                    "stalkers": 12,
+                    "stalkers": 6,
                     "voidray_conversion_active": True,
                 }
             )
@@ -6861,7 +6863,7 @@ class TestO381Plans(unittest.TestCase):
             zerg_rush_late_stalker_escort_needed(
                 **{
                     **macro,
-                    "stalkers": 11,
+                    "stalkers": 5,
                     "voidray_conversion_active": True,
                 }
             )
@@ -7871,6 +7873,32 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertTrue(economic_strike_economy_safe(current_bases=3))
         self.assertFalse(economic_strike_economy_safe(current_bases=2))
+        self.assertEqual(
+            economic_collapse_hot_base_min_threat(collapse_active=False),
+            6,
+        )
+        self.assertEqual(
+            economic_collapse_hot_base_min_threat(collapse_active=True),
+            4,
+        )
+        self.assertEqual(
+            economic_collapse_recall_target_class(
+                collapse_active=True, hot_base_available=True
+            ),
+            "hot_base",
+        )
+        self.assertEqual(
+            economic_collapse_recall_target_class(
+                collapse_active=True, hot_base_available=False
+            ),
+            "defend_anchor",
+        )
+        self.assertEqual(
+            economic_collapse_recall_target_class(
+                collapse_active=False, hot_base_available=True
+            ),
+            "none",
+        )
         self.assertTrue(
             economic_strike_collapse_timebox_release(
                 now=1380.0, collapse_since=1200.0,

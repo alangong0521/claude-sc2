@@ -6848,11 +6848,11 @@ def zerg_rush_late_stalker_escort_needed(
     min_fleet: int = 8,
     stalker_floor: int = 8,
     voidray_conversion_active: bool = False,
-    conversion_stalker_floor: int = 12,
+    conversion_stalker_floor: int = 6,
 ) -> bool:
-    """O388/O414/O434:Zerg Rush/Macro 腐化转型前补追猎护航。
+    """O388/O414/O434/O462:Zerg Rush/Macro 腐化转型前补追猎护航。
 
-    Macro 常态补到16；反腐化虚空转换期间临时钳到12，避免六门把矿全部
+    Macro 常态补到16；反腐化虚空转换期间临时钳到6，避免六门把矿全部
     吃成追猎，导致星门只有1-2虚空能在首轮腐化海前成型。转换完成后自动
     恢复16地板。
     """
@@ -7925,6 +7925,23 @@ def economic_strike_economy_safe(
 ) -> bool:
     """O449:少于3矿无条件关闭经济打击窗口。"""
     return current_bases >= min_bases
+
+
+def economic_collapse_hot_base_min_threat(
+    *, collapse_active: bool, normal_threshold: int = 6,
+    collapse_threshold: int = 4,
+) -> int:
+    """O462:经济崩塌期四只拆矿兵也必须触发全军截击。"""
+    return collapse_threshold if collapse_active else normal_threshold
+
+
+def economic_collapse_recall_target_class(
+    *, collapse_active: bool, hot_base_available: bool,
+) -> str:
+    """O462:崩塌召回优先当前受袭基地，否则守最暴露矿。"""
+    if not collapse_active:
+        return "none"
+    return "hot_base" if hot_base_available else "defend_anchor"
 
 
 def economic_strike_collapse_timebox_release(

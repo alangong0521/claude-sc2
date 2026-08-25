@@ -67,6 +67,8 @@ from bot.production_plans import (
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_economy_recall_active,
+    economic_collapse_hot_base_min_threat,
+    economic_collapse_recall_target_class,
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_strike_collapse_override_active,
@@ -1437,7 +1439,13 @@ class CombatManager(Manager):
         # 结果大波打二矿时只有空军回防(O205),地面守军蹲主基看戏,空军孤立阵亡、
         # 二矿被推平。统一盖到所有分支(含 sim 刹车/残敌清剿)之后,主力优先。
         hot_all = self._hot_base_anchor(
-            min_threat=25 if _terminal_cleanup else 6
+            min_threat=(
+                25
+                if _terminal_cleanup
+                else economic_collapse_hot_base_min_threat(
+                    collapse_active=self._o447_economic_collapse_recall,
+                )
+            )
         )
         if hot_all is not None:
             attack_target = hot_all
@@ -1542,6 +1550,15 @@ class CombatManager(Manager):
                         "O449:经济损失基地,舰队回主基至恢复历史峰值"
                     ),
                 })
+        _collapse_recall_class = economic_collapse_recall_target_class(
+            collapse_active=self._o447_economic_collapse_recall,
+            hot_base_available=hot_all is not None,
+        )
+        _collapse_recall_target = (
+            hot_all
+            if _collapse_recall_class == "hot_base"
+            else self._defend_anchor()
+        )
         _air_recall_threshold = 6
         if _terminal_cleanup:
             _air_recall_threshold = 25
@@ -1636,7 +1653,7 @@ class CombatManager(Manager):
                 # O205:空军基地遇袭回防 —— 仅对空军生效,地面仍按原 attack_target
                 _is_fleet_air = unit_id in self._FLEET_AIR_TYPES
                 if self._o447_economic_collapse_recall and _is_fleet_air:
-                    _unit_attack_target = self.ai.start_location
+                    _unit_attack_target = _collapse_recall_target
                 elif _economic_air_abort and _is_fleet_air:
                     _unit_attack_target = self._defend_anchor()
                 elif _air_recall is not None and _is_fleet_air:
