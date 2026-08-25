@@ -86,6 +86,7 @@ from bot.production_plans import (
     terminal_cleanup_patrol_order,
     terminal_cleanup_patrol_limit,
     terminal_cleanup_patrol_lane,
+    terminal_cleanup_patrol_phase,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
     terminal_cleanup_parallel_dispatch_allowed,
@@ -1667,7 +1668,9 @@ class CombatManager(Manager):
                 ):
                     _unit_attack_target = _cleanup_parallel_points[
                         terminal_cleanup_patrol_lane(
-                            unit_id.name, len(_cleanup_parallel_points)
+                            unit_id.name,
+                            len(_cleanup_parallel_points),
+                            phase=terminal_cleanup_patrol_phase(self.ai.time),
                         )
                     ]
                 elif economic_strike_ground_holds_home(

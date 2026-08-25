@@ -3060,12 +3060,14 @@ def terminal_cleanup_patrol_order(
 
 
 def terminal_cleanup_patrol_limit(opp_race: str, ai_build: str) -> int:
-    """O456:Zerg Macro重建点分散，终局巡逻覆盖12矿而非6矿。"""
-    return 12 if opp_race == "zerg" and ai_build == "macro" else 6
+    """O456/O464:Zerg Macro重建点分散，终局巡逻覆盖16矿。"""
+    return 16 if opp_race == "zerg" and ai_build == "macro" else 6
 
 
-def terminal_cleanup_patrol_lane(unit_name: str, lane_count: int) -> int:
-    """O456:按兵种稳定拆分并行搜残lane。"""
+def terminal_cleanup_patrol_lane(
+    unit_name: str, lane_count: int, phase: int = 0
+) -> int:
+    """O456/O464:按兵种拆分搜残lane，并允许定时整体轮转。"""
     if lane_count <= 0:
         return 0
     order = {
@@ -3076,7 +3078,16 @@ def terminal_cleanup_patrol_lane(unit_name: str, lane_count: int) -> int:
         "HIGHTEMPLAR": 4,
         "OBSERVER": 5,
     }
-    return order.get(str(unit_name).upper(), 0) % lane_count
+    return (order.get(str(unit_name).upper(), 0) + max(0, phase)) % lane_count
+
+
+def terminal_cleanup_patrol_phase(
+    now: float, interval: float = 20.0
+) -> int:
+    """O464:每20s轮转一次并行lane，避免兵种永久卡在固定矿点。"""
+    if interval <= 0:
+        return 0
+    return max(0, int(now // interval))
 
 
 def terminal_cleanup_patrol_advance(
@@ -3101,8 +3112,8 @@ def terminal_cleanup_parallel_targets(
     for point in [
         *known_townhalls,
         *visible_structures,
-        *visible_units,
         *patrol_points,
+        *visible_units,
     ]:
         normalized = (float(point[0]), float(point[1]))
         if normalized not in result:
