@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O479 完整闭环后，O480 启动前）
+更新时间：2026-08-25（O480 完整闭环后，O481 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,47 +14,46 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O480 尚未启动。
-- 最新战术闭环：`2bb5d2b o479 经济打击轮换目标并收窄撤航`。
-- O479代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O481 尚未启动。
+- 最新战术闭环：`479245e o480 两矿八塔并封堵三矿静态漏口`。
+- O480代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O475-O479：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O476-O480：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O479闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O480闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O479 对局结果与关键结论
+## O480 对局结果与关键结论
 
-- 正式有效`o479-vh-zerg-macro/game_01`：**Defeat 1926.0s**，无运行错误；
+- 正式有效`o480-vh-zerg-macro/game_01`：**Defeat 1430.4s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 1125-1350s长期10主舰、三矿、200人口，近期首次进入稳定争胜阶段。
-- O390三次出击总打同一目标；19舰因1敌空军即撤90s，电脑在其他点持续扩张。
-- 1438s后逐步战损，终局仍有2暴风+6虚空。
+- 两矿期394/450s已10塔，额外600矿把三矿拖到884s；三矿10秒后被4兵拆掉。
+- 900s仅5主舰，未达到O390门；1076/1084s连续损失4暴风后舰队归零。
 
-## O479 已完整闭环
+## O480 已完整闭环
 
-1. 常规6塔外生存/重建席位2→4。
-2. O446中止门1→4敌空军。
-3. O390按90s轮换已知基地目标。
+1. 两矿塔帽8/reserve2，三矿后10/reserve4，常规仍6。
+2. 三矿基金锁期间阻止塔/水晶/电池手动派工。
+3. 三矿时间门620→600s。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`2bb5d2b`，未push。
+   voidray/production/combat/main import smoke通过。提交为`479245e`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O480，不再修改O479闭环。
+1. 确认工作区clean后启动O481，不再修改O480闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O481。
+   本地提交后才能继续O482。
 
-## O480 实机验收重点
+## O481 实机验收重点
 
-1. 19舰面对1-3敌空军继续斩经济，4+才撤回。
-2. O390轮换命中不同基地，不再重复同一点。
-3. 稳定三矿编成转化为首个胜局。
+1. 两矿期塔峰≤8，避免静态投资回归。
+2. 三矿在650s附近成交并有兵力布防。
+3. 恢复O479的10主舰稳定阶段并转化为首胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -65,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o480-vh-zerg-macro --replay
+  -n 1 --tag o481-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
