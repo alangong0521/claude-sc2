@@ -2559,14 +2559,14 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=520.0,
+                opp_race="zerg", ai_build="macro", now=480.0,
                 visible_ground=0,
             ),
             4,
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=519.9,
+                opp_race="zerg", ai_build="macro", now=479.9,
                 visible_ground=20,
             ),
             2,
@@ -7062,6 +7062,22 @@ class TestO381Plans(unittest.TestCase):
                 conversion_active=True,
                 voidrays_onfield=3,
                 vespene=150.0,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_voidray_gas_reserve_active(
+                conversion_active=True,
+                voidrays_onfield=3,
+                vespene=150.0,
+                minerals=249.9,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_gas_reserve_active(
+                conversion_active=True,
+                voidrays_onfield=3,
+                vespene=150.0,
+                minerals=250.0,
             )
         )
         self.assertTrue(

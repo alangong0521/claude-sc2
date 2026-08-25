@@ -6996,6 +6996,7 @@ class ProductionManager(Manager):
             conversion_active=_support_voidray_conversion,
             voidrays_onfield=_support_voidrays_onfield,
             vespene=self.ai.vespene,
+            minerals=self.ai.minerals,
         )
         _support_immortal_needed = carrier_support_unit_needed(
             active=_carrier_support_active,
@@ -7166,7 +7167,11 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and self._ai_build == "macro"
-            and not _support_templar_reserve
+            and (
+                not _support_templar_reserve
+                or _early_ground_buffer
+                or _collapse_ground_buffer
+            )
             and not _voidray_gas_reserve
             and zerg_rush_late_stalker_escort_needed(
                 opp_race=self._opp_race,
@@ -7278,6 +7283,8 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and _support_templar_reserve
+            and not _early_ground_buffer
+            and not _collapse_ground_buffer
             and not _voidray_gas_reserve
             and self.ai.can_afford(UnitID.HIGHTEMPLAR)
         ):

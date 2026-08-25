@@ -7004,13 +7004,14 @@ def zerg_macro_voidray_preemptive_active(
 
 def zerg_macro_voidray_gas_reserve_active(
     *, conversion_active: bool, voidrays_onfield: int, vespene: float,
-    field_floor: int = 4, gas_floor: float = 150.0,
+    minerals: float = 9999.0, field_floor: int = 4,
+    gas_floor: float = 150.0, mineral_floor: float = 250.0,
 ) -> bool:
-    """O461:虚空实际未到4且气不足一艘时，其他耗气支援让位。"""
+    """O461/O465:虚空未到4且不足一艘资源时，其他支援让位。"""
     return (
         conversion_active
         and voidrays_onfield < field_floor
-        and vespene < gas_floor
+        and (vespene < gas_floor or minerals < mineral_floor)
     )
 
 
@@ -7204,9 +7205,9 @@ def zerg_macro_emergency_gas_pull(
 def zerg_macro_immortal_cap(
     *, opp_race: str, ai_build: str, now: float, visible_ground: int,
     base_cap: int = 2,
-    late_cap: int = 4, min_time: float = 520.0, min_ground: int = 10,
+    late_cap: int = 4, min_time: float = 480.0, min_ground: int = 10,
 ) -> int:
-    """O455/O463:520s起把不朽上限2抬到4，预防首轮蟑螂波。"""
+    """O455/O465:480s起把不朽上限2抬到4，赶在首轮蟑螂波前。"""
     return late_cap if (
         opp_race == "zerg"
         and ai_build == "macro"
