@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O477 完整闭环后，O478 启动前）
+更新时间：2026-08-25（O478 完整闭环后，O479 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,47 +14,47 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O478 尚未启动。
-- 最新战术闭环：`0e85d01 o477 三矿基金锁到开工并接实时威胁`。
-- O477代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O479 尚未启动。
+- 最新战术闭环：`375de11 o478 双生存塔位并禁止三矿基金重入`。
+- O478代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O473-O477：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O474-O478：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O477闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O478闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O477 对局结果与关键结论
+## O478 对局结果与关键结论
 
-- 正式有效`o477-vh-zerg-macro/game_01`：**Defeat 1130.7s**，无运行错误；
+- 正式有效`o478-vh-zerg-macro/game_01`：**Defeat 1356.4s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 三矿707s首次成交，但基金在400矿边界释放/重启，580-700s长期停军；三矿
-  落成12秒后即遭11地面拆掉。
-- 暂停期未形成虚空，900s大波中连续损失4暴风；后续虽重建三矿，舰队已归零。
+- 三矿634.8s成交并存活约310s，703/900s分别有24/33单位，状态锁成功。
+- 三矿79-229s持续零塔，首塔基金反复停军；944s掉矿后初次基金965-1055s错误
+  重入，随后舰队生产断档并归零。
 
-## O477 已完整闭环
+## O478 已完整闭环
 
-1. 基金状态锁持有到Nexus进入台账。
-2. 就绪基地25格内4+可见地面立即破锁。
-3. 基金启动580→600s避开首波。
+1. 常规6塔外保留两个零塔扩张生存席位。
+2. 初次三矿基金仅历史峰值≤2可启动，掉矿后禁止重入。
+3. 首塔基金需12地面守军才可暂停军队。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`0e85d01`，未push。
+   voidray/production/combat/main import smoke通过。提交为`375de11`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O478，不再修改O477闭环。
+1. 确认工作区clean后启动O479，不再修改O478闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O479。
+   本地提交后才能继续O480。
 
-## O478 实机验收重点
+## O479 实机验收重点
 
-1. 基金一次锁到开工，Nexus开工即恢复军队。
-2. 新三矿有足够提前量布防并存活过下一波。
-3. 虚空/暴风生产不再因基金反复启停错过900s大波。
+1. 三矿首塔在落成60s内成交，不再长期零塔。
+2. 掉矿后初次基金不重入，O381/O449恢复时舰队持续生产。
+3. 稳定三矿编成转化为首个胜局。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -65,7 +65,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o478-vh-zerg-macro --replay
+  -n 1 --tag o479-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
