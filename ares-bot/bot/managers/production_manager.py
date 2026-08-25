@@ -2936,9 +2936,6 @@ class ProductionManager(Manager):
                     c.position.distance_to(th.position) < 12
                     for c in _all_cannons
                 )
-                and self._in_flight_near(
-                    UnitID.PHOTONCANNON, th.position
-                ) == 0
             )
             _cannon_cleanup_cap = cannon_survival_rebalance_cap(
                 base_cap=_carrier_support_cannon_limit,
@@ -4462,7 +4459,7 @@ class ProductionManager(Manager):
             # 旗标挂实例,O337 分矿守卫钉点闸读(上一帧值)。
             _o370_freeze_now = cannon_investment_freeze(
                 enemy_corruptors=sum(
-                    1
+                    2
                     for u in self.ai.enemy_units
                     if u.type_id == UnitID.CORRUPTOR
                 ),

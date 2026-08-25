@@ -220,12 +220,13 @@ def carrier_support_cannon_dispatch_capped(
 
 
 def cannon_survival_rebalance_cap(
-    *, base_cap: int, zero_tower_bases: int, max_overflow: int = 2,
+    *, base_cap: int, zero_tower_bases: int,
+    per_zero_tower: int = 2, max_zero_bases: int = 2,
 ) -> int:
-    """O487:回收硬账为零塔基地保留在途溢出，避免刚派即被O443撤回。"""
+    """O487/O488:每个物理零塔基地保留实体+在途两个硬账名额。"""
     return max(0, base_cap) + min(
-        max(0, zero_tower_bases), max(0, max_overflow)
-    )
+        max(0, zero_tower_bases), max(0, max_zero_bases)
+    ) * max(0, per_zero_tower)
 
 
 def carrier_support_cannon_targets(

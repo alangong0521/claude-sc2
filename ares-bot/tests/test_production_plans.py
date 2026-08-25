@@ -6856,19 +6856,19 @@ class TestO381Plans(unittest.TestCase):
             opp_race="zerg", ai_build="macro", fleet_onfield=16
         ), 1)
         self.assertFalse(carrier_support_cannon_dispatch_capped(
-            active=True, cannon_entities_and_tracker=10,
-            survival_exempt=True, cap=10, survival_overflow=1,
+            active=True, cannon_entities_and_tracker=11,
+            survival_exempt=True, cap=10, survival_overflow=2,
         ))
         self.assertTrue(carrier_support_cannon_dispatch_capped(
-            active=True, cannon_entities_and_tracker=11,
-            survival_exempt=True, cap=10, survival_overflow=1,
+            active=True, cannon_entities_and_tracker=12,
+            survival_exempt=True, cap=10, survival_overflow=2,
         ))
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=1
-        ), 11)
+        ), 12)
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=4
-        ), 12)
+        ), 14)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16
