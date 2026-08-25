@@ -7055,19 +7055,19 @@ def zerg_macro_voidray_direct_train_needed(
 
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
-    high_air_trigger: int = 8, high_target: int = 10,
+    high_air_trigger: int = 8, high_target: int = 6,
 ) -> int:
-    """O457/O472:可见敌空军≥8或预置窗时虚空目标4→10。"""
+    """O457/O482:恢复O464胜局参数，敌空军≥8或预置窗目标4→6。"""
     return high_target if (
         preemptive or visible_enemy_air >= high_air_trigger
     ) else base_target
 
 
 def zerg_macro_voidray_preemptive_active(
-    *, now: float, fleet_onfield: int, min_time: float = 540.0,
-    min_fleet: int = 3,
+    *, now: float, fleet_onfield: int, min_time: float = 600.0,
+    min_fleet: int = 4,
 ) -> bool:
-    """O461/O475:540s已有3主舰即预置虚空，赶上776s第二波。"""
+    """O461/O482:恢复O464胜局参数，600s已有4主舰启动虚空预置。"""
     return now >= min_time and fleet_onfield >= min_fleet
 
 
@@ -7224,12 +7224,12 @@ def zerg_macro_early_ground_buffer_needed(
     now: float,
     visible_ground: int,
     zealots: int,
-    preempt_at: float = 420.0,
+    preempt_at: float = 520.0,
     max_time: float = 650.0,
     min_ground: int = 10,
-    zealot_cap: int = 10,
+    zealot_cap: int = 6,
 ) -> bool:
-    """O450/O463/O473:420-650s预置10狂热，接首轮15地面波。"""
+    """O450/O482:恢复O464胜局参数，520-650s预置6狂热。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7274,9 +7274,9 @@ def zerg_macro_emergency_gas_pull(
 def zerg_macro_immortal_cap(
     *, opp_race: str, ai_build: str, now: float, visible_ground: int,
     base_cap: int = 2,
-    late_cap: int = 6, min_time: float = 480.0, min_ground: int = 10,
+    late_cap: int = 4, min_time: float = 520.0, min_ground: int = 10,
 ) -> int:
-    """O455/O465/O473:480s起把不朽上限2抬到6，接连续重地面波。"""
+    """O455/O482:恢复O464胜局参数，520s起把不朽上限2抬到4。"""
     return late_cap if (
         opp_race == "zerg"
         and ai_build == "macro"

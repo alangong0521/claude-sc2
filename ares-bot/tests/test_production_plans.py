@@ -2563,38 +2563,38 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=420.0,
+                opp_race="zerg", ai_build="macro", now=520.0,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=419.9,
+                opp_race="zerg", ai_build="macro", now=519.9,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=500.0,
-                visible_ground=0, zealots=9,
+                opp_race="zerg", ai_build="macro", now=520.0,
+                visible_ground=0, zealots=5,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=500.0,
-                visible_ground=0, zealots=10,
+                opp_race="zerg", ai_build="macro", now=520.0,
+                visible_ground=0, zealots=6,
             )
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=480.0,
+                opp_race="zerg", ai_build="macro", now=520.0,
                 visible_ground=0,
             ),
-            6,
+            4,
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=479.9,
+                opp_race="zerg", ai_build="macro", now=519.9,
                 visible_ground=20,
             ),
             2,
@@ -7148,26 +7148,26 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=7), 4)
-        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 10)
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 6)
         self.assertEqual(
             zerg_macro_voidray_target(
                 visible_enemy_air=0, preemptive=True
             ),
-            10,
+            6,
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=539.9, fleet_onfield=3
+                now=599.9, fleet_onfield=4
             )
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=540.0, fleet_onfield=2
+                now=600.0, fleet_onfield=3
             )
         )
         self.assertTrue(
             zerg_macro_voidray_preemptive_active(
-                now=540.0, fleet_onfield=3
+                now=600.0, fleet_onfield=4
             )
         )
         self.assertTrue(
