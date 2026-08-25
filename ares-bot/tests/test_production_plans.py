@@ -6833,7 +6833,7 @@ class TestO381Plans(unittest.TestCase):
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=15
             ),
-            8,
+            6,
         )
         self.assertEqual(carrier_support_cannon_limit(
             opp_race="zerg", ai_build="macro", fleet_onfield=15,
@@ -6841,7 +6841,7 @@ class TestO381Plans(unittest.TestCase):
         ), 10)
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=15
-        ), 2)
+        ), 0)
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=15,
             current_bases=3,
@@ -7732,15 +7732,15 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertEqual(
             zerg_macro_expansion_cap(
-                opp_race="zerg", ai_build="macro", fleet_onfield=4,
-                now=599.9,
+                opp_race="zerg", ai_build="macro", fleet_onfield=0,
+                now=379.9,
             ),
             2,
         )
         self.assertEqual(
             zerg_macro_expansion_cap(
-                opp_race="zerg", ai_build="macro", fleet_onfield=4,
-                now=600.0,
+                opp_race="zerg", ai_build="macro", fleet_onfield=0,
+                now=380.0,
             ),
             3,
         )
@@ -7806,7 +7806,7 @@ class TestO381Plans(unittest.TestCase):
             zerg_macro_expansion_cap(
                 opp_race="zerg", ai_build="macro", fleet_onfield=3
             ),
-            2,
+            3,
         )
         self.assertEqual(
             zerg_macro_expansion_cap(

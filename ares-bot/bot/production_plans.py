@@ -155,10 +155,10 @@ def carrier_support_cannon_cap_active(
 def carrier_support_cannon_limit(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
     current_bases: int = 2, default_cap: int = 14,
-    zerg_two_base_cap: int = 8, zerg_three_base_cap: int = 10,
+    zerg_two_base_cap: int = 6, zerg_three_base_cap: int = 10,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O471/O480:Macro两矿8塔、三矿10塔；常规投资仍占前6席。"""
+    """O471/O481:Macro两矿只留6常规塔，三矿台账出现后扩到10。"""
     if (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -173,10 +173,10 @@ def carrier_support_cannon_limit(
 def carrier_support_cannon_survival_reserve(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
     current_bases: int = 2, default_reserve: int = 1,
-    zerg_two_base_reserve: int = 2, zerg_three_base_reserve: int = 4,
+    zerg_two_base_reserve: int = 0, zerg_three_base_reserve: int = 4,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O478/O480:两矿保留2席，三矿后扩为4个首塔/重建席位。"""
+    """O478/O481:两矿不预留溢出塔位，三矿台账后开放4个生存席位。"""
     if (
         opp_race == "zerg" and ai_build == "macro"
         and fleet_onfield < zerg_release_fleet
@@ -7849,8 +7849,8 @@ def zerg_macro_expansion_cap(
     ai_build: str,
     fleet_onfield: int,
     now: float = 9999.0,
-    third_fleet: int = 4,
-    third_min_time: float = 600.0,
+    third_fleet: int = 0,
+    third_min_time: float = 380.0,
     fourth_fleet: int = 12,
     fifth_fleet: int = 16,
     sixth_fleet: int = 20,
