@@ -38,6 +38,7 @@ from bot.production_plans import (  # noqa: E402
     cover_hold_should_fire,
     tempest_global_aa_retreat_needed,
     tempest_local_spellcaster_retreat_needed,
+    tempest_voidray_cover_active,
     strongest_cover_index,
     carrier_transition_ready,
     carrier_transition_time_box,
@@ -1771,6 +1772,8 @@ class TestCarrierRallyAgainstAA(unittest.TestCase):
                 nearby_vipers=0, nearby_infestors=3, own_tempests=8
             )
         )
+        self.assertFalse(tempest_voidray_cover_active(voidrays_onfield=3))
+        self.assertTrue(tempest_voidray_cover_active(voidrays_onfield=4))
         self.assertTrue(
             tempest_local_spellcaster_retreat_needed(
                 nearby_vipers=0, nearby_infestors=3, own_tempests=7
@@ -7148,12 +7151,12 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=7), 4)
-        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 6)
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 8)
         self.assertEqual(
             zerg_macro_voidray_target(
                 visible_enemy_air=0, preemptive=True
             ),
-            6,
+            8,
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
@@ -7180,7 +7183,7 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(
             zerg_macro_voidray_gas_reserve_active(
                 conversion_active=True,
-                voidrays_onfield=4,
+                voidrays_onfield=8,
                 vespene=149.9,
             )
         )

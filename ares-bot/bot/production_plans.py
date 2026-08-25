@@ -1873,6 +1873,13 @@ def tempest_local_spellcaster_retreat_needed(
     )
 
 
+def tempest_voidray_cover_active(
+    *, voidrays_onfield: int, min_voidrays: int = 4,
+) -> bool:
+    """O483:4+虚空成队时，暴风撤向虚空屏障而非薄弱静态塔。"""
+    return voidrays_onfield >= min_voidrays
+
+
 def strongest_cover_index(
     covers: list[tuple[float, float, int]],
     origin: tuple[float, float],
@@ -7055,9 +7062,9 @@ def zerg_macro_voidray_direct_train_needed(
 
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
-    high_air_trigger: int = 8, high_target: int = 6,
+    high_air_trigger: int = 8, high_target: int = 8,
 ) -> int:
-    """O457/O482:恢复O464胜局参数，敌空军≥8或预置窗目标4→6。"""
+    """O457/O483:敌空军≥8或预置窗目标4→8，形成反腐化屏障。"""
     return high_target if (
         preemptive or visible_enemy_air >= high_air_trigger
     ) else base_target
@@ -7073,10 +7080,10 @@ def zerg_macro_voidray_preemptive_active(
 
 def zerg_macro_voidray_gas_reserve_active(
     *, conversion_active: bool, voidrays_onfield: int, vespene: float,
-    minerals: float = 9999.0, field_floor: int = 4,
+    minerals: float = 9999.0, field_floor: int = 8,
     gas_floor: float = 150.0, mineral_floor: float = 250.0,
 ) -> bool:
-    """O461/O465:虚空未到4且不足一艘资源时，其他支援让位。"""
+    """O461/O483:虚空未到8且不足一艘资源时，其他支援让位。"""
     return (
         conversion_active
         and voidrays_onfield < field_floor

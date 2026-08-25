@@ -16,6 +16,7 @@ from bot.production_plans import (
     strongest_cover_index,
     tempest_global_aa_retreat_needed,
     tempest_local_spellcaster_retreat_needed,
+    tempest_voidray_cover_active,
 )
 from sc2.ids.unit_typeid import UnitTypeId as UnitID
 
@@ -140,6 +141,7 @@ class TempestOffensive(BaseUnit):
         _own_stalkers = self.mediator.get_own_unit_count(
             unit_type_id=UnitID.STALKER, include_pending=False
         )
+        _voidray_cover = self.ai.units(UnitID.VOIDRAY)
 
         def _strongest_cover(unit: Unit):
             index = strongest_cover_index(
@@ -192,7 +194,13 @@ class TempestOffensive(BaseUnit):
                     )
                 )
             ):
-                _fallback = _strongest_cover(unit)
+                _fallback = (
+                    _voidray_cover.center
+                    if tempest_voidray_cover_active(
+                        voidrays_onfield=_voidray_cover.amount
+                    )
+                    else _strongest_cover(unit)
+                )
                 _attackable = cy_in_attack_range(unit, enemy_near_tempest)
                 if cover_hold_should_fire(
                     unit.position.distance_to(_fallback), len(_attackable)
