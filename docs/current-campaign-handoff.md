@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O467 完整闭环后，O468 启动前）
+更新时间：2026-08-25（O468 完整闭环后，O469 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,51 +14,55 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O468 尚未启动。
-- 最新战术闭环：`63a1a6e o467 受控出击保留四兵回援`。
-- O466运行修复：`3a52d08 o466 修复首波仲裁作用域`。
-- 最新交接文档：`eeb8d48 docs 刷新o465资源仲裁交接`。
-- O467代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O469 尚未启动。
+- 最新战术闭环：`69e75ed o468 返航改救热点并补足守军`。
+- O468代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O463-O467：`Defeat / Victory / Defeat / Defeat / Defeat`，即
+- 最近5局 O464-O468：`Victory / Defeat / Defeat / Defeat / Defeat`，即
   **1胜4负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O467闭环）：**946 passed, 1 skipped**；定向
-  `test_production_plans.py`为**604 passed**，py_compile与
+- 最新测试基线（O468闭环）：**946 passed, 1 skipped**；定向
+  `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O467 对局结果与关键结论
+## O468 对局结果与关键结论
 
-- 正式有效`o467-vh-zerg-macro/game_01`：**Defeat 1347.9s**，无运行错误；
+- 首次运行在游戏时间1411.6s被bench判停滞并自动重试，不计正式样本。
+- 正式有效`o468-vh-zerg-macro/game_01`：**Defeat 1697.7s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 751s有5暴风+7虚空，852s为10暴风+6虚空。
-- 871.9s掉两矿后O449；1049.7s成功触发O451，O466破锁路径生效。
-- 释放时地面屏障仅8狂热；1062s四兵袭矿因override门恢复6未召回，1084.8s
-  立刻掉成单矿并损失2暴风，后续重建失败。
+- 751.3s有6暴风+5虚空+12地面支援，851.8s为6暴风+6虚空；1181.2s仍有
+  7暴风+4虚空、三矿55农及2405矿/2256气，但狂热/追猎/不朽/执政官仅10。
+- 1090.5s在10守军时触发O390；1114.2s敌空军再现后进入O446返航锁。
+  1180.4/1183.3s两个零塔矿各遭4兵，返航空军仍去静态锚点而非热点矿。
+- 1205.4s掉三→两矿；1213.4/1229.5s各损失2暴风，1241.5s主舰归零。
+  O451/override本局未触发，因O449启动时舰队和守军已不达释放门。
 
-## O467 已完整闭环
+## O468 已完整闭环
 
-1. O451新增地面守军≥12门。
-2. override期间hot-base威胁门保持4。
-3. override期间空军召回门6→4，四兵可打断受控出击。
-4. 测试基线仍为**946 passed, 1 skipped**，定向**604 passed**；py_compile与
-   production/combat/main import smoke通过。提交为`63a1a6e`，未push。
+1. Zerg Macro O390新增地面守军≥12出发门。
+2. 900s后常备12地面守军，不足时纯矿狂热压过高模预留。
+3. O446返航期间使用4兵hot门，有热点先救受袭矿、无热点才守静态锚点。
+4. 零塔分矿允许第4根局部自救水晶，常态水晶帽仍为3。
+5. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
+   voidray/production/combat/main import smoke通过。提交为`69e75ed`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O468，不再修改O467闭环。
+1. 确认工作区clean后启动O469，不再修改O468闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O469。
+   本地提交后才能继续O470。
 
-## O468 实机验收重点
+## O469 实机验收重点
 
-1. O451必须等12地面守军成型才释放。
-2. override遇4兵立即召回空军，保住两矿。
-3. 若进入终局，验收16点20s轮转清场。
-4. 重新争取胜局并开启连胜。
+1. 900s后守军不足12时不得O390，生产侧能用狂热补齐而非永久蹲守。
+2. O446返航遇4兵时空军改航实际受袭矿，保住三矿。
+3. 零塔分矿第4水晶能带出首塔，避免长期0塔反复告警。
+4. 若发生O449/O451，继续验收12守军释放与override四兵回援；若进入终局，
+   验收16点20s轮转清场。
+5. 重新争取胜局并开启连胜。
 
 启动命令：
 
@@ -67,7 +71,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o468-vh-zerg-macro --replay
+  -n 1 --tag o469-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
