@@ -2575,13 +2575,25 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         self.assertTrue(
             zerg_macro_collapse_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=900.0,
-                current_bases=2, visible_ground=10, zealots=3,
+                current_bases=2, visible_ground=4, zealots=11,
             )
         )
         self.assertFalse(
             zerg_macro_collapse_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=900.0,
-                current_bases=3, visible_ground=10, zealots=3,
+                current_bases=2, visible_ground=3, zealots=11,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_collapse_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=2, visible_ground=4, zealots=12,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_collapse_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=3, visible_ground=4, zealots=3,
             )
         )
         self.assertTrue(
@@ -7943,19 +7955,25 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             economic_strike_collapse_timebox_release(
                 now=1380.0, collapse_since=1200.0,
-                current_bases=3, fleet_count=12, voidrays_onfield=2,
+                current_bases=2, fleet_count=12, voidrays_onfield=2,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1379.9, collapse_since=1200.0,
-                current_bases=3, fleet_count=12, voidrays_onfield=2,
+                current_bases=2, fleet_count=12, voidrays_onfield=2,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
-                current_bases=3, fleet_count=20, voidrays_onfield=1,
+                current_bases=2, fleet_count=20, voidrays_onfield=1,
+            )
+        )
+        self.assertFalse(
+            economic_strike_collapse_timebox_release(
+                now=1400.0, collapse_since=1200.0,
+                current_bases=1, fleet_count=20, voidrays_onfield=6,
             )
         )
         self.assertTrue(

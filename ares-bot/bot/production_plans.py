@@ -7225,10 +7225,10 @@ def zerg_macro_collapse_ground_buffer_needed(
     zealots: int,
     min_time: float = 800.0,
     max_bases: int = 2,
-    min_ground: int = 10,
-    zealot_cap: int = 8,
+    min_ground: int = 4,
+    zealot_cap: int = 12,
 ) -> bool:
-    """O455:经济崩塌期用纯矿狂热补到8，替空军守住地面收入点。"""
+    """O455/O466:经济崩塌期用纯矿狂热补到12，拦4+拆矿兵。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7970,11 +7970,11 @@ def economic_strike_collapse_timebox_release(
     fleet_count: int,
     voidrays_onfield: int = 0,
     min_hold: float = 180.0,
-    min_bases: int = 3,
+    min_bases: int = 2,
     min_fleet: int = 12,
     min_voidrays: int = 2,
 ) -> bool:
-    """O451:崩塌守家180s后若稳定3矿+12舰，开放一次受控经济打击窗。"""
+    """O451/O466:崩塌守家180s后若稳定2矿+12舰，开放受控出击窗。"""
     return (
         collapse_since is not None
         and now - collapse_since >= min_hold
