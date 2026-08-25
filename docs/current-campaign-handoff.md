@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O487 完整闭环后，O488 启动前）
+更新时间：2026-08-25（O488 完整闭环后，O489 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,46 +14,45 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O488 尚未启动。
-- 最新战术闭环：`9120903 o487 零塔矿保留临时塔位与第五水晶`。
-- O487代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O489 尚未启动。
+- 最新战术闭环：`73b0745 o488 零塔基地保留双硬账名额`。
+- O488代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O483-O487：`Defeat / Victory / Victory / Defeat / Defeat`，即
+- 最近5局 O484-O488：`Victory / Victory / Defeat / Defeat / Defeat`，即
   **2胜3负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O487闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O488闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O487 对局结果与关键结论
+## O488 对局结果与关键结论
 
-- 正式有效`o487-vh-zerg-macro/game_01`：**Defeat 1683.8s**，无运行错误；
+- 正式有效`o488-vh-zerg-macro/game_01`：**Defeat 1381.5s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- O451新门生效，长期12-13主舰守家；败因转为塔分配失衡。
-- 主基9塔、一个分矿5塔，另一矿长期0塔；首塔派工被硬帽/O443取消，4兵慢磨
-  最终清空经济。
+- 三矿后长期8主舰，但第三矿630-1051s持续零塔；全局11塔时cap+1已满。
+- 偶尔派出首塔后，在途状态又使O443撤单；1036/1040s损失5暴风并掉矿。
 
-## O487 已完整闭环
+## O488 已完整闭环
 
-1. 零塔基地首塔可临时cap+1。
-2. O443回收为零塔基地保留最多2个在途名额。
-3. 零塔生存水晶帽4→5。
+1. survival派工溢出cap+1→cap+2。
+2. 每个物理零塔基地保留2个硬账名额，最多两个基地。
+3. 零塔判据忽略在途，直到物理塔实体出现才退出保护。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   tempest/voidray/production/combat/main import smoke通过。提交为`9120903`，未push。
+   tempest/voidray/production/combat/main import smoke通过。提交为`73b0745`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O488，不再修改O487闭环。
+1. 确认工作区clean后启动O489，不再修改O488闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O489。
+   本地提交后才能继续O490。
 
-## O488 实机验收重点
+## O489 实机验收重点
 
-1. 长期0塔矿成功落首塔，不再被硬帽回收。
-2. 13主舰守家体系不被4兵慢磨。
+1. 第三矿首塔派工不被O443撤回并真正落地。
+2. 经济不再因长期裸矿掉链。
 3. 重新开启连胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
@@ -65,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o488-vh-zerg-macro --replay
+  -n 1 --tag o489-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
