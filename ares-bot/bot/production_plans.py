@@ -7239,6 +7239,13 @@ def zerg_macro_collapse_ground_buffer_needed(
     )
 
 
+def zerg_macro_ground_buffer_overrides_templar_reserve(
+    *, early_ground_buffer: bool, collapse_ground_buffer: bool
+) -> bool:
+    """O466:首波/崩塌狂热包优先于高模预留。"""
+    return early_ground_buffer or collapse_ground_buffer
+
+
 def zerg_macro_gas_pull_allowed(
     *, keep_gas: bool, emergency_pull: bool
 ) -> bool:

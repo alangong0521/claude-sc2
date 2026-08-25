@@ -266,6 +266,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_stalker_gas_cap_active,
     zerg_macro_immortal_cap,
     zerg_macro_collapse_ground_buffer_needed,
+    zerg_macro_ground_buffer_overrides_templar_reserve,
     zerg_macro_stargate_floor_needed,
     zerg_macro_early_ground_buffer_needed,
     zerg_macro_escort_fleet_suppressed,
@@ -2581,6 +2582,24 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             zerg_macro_collapse_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=900.0,
                 current_bases=3, visible_ground=10, zealots=3,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_ground_buffer_overrides_templar_reserve(
+                early_ground_buffer=True,
+                collapse_ground_buffer=False,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_ground_buffer_overrides_templar_reserve(
+                early_ground_buffer=False,
+                collapse_ground_buffer=True,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_ground_buffer_overrides_templar_reserve(
+                early_ground_buffer=False,
+                collapse_ground_buffer=False,
             )
         )
 

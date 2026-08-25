@@ -291,6 +291,7 @@ from bot.production_plans import (
     zerg_macro_gas_pull_allowed,
     zerg_macro_immortal_cap,
     zerg_macro_collapse_ground_buffer_needed,
+    zerg_macro_ground_buffer_overrides_templar_reserve,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
@@ -7167,11 +7168,7 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and self._ai_build == "macro"
-            and (
-                not _support_templar_reserve
-                or _early_ground_buffer
-                or _collapse_ground_buffer
-            )
+            and not _support_templar_reserve
             and not _voidray_gas_reserve
             and zerg_rush_late_stalker_escort_needed(
                 opp_race=self._opp_race,
@@ -7253,7 +7250,13 @@ class ProductionManager(Manager):
         )
         if (
             not self._o381_nexus_fund_active
-            and not _support_templar_reserve
+            and (
+                not _support_templar_reserve
+                or zerg_macro_ground_buffer_overrides_templar_reserve(
+                    early_ground_buffer=_early_ground_buffer,
+                    collapse_ground_buffer=_collapse_ground_buffer,
+                )
+            )
             and (
                 _early_ground_buffer
                 or _collapse_ground_buffer
@@ -7283,8 +7286,10 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and _support_templar_reserve
-            and not _early_ground_buffer
-            and not _collapse_ground_buffer
+            and not zerg_macro_ground_buffer_overrides_templar_reserve(
+                early_ground_buffer=_early_ground_buffer,
+                collapse_ground_buffer=_collapse_ground_buffer,
+            )
             and not _voidray_gas_reserve
             and self.ai.can_afford(UnitID.HIGHTEMPLAR)
         ):
