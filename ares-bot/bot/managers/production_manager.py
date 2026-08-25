@@ -69,6 +69,7 @@ from bot.production_plans import (
     carrier_support_package_active,
     carrier_support_tech_priority,
     carrier_support_robo_priority,
+    zerg_macro_early_robo_priority,
     zerg_macro_observer_yields_to_immortals,
     zerg_macro_templar_yields_to_immortals,
     carrier_support_storm_direct_research_needed,
@@ -2990,7 +2991,18 @@ class ProductionManager(Manager):
             not _rebuild_nexus
             and not self._o381_nexus_fund_active
             and carrier_support_robo_priority(
-                active=_carrier_support_active,
+                active=(
+                    _carrier_support_active
+                    or zerg_macro_early_robo_priority(
+                        opp_race=self._opp_race,
+                        ai_build=self._ai_build,
+                        now=self.ai.time,
+                        current_bases=self.ai.townhalls.amount,
+                        robo_present_or_pending=self._structure_present_or_pending(
+                            UnitID.ROBOTICSFACILITY
+                        ),
+                    )
+                ),
                 robo_present_or_pending=self._structure_present_or_pending(
                     UnitID.ROBOTICSFACILITY
                 ),

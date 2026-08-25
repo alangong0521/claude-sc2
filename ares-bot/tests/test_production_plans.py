@@ -26,6 +26,7 @@ from bot.production_plans import (  # noqa: E402
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
     carrier_support_cannon_survival_reserve,
+    zerg_macro_early_robo_priority,
     carrier_support_cannon_dispatch_capped,
     cannon_survival_rebalance_cap,
     zerg_macro_observer_yields_to_immortals,
@@ -2568,42 +2569,54 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=520.0,
+                opp_race="zerg", ai_build="macro", now=500.0,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=519.9,
+                opp_race="zerg", ai_build="macro", now=499.9,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=520.0,
+                opp_race="zerg", ai_build="macro", now=500.0,
                 visible_ground=0, zealots=5,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=520.0,
+                opp_race="zerg", ai_build="macro", now=500.0,
                 visible_ground=0, zealots=6,
             )
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=520.0,
+                opp_race="zerg", ai_build="macro", now=480.0,
                 visible_ground=0,
             ),
             4,
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=519.9,
+                opp_race="zerg", ai_build="macro", now=479.9,
                 visible_ground=20,
             ),
             2,
         )
+        self.assertFalse(zerg_macro_early_robo_priority(
+            opp_race="zerg", ai_build="macro", now=379.9,
+            current_bases=3, robo_present_or_pending=False,
+        ))
+        self.assertTrue(zerg_macro_early_robo_priority(
+            opp_race="zerg", ai_build="macro", now=380.0,
+            current_bases=3, robo_present_or_pending=False,
+        ))
+        self.assertFalse(zerg_macro_early_robo_priority(
+            opp_race="zerg", ai_build="macro", now=380.0,
+            current_bases=3, robo_present_or_pending=True,
+        ))
         self.assertTrue(zerg_macro_observer_yields_to_immortals(
             opp_race="zerg", ai_build="macro", now=490.0, immortals=2,
         ))

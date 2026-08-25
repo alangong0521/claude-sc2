@@ -89,6 +89,18 @@ def carrier_support_robo_priority(
     return active and not robo_present_or_pending
 
 
+def zerg_macro_early_robo_priority(
+    *, opp_race: str, ai_build: str, now: float, current_bases: int,
+    robo_present_or_pending: bool, start_at: float = 380.0,
+) -> bool:
+    """O489:三矿后380s预置机械台，让不朽赶在550s重地面首波前。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and now >= start_at and current_bases >= 3
+        and not robo_present_or_pending
+    )
+
+
 def zerg_macro_observer_yields_to_immortals(
     *, opp_race: str, ai_build: str, now: float, immortals: int,
     min_time: float = 420.0, immortal_floor: int = 3,
@@ -7245,12 +7257,12 @@ def zerg_macro_early_ground_buffer_needed(
     now: float,
     visible_ground: int,
     zealots: int,
-    preempt_at: float = 520.0,
+    preempt_at: float = 500.0,
     max_time: float = 650.0,
     min_ground: int = 10,
     zealot_cap: int = 6,
 ) -> bool:
-    """O450/O482:恢复O464胜局参数，520-650s预置6狂热。"""
+    """O450/O489:500-650s预置6狂热，提前接550s首波。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7295,9 +7307,9 @@ def zerg_macro_emergency_gas_pull(
 def zerg_macro_immortal_cap(
     *, opp_race: str, ai_build: str, now: float, visible_ground: int,
     base_cap: int = 2,
-    late_cap: int = 4, min_time: float = 520.0, min_ground: int = 10,
+    late_cap: int = 4, min_time: float = 480.0, min_ground: int = 10,
 ) -> int:
-    """O455/O482:恢复O464胜局参数，520s起把不朽上限2抬到4。"""
+    """O455/O489:480s起把不朽上限2抬到4，赶首轮重地面波。"""
     return late_cap if (
         opp_race == "zerg"
         and ai_build == "macro"
