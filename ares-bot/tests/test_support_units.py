@@ -161,10 +161,10 @@ def test_observer_stays_leashed_and_avoids_air_threats():
 
 def test_support_cannon_cap_and_spent_templar_archon_morph():
     assert carrier_support_cannon_cap_active(
-        flow_name="carrier", opp_race="zerg", ai_build="macro", now=420.0
+        flow_name="carrier", opp_race="zerg", ai_build="macro", now=300.0
     )
     assert not carrier_support_cannon_cap_active(
-        flow_name="carrier", opp_race="zerg", ai_build="macro", now=419.9
+        flow_name="carrier", opp_race="zerg", ai_build="macro", now=299.9
     )
     assert carrier_support_cannon_capped(
         active=True, cannons_ready_or_pending=14

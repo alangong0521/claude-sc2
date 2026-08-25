@@ -60,6 +60,7 @@ from bot.production_plans import (
     cannon_surplus_cancel_plan,
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
+    carrier_support_cannon_limit,
     carrier_support_cannon_capped,
     carrier_support_cannon_dispatch_capped,
     carrier_support_cannon_targets,
@@ -2848,6 +2849,18 @@ class ProductionManager(Manager):
             now=self.ai.time,
         )
         if _carrier_support_cannon_cap_active:
+            _carrier_support_cannon_limit = carrier_support_cannon_limit(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                fleet_onfield=(
+                    self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.TEMPEST, include_pending=False
+                    )
+                    + self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.CARRIER, include_pending=False
+                    )
+                ),
+            )
             _all_cannons = [
                 s for s in self.ai.structures
                 if s.type_id == UnitID.PHOTONCANNON
@@ -2865,6 +2878,7 @@ class ProductionManager(Manager):
                 entities=len(_all_cannons),
                 unfinished_entities=len(_unfinished_cannons),
                 workers_en_route=len(_cannon_routes),
+                cap=_carrier_support_cannon_limit,
             )
             for _tag, _info in _cannon_routes[:_cancel_routes]:
                 self.manager_mediator.get_building_counter[
@@ -11461,6 +11475,18 @@ class ProductionManager(Manager):
                 ),
                 cannon_entities_and_tracker=_macro_cannons_now,
                 survival_exempt=survival_exempt,
+                cap=carrier_support_cannon_limit(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    fleet_onfield=(
+                        self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.TEMPEST, include_pending=False
+                        )
+                        + self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.CARRIER, include_pending=False
+                        )
+                    ),
+                ),
             ):
                 return "carrier_support_cannon_cap"
             if zerg_macro_cannon_capped(

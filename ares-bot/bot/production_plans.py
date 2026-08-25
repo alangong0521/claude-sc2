@@ -117,12 +117,32 @@ def carrier_support_cannon_cap_active(
     now: float,
     start_at: float = 420.0,
 ) -> bool:
-    """O438:塔投资闸按时间独立启用，不等待首舰才认账已派塔工。"""
+    """O438/O471:塔投资闸独立启用；Zerg Macro提前到300s防批量过冲。"""
+    effective_start = (
+        min(start_at, 300.0)
+        if (opp_race, ai_build) == ("zerg", "macro")
+        else start_at
+    )
     return (
         flow_name == "carrier"
         and (opp_race, ai_build) in _CARRIER_SUPPORT_MATCHUPS
-        and now >= start_at
+        and now >= effective_start
     )
+
+
+def carrier_support_cannon_limit(
+    *, opp_race: str, ai_build: str, fleet_onfield: int,
+    default_cap: int = 14, zerg_macro_cap: int = 6,
+    zerg_release_fleet: int = 16,
+) -> int:
+    """O471:Zerg Macro首批16主舰前，支援包所有塔硬账统一使用6帽。"""
+    if (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and fleet_onfield < zerg_release_fleet
+    ):
+        return zerg_macro_cap
+    return default_cap
 
 
 def carrier_support_cannon_batch_capped(
@@ -6753,7 +6773,7 @@ def zerg_rush_economic_strike_window(
     # O440:12舰常在腐化接战前达到、接战后只剩9舰；900s后9舰且敌空军
     # 离视野才斩外围矿，保留 visible air/hard-AA 双安全闸与10地面召回。
     effective_min_time = 900.0 if ai_build == "macro" else min_time
-    effective_min_fleet = 9 if ai_build == "macro" else min_fleet
+    effective_min_fleet = 12 if ai_build == "macro" else min_fleet
     effective_known_bases = 1 if ai_build == "macro" else 2
     return (
         opp_race == "zerg"

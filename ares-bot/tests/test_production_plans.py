@@ -23,6 +23,8 @@ from bot.production_plans import (  # noqa: E402
     cannon_safe_anchor,
     carrier_quota_active,
     carrier_quota_spawn,
+    carrier_support_cannon_cap_active,
+    carrier_support_cannon_limit,
     carrier_rally_against_aa,
     carrier_push_fleet_floor,
     carrier_desperation_push_allowed,
@@ -6754,7 +6756,7 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         macro = {
-            **base, "ai_build": "macro", "now": 900.0, "fleet_count": 9,
+            **base, "ai_build": "macro", "now": 900.0, "fleet_count": 12,
         }
         self.assertTrue(zerg_rush_economic_strike_window(**macro))
         self.assertTrue(
@@ -6769,17 +6771,17 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertFalse(
             zerg_rush_economic_strike_window(
-                **{**macro, "fleet_count": 8}
+                **{**macro, "fleet_count": 11}
             )
         )
         self.assertTrue(
             zerg_rush_economic_strike_window(
-                **{**macro, "fleet_count": 9}
+                **{**macro, "fleet_count": 12}
             )
         )
         self.assertFalse(
             zerg_rush_economic_strike_window(
-                **{**macro, "now": 899.9, "fleet_count": 9}
+                **{**macro, "now": 899.9, "fleet_count": 12}
             )
         )
         self.assertFalse(
@@ -6791,6 +6793,30 @@ class TestO381Plans(unittest.TestCase):
             zerg_rush_economic_strike_window(
                 **{**macro, "ground_defenders": 12}
             )
+        )
+        self.assertTrue(
+            carrier_support_cannon_cap_active(
+                flow_name="carrier", opp_race="zerg", ai_build="macro",
+                now=300.0,
+            )
+        )
+        self.assertFalse(
+            carrier_support_cannon_cap_active(
+                flow_name="carrier", opp_race="zerg", ai_build="macro",
+                now=299.9,
+            )
+        )
+        self.assertEqual(
+            carrier_support_cannon_limit(
+                opp_race="zerg", ai_build="macro", fleet_onfield=15
+            ),
+            6,
+        )
+        self.assertEqual(
+            carrier_support_cannon_limit(
+                opp_race="zerg", ai_build="macro", fleet_onfield=16
+            ),
+            14,
         )
 
     def test_economic_strike_ground_holds_home(self):
