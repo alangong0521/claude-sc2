@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O481 完整闭环后，O482 启动前）
+更新时间：2026-08-25（O482 完整闭环后，O483 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,46 +14,46 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O482 尚未启动。
-- 最新战术闭环：`7edac9f o481 首波前三矿并收回两矿预付塔位`。
-- O481代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O483 尚未启动。
+- 最新战术闭环：`3ae31df o482 恢复o464胜局空地配方`。
+- O482代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O477-O481：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O478-O482：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O481闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O482闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O481 对局结果与关键结论
+## O482 对局结果与关键结论
 
-- 正式有效`o481-vh-zerg-macro/game_01`：**Defeat 1341.7s**，无运行错误；
+- 正式有效`o482-vh-zerg-macro/game_01`：**Defeat 982.0s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 两矿塔峰8，506/602s已有4/6主舰，但周期波不断破三矿基金，全局未达三矿。
-- 1137s掉单矿，证明等待波间隙/舰队门再扩张的两矿路线不可行。
+- 三矿417.9s复现O464胜局时序，但10狂热/6不朽/10虚空目标挤掉主舰；619s仅
+  3暴风，首波后经济连续崩塌。
 
-## O481 已完整闭环
+## O482 已完整闭环
 
-1. 三矿时间门600→380s。
-2. 三矿舰队门4→0。
-3. 两矿塔帽8→6/reserve2→0；三矿台账后切10/reserve4。
+1. 狂热预置恢复O464：520s/6。
+2. 不朽扩编恢复O464：520s/4。
+3. 虚空预置恢复O464：600s/4舰/目标6。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`7edac9f`，未push。
+   voidray/production/combat/main import smoke通过。提交为`3ae31df`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O482，不再修改O481闭环。
+1. 确认工作区clean后启动O483，不再修改O482闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O483。
+   本地提交后才能继续O484。
 
-## O482 实机验收重点
+## O483 实机验收重点
 
-1. 三矿约400-500s成交，早于首轮周期波。
-2. Nexus台账出现后切10塔/4生存席预置三矿防御。
-3. 经济先行节奏转化为稳定主舰与首胜。
+1. 三矿约418s继续复现。
+2. 星门/暴风节奏恢复，900s争取8+主舰。
+3. 已知胜局配方叠加后续防守/清场修复，转化为首胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -64,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o482-vh-zerg-macro --replay
+  -n 1 --tag o483-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
