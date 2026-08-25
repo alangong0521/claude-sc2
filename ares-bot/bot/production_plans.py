@@ -7043,10 +7043,10 @@ def zerg_macro_voidray_target(
 
 
 def zerg_macro_voidray_preemptive_active(
-    *, now: float, fleet_onfield: int, min_time: float = 600.0,
-    min_fleet: int = 4,
+    *, now: float, fleet_onfield: int, min_time: float = 540.0,
+    min_fleet: int = 3,
 ) -> bool:
-    """O461/O463:600s已有4主舰即预置虚空，赶上700s第二地面波。"""
+    """O461/O475:540s已有3主舰即预置虚空，赶上776s第二波。"""
     return now >= min_time and fleet_onfield >= min_fleet
 
 
@@ -7861,6 +7861,15 @@ def zerg_macro_third_fund_active(
         and fleet_onfield >= min_fleet and minerals < nexus_cost
         and not threat_active
     )
+
+
+def zerg_macro_third_fund_blocks_gateway(
+    *, fund_active: bool, unit_name: str,
+) -> bool:
+    """O475:三矿基金仅冻结Gateway直产，机械台守军与空军继续生产。"""
+    return fund_active and unit_name.upper() in {
+        "ZEALOT", "STALKER", "HIGHTEMPLAR"
+    }
 
 
 def zerg_macro_expansion_blocked(

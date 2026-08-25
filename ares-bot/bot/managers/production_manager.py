@@ -271,6 +271,7 @@ from bot.production_plans import (
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
     zerg_macro_third_fund_active,
+    zerg_macro_third_fund_blocks_gateway,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     zerg_rush_late_stalker_escort_needed,
@@ -2220,16 +2221,24 @@ class ProductionManager(Manager):
         # O214:Zerg Timing 的二矿资金窗常被 O131 保险丝在 60s 内打断,
         # 导致防御把 Nexus 400 矿抽干、单矿经济崩盘。扩张预留期间延长
         # 到 120s/400minerals(打断线 200),给 Nexus 更长的攒钱窗口。
-        _expand_reserve = _transition_reserve or self._expand_holding
+        _expand_reserve = (
+            _transition_reserve or self._expand_holding or _zerg_third_fund
+        )
         _fuse_timeout = 120.0 if (
-            _expand_reserve
-            and self._opp_race == "zerg"
-            and self._ai_build == "timing"
+            _zerg_third_fund
+            or (
+                _expand_reserve
+                and self._opp_race == "zerg"
+                and self._ai_build == "timing"
+            )
         ) else 60.0
         _fuse_min_price = 400.0 if (
-            _expand_reserve
-            and self._opp_race == "zerg"
-            and self._ai_build == "timing"
+            _zerg_third_fund
+            or (
+                _expand_reserve
+                and self._opp_race == "zerg"
+                and self._ai_build == "timing"
+            )
         ) else 300.0
         if reserve_deadlock_break(
             self._reserve_since,
@@ -7201,6 +7210,9 @@ class ProductionManager(Manager):
                     break
         if (
             not self._o381_nexus_fund_active
+            and not zerg_macro_third_fund_blocks_gateway(
+                fund_active=_zerg_third_fund, unit_name="STALKER"
+            )
             and self._ai_build == "macro"
             and not _support_templar_reserve
             and not _voidray_gas_reserve
@@ -7302,6 +7314,9 @@ class ProductionManager(Manager):
         )
         if (
             not self._o381_nexus_fund_active
+            and not zerg_macro_third_fund_blocks_gateway(
+                fund_active=_zerg_third_fund, unit_name="ZEALOT"
+            )
             and (
                 not _support_templar_reserve
                 or zerg_macro_ground_buffer_overrides_templar_reserve(
@@ -7347,7 +7362,9 @@ class ProductionManager(Manager):
                 late_ground_garrison=_late_ground_garrison,
             )
             and not _voidray_gas_reserve
-            and not _zerg_third_fund
+            and not zerg_macro_third_fund_blocks_gateway(
+                fund_active=_zerg_third_fund, unit_name="HIGHTEMPLAR"
+            )
             and not zerg_macro_templar_yields_to_immortals(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,

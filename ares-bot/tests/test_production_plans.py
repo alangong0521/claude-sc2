@@ -313,6 +313,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
     zerg_macro_third_fund_active,
+    zerg_macro_third_fund_blocks_gateway,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     pick_safest_rebuild_expansion,
@@ -7135,17 +7136,17 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=599.9, fleet_onfield=4
+                now=539.9, fleet_onfield=3
             )
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=600.0, fleet_onfield=3
+                now=540.0, fleet_onfield=2
             )
         )
         self.assertTrue(
             zerg_macro_voidray_preemptive_active(
-                now=600.0, fleet_onfield=4
+                now=540.0, fleet_onfield=3
             )
         )
         self.assertTrue(
@@ -7733,6 +7734,15 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_third_fund_active(
             **{**third_fund, "threat_active": True}
+        ))
+        self.assertTrue(zerg_macro_third_fund_blocks_gateway(
+            fund_active=True, unit_name="ZEALOT"
+        ))
+        self.assertTrue(zerg_macro_third_fund_blocks_gateway(
+            fund_active=True, unit_name="STALKER"
+        ))
+        self.assertFalse(zerg_macro_third_fund_blocks_gateway(
+            fund_active=True, unit_name="IMMORTAL"
         ))
         self.assertEqual(
             zerg_macro_expansion_cap(
