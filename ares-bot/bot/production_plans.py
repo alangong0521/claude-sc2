@@ -7164,9 +7164,9 @@ def zerg_macro_early_ground_buffer_needed(
     preempt_at: float = 460.0,
     max_time: float = 650.0,
     min_ground: int = 10,
-    zealot_cap: int = 6,
+    zealot_cap: int = 8,
 ) -> bool:
-    """O450/O463/O469:460-650s预置纯矿狂热缓冲，接住首轮地面波。"""
+    """O450/O463/O469/O470:460-650s预置8狂热，接首轮地面波。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7401,9 +7401,9 @@ def zerg_macro_cannon_capped(
     min_fleet: int = 12,
     cap: int = 20,
     first_fleet: int = 16,
-    pre_fleet_cap: int = 8,
+    pre_fleet_cap: int = 6,
 ) -> bool:
-    """O416/O419:Zerg Macro首批舰队前硬顶10，舰队12后硬顶20。"""
+    """O416/O419/O470:Zerg Macro首批舰队前硬顶6，舰队12后硬顶20。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7785,13 +7785,16 @@ def zerg_macro_expansion_cap(
     opp_race: str,
     ai_build: str,
     fleet_onfield: int,
+    third_fleet: int = 2,
     fourth_fleet: int = 12,
     fifth_fleet: int = 16,
     sixth_fleet: int = 20,
 ) -> int | None:
-    """O417/O418:Zerg Macro按真实舰队规模分阶段放行总基地数。"""
+    """O417/O418/O470:Zerg Macro按真实舰队规模分阶段放行总基地数。"""
     if opp_race != "zerg" or ai_build != "macro":
         return None
+    if fleet_onfield < third_fleet:
+        return 2
     if fleet_onfield < fourth_fleet:
         return 3
     if fleet_onfield < fifth_fleet:

@@ -2560,6 +2560,18 @@ class TestO94FirstWaveDefense(unittest.TestCase):
                 visible_ground=0, zealots=2,
             )
         )
+        self.assertTrue(
+            zerg_macro_early_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=500.0,
+                visible_ground=0, zealots=7,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_early_ground_buffer_needed(
+                opp_race="zerg", ai_build="macro", now=500.0,
+                visible_ground=0, zealots=8,
+            )
+        )
         self.assertEqual(
             zerg_macro_immortal_cap(
                 opp_race="zerg", ai_build="macro", now=480.0,
@@ -7358,13 +7370,13 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             zerg_macro_cannon_capped(
                 opp_race="zerg", ai_build="macro",
-                fleet_onfield=0, cannons=8,
+                fleet_onfield=0, cannons=6,
             )
         )
         self.assertFalse(
             zerg_macro_cannon_capped(
                 opp_race="zerg", ai_build="macro",
-                fleet_onfield=0, cannons=7,
+                fleet_onfield=0, cannons=5,
             )
         )
         self.assertFalse(
@@ -7654,6 +7666,18 @@ class TestO381Plans(unittest.TestCase):
                 opp_race="zerg", ai_build="macro",
                 current_bases=2, fleet_onfield=5,
             )
+        )
+        self.assertEqual(
+            zerg_macro_expansion_cap(
+                opp_race="zerg", ai_build="macro", fleet_onfield=1
+            ),
+            2,
+        )
+        self.assertEqual(
+            zerg_macro_expansion_cap(
+                opp_race="zerg", ai_build="macro", fleet_onfield=2
+            ),
+            3,
         )
         self.assertEqual(
             zerg_macro_expansion_cap(
