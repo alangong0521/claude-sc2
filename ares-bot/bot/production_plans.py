@@ -89,6 +89,28 @@ def carrier_support_robo_priority(
     return active and not robo_present_or_pending
 
 
+def zerg_macro_observer_yields_to_immortals(
+    *, opp_race: str, ai_build: str, now: float, immortals: int,
+    min_time: float = 420.0, immortal_floor: int = 3,
+) -> bool:
+    """O474:首波期先出3不朽再出观察者，避免侦测单位占机械台队列。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and now >= min_time and immortals < immortal_floor
+    )
+
+
+def zerg_macro_templar_yields_to_immortals(
+    *, opp_race: str, ai_build: str, now: float, immortals: int,
+    max_time: float = 650.0, immortal_floor: int = 4,
+) -> bool:
+    """O474:650s前首4不朽未齐时，高模让出100气。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and now <= max_time and immortals < immortal_floor
+    )
+
+
 def carrier_support_storm_direct_research_needed(
     *, active: bool, archive_ready_idle: bool,
     storm_pending_or_complete: bool, can_afford: bool,
@@ -7824,6 +7846,21 @@ def zerg_macro_expansion_cap(
     if fleet_onfield < sixth_fleet:
         return 5
     return None
+
+
+def zerg_macro_third_fund_active(
+    *, opp_race: str, ai_build: str, now: float, current_bases: int,
+    fleet_onfield: int, minerals: float, threat_active: bool,
+    start_at: float = 580.0, min_fleet: int = 4,
+    nexus_cost: float = 400.0,
+) -> bool:
+    """O474:三矿窗口前攒满400矿；敌已压境则立即恢复军队生产。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and now >= start_at and current_bases == 2
+        and fleet_onfield >= min_fleet and minerals < nexus_cost
+        and not threat_active
+    )
 
 
 def zerg_macro_expansion_blocked(

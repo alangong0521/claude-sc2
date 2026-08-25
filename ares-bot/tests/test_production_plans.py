@@ -25,6 +25,8 @@ from bot.production_plans import (  # noqa: E402
     carrier_quota_spawn,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
+    zerg_macro_observer_yields_to_immortals,
+    zerg_macro_templar_yields_to_immortals,
     carrier_rally_against_aa,
     carrier_push_fleet_floor,
     carrier_desperation_push_allowed,
@@ -310,6 +312,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_rebuild_fund_bypassed,
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
+    zerg_macro_third_fund_active,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     pick_safest_rebuild_expansion,
@@ -2588,6 +2591,18 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             ),
             2,
         )
+        self.assertTrue(zerg_macro_observer_yields_to_immortals(
+            opp_race="zerg", ai_build="macro", now=490.0, immortals=2,
+        ))
+        self.assertFalse(zerg_macro_observer_yields_to_immortals(
+            opp_race="zerg", ai_build="macro", now=490.0, immortals=3,
+        ))
+        self.assertTrue(zerg_macro_templar_yields_to_immortals(
+            opp_race="zerg", ai_build="macro", now=650.0, immortals=3,
+        ))
+        self.assertFalse(zerg_macro_templar_yields_to_immortals(
+            opp_race="zerg", ai_build="macro", now=650.1, immortals=3,
+        ))
         self.assertTrue(
             zerg_macro_collapse_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=900.0,
@@ -7707,6 +7722,18 @@ class TestO381Plans(unittest.TestCase):
             ),
             3,
         )
+        third_fund = dict(
+            opp_race="zerg", ai_build="macro", now=580.0,
+            current_bases=2, fleet_onfield=4, minerals=399.0,
+            threat_active=False,
+        )
+        self.assertTrue(zerg_macro_third_fund_active(**third_fund))
+        self.assertFalse(zerg_macro_third_fund_active(
+            **{**third_fund, "minerals": 400.0}
+        ))
+        self.assertFalse(zerg_macro_third_fund_active(
+            **{**third_fund, "threat_active": True}
+        ))
         self.assertEqual(
             zerg_macro_expansion_cap(
                 opp_race="zerg", ai_build="macro", fleet_onfield=3

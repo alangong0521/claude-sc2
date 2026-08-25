@@ -67,6 +67,8 @@ from bot.production_plans import (
     carrier_support_package_active,
     carrier_support_tech_priority,
     carrier_support_robo_priority,
+    zerg_macro_observer_yields_to_immortals,
+    zerg_macro_templar_yields_to_immortals,
     carrier_support_storm_direct_research_needed,
     carrier_support_templar_reserves_gateway,
     carrier_support_unit_cap,
@@ -268,6 +270,7 @@ from bot.production_plans import (
     zerg_macro_rebuild_fund_bypassed,
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
+    zerg_macro_third_fund_active,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     zerg_rush_late_stalker_escort_needed,
@@ -2093,6 +2096,16 @@ class ProductionManager(Manager):
             # 吃光 —— o144 局3:SG 570/FB 616,bases=1 到死)
             defense_score=self._defense_score(),
         )
+        _zerg_third_fund = zerg_macro_third_fund_active(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            current_bases=self.ai.townhalls.amount,
+            fleet_onfield=_rebuild_fleet_onfield,
+            minerals=self.ai.minerals,
+            threat_active=self._threat_active,
+        )
+        _fleet_reserve = _fleet_reserve or _zerg_third_fund
         # O105-①b(o104 局2 实证):过渡期站稳想开矿但买不起 → 出兵暂停攒钱
         # (局2:站稳但矿恒 0-170,Nexus 400 攒不出,扩张门形同虚设)。
         # rush/threat 不预留;买得起即解除。
@@ -6997,6 +7010,11 @@ class ProductionManager(Manager):
             cap=carrier_support_unit_cap(
                 "OBSERVER", opp_race=self._opp_race, ai_build=self._ai_build
             ),
+        ) and not zerg_macro_observer_yields_to_immortals(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            immortals=_immortals_now,
         )
         _support_voidrays_onfield = self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
@@ -7329,6 +7347,13 @@ class ProductionManager(Manager):
                 late_ground_garrison=_late_ground_garrison,
             )
             and not _voidray_gas_reserve
+            and not _zerg_third_fund
+            and not zerg_macro_templar_yields_to_immortals(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                now=self.ai.time,
+                immortals=_immortals_now,
+            )
             and self.ai.can_afford(UnitID.HIGHTEMPLAR)
         ):
             for _gw in structures_dict[UnitID.GATEWAY]:
