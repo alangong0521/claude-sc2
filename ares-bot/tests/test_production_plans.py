@@ -235,6 +235,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
+    economic_strike_air_abort_recall_threshold,
     economic_strike_economy_recall_active,
     economic_collapse_hot_base_min_threat,
     economic_collapse_recall_target_class,
@@ -266,6 +267,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_stalker_gas_cap_active,
     zerg_macro_immortal_cap,
     zerg_macro_collapse_ground_buffer_needed,
+    zerg_macro_late_ground_garrison_needed,
     zerg_macro_ground_buffer_overrides_templar_reserve,
     zerg_macro_stargate_floor_needed,
     zerg_macro_early_ground_buffer_needed,
@@ -2606,6 +2608,13 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             zerg_macro_ground_buffer_overrides_templar_reserve(
                 early_ground_buffer=False,
                 collapse_ground_buffer=True,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_ground_buffer_overrides_templar_reserve(
+                early_ground_buffer=False,
+                collapse_ground_buffer=False,
+                late_ground_garrison=True,
             )
         )
         self.assertFalse(
@@ -6633,6 +6642,8 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(local_defense_pylon_capped(2))
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertTrue(local_defense_pylon_capped(5))
+        self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(4, survival_exempt=True))
 
     def test_healthy_mining_sufficient_to_stop_extra(self):
         self.assertTrue(
@@ -6757,6 +6768,16 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(
             zerg_rush_economic_strike_window(
                 **{**macro, "now": 899.9, "fleet_count": 9}
+            )
+        )
+        self.assertFalse(
+            zerg_rush_economic_strike_window(
+                **{**macro, "ground_defenders": 11}
+            )
+        )
+        self.assertTrue(
+            zerg_rush_economic_strike_window(
+                **{**macro, "ground_defenders": 12}
             )
         )
 
@@ -7909,6 +7930,14 @@ class TestO381Plans(unittest.TestCase):
             ),
             990.0,
         )
+        self.assertEqual(
+            economic_strike_air_abort_recall_threshold(air_abort_active=True),
+            4,
+        )
+        self.assertEqual(
+            economic_strike_air_abort_recall_threshold(air_abort_active=False),
+            6,
+        )
         self.assertTrue(
             economic_strike_economy_recall_active(
                 current_bases=2, peak_bases=3, was_active=False
@@ -7985,6 +8014,28 @@ class TestO381Plans(unittest.TestCase):
                 now=1400.0, collapse_since=1200.0,
                 current_bases=2, fleet_count=20, voidrays_onfield=6,
                 ground_defenders=11,
+            )
+        )
+        late_garrison = dict(
+            opp_race="zerg", ai_build="macro", now=1090.0,
+            ground_defenders=10, zealots=0,
+        )
+        self.assertTrue(
+            zerg_macro_late_ground_garrison_needed(**late_garrison)
+        )
+        self.assertFalse(
+            zerg_macro_late_ground_garrison_needed(
+                **{**late_garrison, "ground_defenders": 12}
+            )
+        )
+        self.assertFalse(
+            zerg_macro_late_ground_garrison_needed(
+                **{**late_garrison, "now": 899.9}
+            )
+        )
+        self.assertFalse(
+            zerg_macro_late_ground_garrison_needed(
+                **{**late_garrison, "ai_build": "rush"}
             )
         )
         self.assertTrue(

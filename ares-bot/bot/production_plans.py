@@ -6580,9 +6580,12 @@ def cannon_fund_nonmoney_release_due(
 def local_defense_pylon_capped(
     pylons_near_base: int,
     cap: int = 3,
+    survival_exempt: bool = False,
+    survival_cap: int = 4,
 ) -> bool:
-    """O385-①:分矿防御供电自救局部最多3根水晶。"""
-    return pylons_near_base >= cap
+    """O385/O468:常态局部3水晶；零塔分矿可补第4根打破无电死锁。"""
+    effective_cap = survival_cap if survival_exempt else cap
+    return pylons_near_base >= effective_cap
 
 
 def healthy_mining_sufficient_to_stop_extra(
@@ -6741,10 +6744,12 @@ def zerg_rush_economic_strike_window(
     visible_enemy_air_combat: int,
     visible_hard_aa: int,
     known_enemy_bases: int,
+    ground_defenders: int = 999,
     min_time: float = 720.0,
     min_fleet: int = 8,
+    macro_ground_floor: int = 12,
 ) -> bool:
-    """O390/O415/O438:Zerg Rush/Macro 波间隙主动斩最外围经济。"""
+    """O390/O415/O438/O468:Zerg Rush/Macro 波间隙斩外围经济。"""
     # O440:12舰常在腐化接战前达到、接战后只剩9舰；900s后9舰且敌空军
     # 离视野才斩外围矿，保留 visible air/hard-AA 双安全闸与10地面召回。
     effective_min_time = 900.0 if ai_build == "macro" else min_time
@@ -6758,6 +6763,7 @@ def zerg_rush_economic_strike_window(
         and visible_enemy_air_combat == 0
         and visible_hard_aa == 0
         and known_enemy_bases >= effective_known_bases
+        and (ai_build != "macro" or ground_defenders >= macro_ground_floor)
     )
 
 
@@ -7239,11 +7245,33 @@ def zerg_macro_collapse_ground_buffer_needed(
     )
 
 
-def zerg_macro_ground_buffer_overrides_templar_reserve(
-    *, early_ground_buffer: bool, collapse_ground_buffer: bool
+def zerg_macro_late_ground_garrison_needed(
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    ground_defenders: int,
+    zealots: int,
+    min_time: float = 900.0,
+    defender_floor: int = 12,
+    zealot_cap: int = 12,
 ) -> bool:
-    """O466:首波/崩塌狂热包优先于高模预留。"""
-    return early_ground_buffer or collapse_ground_buffer
+    """O468:Macro 经济打击期常备12地面守军，空军离家仍能接地面波。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now >= min_time
+        and ground_defenders < defender_floor
+        and zealots < zealot_cap
+    )
+
+
+def zerg_macro_ground_buffer_overrides_templar_reserve(
+    *, early_ground_buffer: bool, collapse_ground_buffer: bool,
+    late_ground_garrison: bool = False,
+) -> bool:
+    """O466/O468:首波、崩塌与后期守军包优先于高模预留。"""
+    return early_ground_buffer or collapse_ground_buffer or late_ground_garrison
 
 
 def zerg_macro_gas_pull_allowed(
@@ -7925,6 +7953,14 @@ def economic_strike_air_abort_until(
     if strike_active and visible_enemy_air > 0:
         return max(current_until, now + duration)
     return current_until
+
+
+def economic_strike_air_abort_recall_threshold(
+    *, air_abort_active: bool, normal_threshold: int = 6,
+    abort_threshold: int = 4,
+) -> int:
+    """O468:经济打击撤航途中四兵抄矿即改航热点，不死守静态锚点。"""
+    return abort_threshold if air_abort_active else normal_threshold
 
 
 def economic_strike_economy_recall_active(

@@ -291,6 +291,7 @@ from bot.production_plans import (
     zerg_macro_gas_pull_allowed,
     zerg_macro_immortal_cap,
     zerg_macro_collapse_ground_buffer_needed,
+    zerg_macro_late_ground_garrison_needed,
     zerg_macro_ground_buffer_overrides_templar_reserve,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
@@ -7248,6 +7249,24 @@ class ProductionManager(Manager):
             visible_ground=_visible_zerg_ground_combat,
             zealots=_zealots_now,
         )
+        _late_ground_garrison = zerg_macro_late_ground_garrison_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            ground_defenders=sum(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=uid, include_pending=False
+                )
+                + cy_unit_pending(self.ai, uid)
+                for uid in (
+                    UnitID.ZEALOT,
+                    UnitID.STALKER,
+                    UnitID.IMMORTAL,
+                    UnitID.ARCHON,
+                )
+            ),
+            zealots=_zealots_now,
+        )
         if (
             not self._o381_nexus_fund_active
             and (
@@ -7255,11 +7274,13 @@ class ProductionManager(Manager):
                 or zerg_macro_ground_buffer_overrides_templar_reserve(
                     early_ground_buffer=_early_ground_buffer,
                     collapse_ground_buffer=_collapse_ground_buffer,
+                    late_ground_garrison=_late_ground_garrison,
                 )
             )
             and (
                 _early_ground_buffer
                 or _collapse_ground_buffer
+                or _late_ground_garrison
                 or zerg_macro_ground_screen_needed(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
@@ -7271,6 +7292,7 @@ class ProductionManager(Manager):
             and (
                 _early_ground_buffer
                 or _collapse_ground_buffer
+                or _late_ground_garrison
                 or not self.ai.can_afford(UnitID.STALKER)
             )
             and self.ai.can_afford(UnitID.ZEALOT)
@@ -7289,6 +7311,7 @@ class ProductionManager(Manager):
             and not zerg_macro_ground_buffer_overrides_templar_reserve(
                 early_ground_buffer=_early_ground_buffer,
                 collapse_ground_buffer=_collapse_ground_buffer,
+                late_ground_garrison=_late_ground_garrison,
             )
             and not _voidray_gas_reserve
             and self.ai.can_afford(UnitID.HIGHTEMPLAR)
@@ -11415,7 +11438,9 @@ class ProductionManager(Manager):
                 for p in self.manager_mediator.get_own_structures_dict[UnitID.PYLON]
                 if p.position.distance_to(base_location) < 15.0
             ) + self._in_flight_near(UnitID.PYLON, base_location, radius=15.0)
-            if local_defense_pylon_capped(_local_pylons):
+            if local_defense_pylon_capped(
+                _local_pylons, survival_exempt=survival_exempt
+            ):
                 return "pylon_local_cap"
         if sid == UnitID.PHOTONCANNON:
             _macro_cannons_now = cannon_entity_ledger(
@@ -11666,6 +11691,7 @@ class ProductionManager(Manager):
                             Point2(_pw_anchor) if _pw_anchor is not None else None
                         ),
                         needs_power=False, critical=True, max_on_route=99,
+                        survival_exempt=survival_exempt,
                     )
                 if event_throttle_ok(self.ai.time, self._o368_precheck_log_ts):
                     self._o368_precheck_log_ts = self.ai.time

@@ -66,6 +66,7 @@ from bot.production_plans import (
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
+    economic_strike_air_abort_recall_threshold,
     economic_strike_economy_recall_active,
     economic_collapse_hot_base_min_threat,
     economic_collapse_recall_target_class,
@@ -998,6 +999,17 @@ class CombatManager(Manager):
                 visible_enemy_air_combat=_visible_enemy_air_combat,
                 visible_hard_aa=_hard_aa,
                 known_enemy_bases=len(_known_economic_bases),
+                ground_defenders=sum(
+                    self.manager_mediator.get_own_unit_count(
+                        unit_type_id=uid, include_pending=False
+                    )
+                    for uid in (
+                        UnitID.ZEALOT,
+                        UnitID.STALKER,
+                        UnitID.IMMORTAL,
+                        UnitID.ARCHON,
+                    )
+                ),
             ):
                 _economic_strike_race = "zerg"
                 _economic_strike_target = _known_economic_bases[-1].position
@@ -1583,6 +1595,10 @@ class CombatManager(Manager):
             _air_recall_threshold = 25
         elif _collapse_override_active:
             _air_recall_threshold = 4
+        elif _economic_air_abort:
+            _air_recall_threshold = economic_strike_air_abort_recall_threshold(
+                air_abort_active=True
+            )
         elif _economic_strike_active:
             _air_recall_threshold = economic_strike_recall_threshold(
                 fleet_no_recall_threshold(_fleet_now)
@@ -1676,7 +1692,11 @@ class CombatManager(Manager):
                 if self._o447_economic_collapse_recall and _is_fleet_air:
                     _unit_attack_target = _collapse_recall_target
                 elif _economic_air_abort and _is_fleet_air:
-                    _unit_attack_target = self._defend_anchor()
+                    _unit_attack_target = (
+                        _air_recall
+                        if _air_recall is not None
+                        else self._defend_anchor()
+                    )
                 elif _air_recall is not None and _is_fleet_air:
                     _unit_attack_target = _air_recall
                 elif terminal_cleanup_parallel_dispatch_allowed(
