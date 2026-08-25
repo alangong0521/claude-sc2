@@ -2541,26 +2541,26 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=600.0,
+                opp_race="zerg", ai_build="macro", now=520.0,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=599.9,
+                opp_race="zerg", ai_build="macro", now=519.9,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=700.0,
+                opp_race="zerg", ai_build="macro", now=520.0,
                 visible_ground=0,
             ),
             4,
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
-                opp_race="zerg", ai_build="macro", now=699.9,
+                opp_race="zerg", ai_build="macro", now=519.9,
                 visible_ground=20,
             ),
             2,
@@ -7024,17 +7024,17 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=649.9, fleet_onfield=4
+                now=599.9, fleet_onfield=4
             )
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=650.0, fleet_onfield=3
+                now=600.0, fleet_onfield=3
             )
         )
         self.assertTrue(
             zerg_macro_voidray_preemptive_active(
-                now=650.0, fleet_onfield=4
+                now=600.0, fleet_onfield=4
             )
         )
         self.assertTrue(

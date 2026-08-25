@@ -6984,10 +6984,10 @@ def zerg_macro_voidray_target(
 
 
 def zerg_macro_voidray_preemptive_active(
-    *, now: float, fleet_onfield: int, min_time: float = 650.0,
+    *, now: float, fleet_onfield: int, min_time: float = 600.0,
     min_fleet: int = 4,
 ) -> bool:
-    """O461:650s已有4主舰即预置虚空，不再等待第5舰。"""
+    """O461/O463:600s已有4主舰即预置虚空，赶上700s第二地面波。"""
     return now >= min_time and fleet_onfield >= min_fleet
 
 
@@ -7143,12 +7143,12 @@ def zerg_macro_early_ground_buffer_needed(
     now: float,
     visible_ground: int,
     zealots: int,
-    preempt_at: float = 600.0,
+    preempt_at: float = 520.0,
     max_time: float = 650.0,
     min_ground: int = 10,
     zealot_cap: int = 6,
 ) -> bool:
-    """O450:650s前重地面波用纯矿狂热缓冲，保气给支援科技/舰队。"""
+    """O450/O463:520-650s预置纯矿狂热缓冲，接住首轮地面波。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7193,14 +7193,13 @@ def zerg_macro_emergency_gas_pull(
 def zerg_macro_immortal_cap(
     *, opp_race: str, ai_build: str, now: float, visible_ground: int,
     base_cap: int = 2,
-    late_cap: int = 4, min_time: float = 700.0, min_ground: int = 10,
+    late_cap: int = 4, min_time: float = 520.0, min_ground: int = 10,
 ) -> int:
-    """O455:800s后重地面波把不朽上限2抬到4。"""
+    """O455/O463:520s起把不朽上限2抬到4，预防首轮蟑螂波。"""
     return late_cap if (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
-        and (now >= 700.0 or visible_ground >= min_ground)
     ) else base_cap
 
 
