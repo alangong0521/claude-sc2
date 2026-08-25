@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O471 完整闭环后，O472 启动前）
+更新时间：2026-08-25（O472 完整闭环后，O473 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,50 +14,48 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O472 尚未启动。
-- 最新战术闭环：`5171808 o471 统一支援塔六帽并抬高出击门`。
-- O471代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O473 尚未启动。
+- 最新战术闭环：`f2110b5 o472 五舰前三矿并扩充反腐化舰队`。
+- O472代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O467-O471：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O468-O472：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O471闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O472闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O471 对局结果与关键结论
+## O472 对局结果与关键结论
 
-- 正式有效`o471-vh-zerg-macro/game_01`：**Defeat 1439.5s**，无运行错误；
+- 正式有效`o472-vh-zerg-macro/game_01`：**Defeat 1261.4s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- O470调整改善成型：三矿等到4主舰后才落，458s首暴风、506s已有2主舰+
-  5星门，562s为4主舰。
-- 但450s仍冲到14塔：目标层6帽被支援派工硬账/回收的14帽旁路，且406s批量
-  注册早于420s支援闸。
-- 928.3s仅5主舰+4虚空便O390；后续长期仅5主舰，1257/1265s各损失2暴风，
-  1294s主舰归零。
+- 450-900s塔硬账始终≤6，O471修复实机兑现；602s已有5暴风、703s五星门。
+- 三矿566s在4舰时落地，591s遭4兵拆掉并触发O449。
+- 896s为5暴风+7虚空；900s敌15腐化+4飞龙及大地面波，928/932s各损失
+  2暴风，956s只余1暴风+6虚空，后续银行无法变现。
 
-## O471 已完整闭环
+## O472 已完整闭环
 
-1. Zerg Macro主舰<16时支援塔派工与回收硬账统一6帽。
-2. 支援塔闸420→300s，阻断早期批量过冲。
-3. Macro经济打击合成舰队门9→12。
+1. 三矿主舰门2→5。
+2. 转换期暴风硬底5→8。
+3. 高空军/预置虚空目标6→10。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`5171808`，未push。
+   voidray/production/combat/main import smoke通过。提交为`f2110b5`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O472，不再修改O471闭环。
+1. 确认工作区clean后启动O473，不再修改O472闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O473。
+   本地提交后才能继续O474。
 
-## O472 实机验收重点
+## O473 实机验收重点
 
-1. 450s塔硬账≤6，支援派工不再过冲14。
-2. 五星门与首批舰队提速不回退，合成舰队<12不得O390。
-3. 保住三矿进入中后期，继续验收12守军、带压不释放O451与O446热点改航。
+1. 5主舰前保持两矿，三矿不再落地即掉。
+2. 900s争取8暴风+10虚空接住15腐化海。
+3. 六塔帽与五星门节奏不回退，保存产能进入资源变现期。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -68,7 +66,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o472-vh-zerg-macro --replay
+  -n 1 --tag o473-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
