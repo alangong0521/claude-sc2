@@ -272,6 +272,8 @@ from bot.production_plans import (
     zerg_macro_expansion_blocked,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_blocks_gateway,
+    zerg_macro_third_fund_pauses_spawn,
+    zerg_macro_third_fund_probe_yield,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     zerg_rush_late_stalker_escort_needed,
@@ -3184,6 +3186,10 @@ class ProductionManager(Manager):
             # 不朽者改用 spawn dict 首位优先序(_effective_spawn O245 块)。
             immortal_saving=False,
         )
+        if zerg_macro_third_fund_pauses_spawn(
+            fund_active=_zerg_third_fund
+        ):
+            _spawn_pause = _spawn_pause or "zerg_macro_third_fund"
         if self._o380_cannon_fund_active:
             _spawn_pause = _spawn_pause or "new_base_cannon_fund"
         if terran_precontact_ground_pause(
@@ -5307,6 +5313,9 @@ class ProductionManager(Manager):
             self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.ZEALOT)
             + self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.STALKER),
             acute=_acute,  # O146-②:非急性窗(慢性过渡)不让位
+        ) or zerg_macro_third_fund_probe_yield(
+            fund_active=_zerg_third_fund,
+            workers=self.ai.supply_workers,
         ) or (
             # O101-Y(o100 局4 实证):舰队重建窗内农民 ≥14 也停训 —— 局4 转舰队
             # 后农民 13→20(350 矿)+电池(100)把 SG 挤到 t=605 才落地;

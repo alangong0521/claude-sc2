@@ -154,10 +154,10 @@ def carrier_support_cannon_cap_active(
 
 def carrier_support_cannon_limit(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
-    default_cap: int = 14, zerg_macro_cap: int = 6,
+    default_cap: int = 14, zerg_macro_cap: int = 7,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O471:Zerg Macro首批16主舰前，支援包所有塔硬账统一使用6帽。"""
+    """O471/O476:Macro常规塔占6席，第7席保留给零塔分矿首塔。"""
     if (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7870,6 +7870,18 @@ def zerg_macro_third_fund_blocks_gateway(
     return fund_active and unit_name.upper() in {
         "ZEALOT", "STALKER", "HIGHTEMPLAR"
     }
+
+
+def zerg_macro_third_fund_pauses_spawn(*, fund_active: bool) -> bool:
+    """O476:无威胁三矿基金短时暂停军队总产线，400矿即自解除。"""
+    return fund_active
+
+
+def zerg_macro_third_fund_probe_yield(
+    *, fund_active: bool, workers: int, worker_floor: int = 40,
+) -> bool:
+    """O476:基金期40农以上暂停探机，收入底盘以下继续补农。"""
+    return fund_active and workers >= worker_floor
 
 
 def zerg_macro_expansion_blocked(

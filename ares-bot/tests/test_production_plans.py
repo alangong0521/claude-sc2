@@ -314,6 +314,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_expansion_blocked,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_blocks_gateway,
+    zerg_macro_third_fund_pauses_spawn,
+    zerg_macro_third_fund_probe_yield,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     pick_safest_rebuild_expansion,
@@ -6826,7 +6828,7 @@ class TestO381Plans(unittest.TestCase):
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=15
             ),
-            6,
+            7,
         )
         self.assertEqual(
             carrier_support_cannon_limit(
@@ -7743,6 +7745,13 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_third_fund_blocks_gateway(
             fund_active=True, unit_name="IMMORTAL"
+        ))
+        self.assertTrue(zerg_macro_third_fund_pauses_spawn(fund_active=True))
+        self.assertTrue(zerg_macro_third_fund_probe_yield(
+            fund_active=True, workers=40
+        ))
+        self.assertFalse(zerg_macro_third_fund_probe_yield(
+            fund_active=True, workers=39
         ))
         self.assertEqual(
             zerg_macro_expansion_cap(
