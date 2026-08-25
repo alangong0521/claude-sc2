@@ -58,6 +58,7 @@ from bot.production_plans import (
     archon_morph_command_allowed,
     cannon_entity_ledger,
     cannon_surplus_cancel_plan,
+    cannon_survival_rebalance_cap,
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
@@ -2929,11 +2930,25 @@ class ProductionManager(Manager):
                 (tag, info) for tag, info in list(_tracker.items())
                 if info[TRACKER_ID] == UnitID.PHOTONCANNON
             ]
+            _zero_tower_bases = sum(
+                1 for th in self.ai.ready_townhalls
+                if not any(
+                    c.position.distance_to(th.position) < 12
+                    for c in _all_cannons
+                )
+                and self._in_flight_near(
+                    UnitID.PHOTONCANNON, th.position
+                ) == 0
+            )
+            _cannon_cleanup_cap = cannon_survival_rebalance_cap(
+                base_cap=_carrier_support_cannon_limit,
+                zero_tower_bases=_zero_tower_bases,
+            )
             _cancel_routes, _cancel_structures = cannon_surplus_cancel_plan(
                 entities=len(_all_cannons),
                 unfinished_entities=len(_unfinished_cannons),
                 workers_en_route=len(_cannon_routes),
-                cap=_carrier_support_cannon_limit,
+                cap=_cannon_cleanup_cap,
             )
             for _tag, _info in _cannon_routes[:_cancel_routes]:
                 self.manager_mediator.get_building_counter[
@@ -11601,6 +11616,14 @@ class ProductionManager(Manager):
                             unit_type_id=UnitID.CARRIER, include_pending=False
                         )
                     ),
+                ),
+                survival_overflow=(
+                    1
+                    if (
+                        self._opp_race == "zerg"
+                        and self._ai_build == "macro"
+                    )
+                    else 0
                 ),
             ):
                 return "carrier_support_cannon_cap"

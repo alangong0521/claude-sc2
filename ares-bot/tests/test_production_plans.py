@@ -26,6 +26,8 @@ from bot.production_plans import (  # noqa: E402
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
     carrier_support_cannon_survival_reserve,
+    carrier_support_cannon_dispatch_capped,
+    cannon_survival_rebalance_cap,
     zerg_macro_observer_yields_to_immortals,
     zerg_macro_templar_yields_to_immortals,
     carrier_rally_against_aa,
@@ -6683,7 +6685,8 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertTrue(local_defense_pylon_capped(5))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(4, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(4, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(5, survival_exempt=True))
 
     def test_healthy_mining_sufficient_to_stop_extra(self):
         self.assertTrue(
@@ -6852,6 +6855,20 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=16
         ), 1)
+        self.assertFalse(carrier_support_cannon_dispatch_capped(
+            active=True, cannon_entities_and_tracker=10,
+            survival_exempt=True, cap=10, survival_overflow=1,
+        ))
+        self.assertTrue(carrier_support_cannon_dispatch_capped(
+            active=True, cannon_entities_and_tracker=11,
+            survival_exempt=True, cap=10, survival_overflow=1,
+        ))
+        self.assertEqual(cannon_survival_rebalance_cap(
+            base_cap=10, zero_tower_bases=1
+        ), 11)
+        self.assertEqual(cannon_survival_rebalance_cap(
+            base_cap=10, zero_tower_bases=4
+        ), 12)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16

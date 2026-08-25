@@ -209,10 +209,23 @@ def carrier_support_cannon_dispatch_capped(
     survival_exempt: bool,
     cap: int = 14,
     survival_reserve: int = 1,
+    survival_overflow: int = 0,
 ) -> bool:
-    """O439:常规塔最多占13席，保留第14席给零塔新矿首塔。"""
-    limit = cap if survival_exempt else max(0, cap - survival_reserve)
+    """O439/O487:零塔首塔可临时超硬账，常规塔仍受reserve钳制。"""
+    limit = (
+        cap + max(0, survival_overflow)
+        if survival_exempt else max(0, cap - survival_reserve)
+    )
     return active and cannon_entities_and_tracker >= limit
+
+
+def cannon_survival_rebalance_cap(
+    *, base_cap: int, zero_tower_bases: int, max_overflow: int = 2,
+) -> int:
+    """O487:回收硬账为零塔基地保留在途溢出，避免刚派即被O443撤回。"""
+    return max(0, base_cap) + min(
+        max(0, zero_tower_bases), max(0, max_overflow)
+    )
 
 
 def carrier_support_cannon_targets(
@@ -6651,9 +6664,9 @@ def local_defense_pylon_capped(
     pylons_near_base: int,
     cap: int = 3,
     survival_exempt: bool = False,
-    survival_cap: int = 4,
+    survival_cap: int = 5,
 ) -> bool:
-    """O385/O468:常态局部3水晶；零塔分矿可补第4根打破无电死锁。"""
+    """O385/O487:常态局部3水晶；零塔分矿最多5根打破无电死锁。"""
     effective_cap = survival_cap if survival_exempt else cap
     return pylons_near_base >= effective_cap
 
