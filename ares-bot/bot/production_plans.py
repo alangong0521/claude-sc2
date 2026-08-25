@@ -7012,9 +7012,9 @@ def zerg_macro_voidray_direct_train_needed(
 
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
-    high_air_trigger: int = 8, high_target: int = 6,
+    high_air_trigger: int = 8, high_target: int = 10,
 ) -> int:
-    """O457:可见敌空军≥8时虚空目标4→6。"""
+    """O457/O472:可见敌空军≥8或预置窗时虚空目标4→10。"""
     return high_target if (
         preemptive or visible_enemy_air >= high_air_trigger
     ) else base_target
@@ -7049,9 +7049,9 @@ def zerg_macro_economic_air_support_ready(
 
 
 def zerg_macro_conversion_suppresses_primary(
-    *, conversion_active: bool, tempests_onfield: int, tempest_floor: int = 5
+    *, conversion_active: bool, tempests_onfield: int, tempest_floor: int = 8
 ) -> bool:
-    """O442:转换期保留5暴风硬底，战损低于底线立即恢复主舰补产。"""
+    """O442/O472:转换期保留8暴风硬底，战损低于底线立即恢复主舰。"""
     return conversion_active and tempests_onfield >= tempest_floor
 
 
@@ -7805,7 +7805,7 @@ def zerg_macro_expansion_cap(
     opp_race: str,
     ai_build: str,
     fleet_onfield: int,
-    third_fleet: int = 2,
+    third_fleet: int = 5,
     fourth_fleet: int = 12,
     fifth_fleet: int = 16,
     sixth_fleet: int = 20,
