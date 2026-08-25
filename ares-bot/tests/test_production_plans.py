@@ -25,6 +25,7 @@ from bot.production_plans import (  # noqa: E402
     carrier_quota_spawn,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
+    carrier_support_cannon_survival_reserve,
     zerg_macro_observer_yields_to_immortals,
     zerg_macro_templar_yields_to_immortals,
     carrier_rally_against_aa,
@@ -317,6 +318,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_third_fund_blocks_gateway,
     zerg_macro_third_fund_pauses_spawn,
     zerg_macro_third_fund_probe_yield,
+    new_base_cannon_fund_pauses_spawn,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     pick_safest_rebuild_expansion,
@@ -6829,8 +6831,14 @@ class TestO381Plans(unittest.TestCase):
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=15
             ),
-            7,
+            8,
         )
+        self.assertEqual(carrier_support_cannon_survival_reserve(
+            opp_race="zerg", ai_build="macro", fleet_onfield=15
+        ), 2)
+        self.assertEqual(carrier_support_cannon_survival_reserve(
+            opp_race="zerg", ai_build="macro", fleet_onfield=16
+        ), 1)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16
@@ -7739,6 +7747,9 @@ class TestO381Plans(unittest.TestCase):
             **{**third_fund, "threat_active": True}
         ))
         self.assertFalse(zerg_macro_third_fund_active(
+            **{**third_fund, "peak_bases": 3}
+        ))
+        self.assertFalse(zerg_macro_third_fund_active(
             **{**third_fund, "now": 599.9}
         ))
         self.assertTrue(zerg_macro_third_fund_latch_active(
@@ -7768,6 +7779,12 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_third_fund_probe_yield(
             fund_active=True, workers=39
+        ))
+        self.assertTrue(new_base_cannon_fund_pauses_spawn(
+            fund_active=True, ground_defenders=12
+        ))
+        self.assertFalse(new_base_cannon_fund_pauses_spawn(
+            fund_active=True, ground_defenders=11
         ))
         self.assertEqual(
             zerg_macro_expansion_cap(

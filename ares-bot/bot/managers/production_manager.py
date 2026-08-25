@@ -61,6 +61,7 @@ from bot.production_plans import (
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
+    carrier_support_cannon_survival_reserve,
     carrier_support_cannon_capped,
     carrier_support_cannon_dispatch_capped,
     carrier_support_cannon_targets,
@@ -275,6 +276,7 @@ from bot.production_plans import (
     zerg_macro_third_fund_blocks_gateway,
     zerg_macro_third_fund_pauses_spawn,
     zerg_macro_third_fund_probe_yield,
+    new_base_cannon_fund_pauses_spawn,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     zerg_rush_late_stalker_escort_needed,
@@ -2115,6 +2117,9 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
             current_bases=self.ai.townhalls.amount,
+            peak_bases=getattr(
+                self, "_peak_townhalls", self.ai.townhalls.amount
+            ),
             fleet_onfield=_rebuild_fleet_onfield,
             minerals=self.ai.minerals,
             threat_active=(self._threat_active or _live_base_threat),
@@ -3214,7 +3219,20 @@ class ProductionManager(Manager):
         ):
             _spawn_pause = _spawn_pause or "zerg_macro_third_fund"
         if self._o380_cannon_fund_active:
-            _spawn_pause = _spawn_pause or "new_base_cannon_fund"
+            _cannon_fund_ground = sum(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=uid, include_pending=False
+                )
+                for uid in (
+                    UnitID.ZEALOT, UnitID.STALKER,
+                    UnitID.IMMORTAL, UnitID.ARCHON,
+                )
+            )
+            if new_base_cannon_fund_pauses_spawn(
+                fund_active=True,
+                ground_defenders=_cannon_fund_ground,
+            ):
+                _spawn_pause = _spawn_pause or "new_base_cannon_fund"
         if terran_precontact_ground_pause(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -11552,6 +11570,18 @@ class ProductionManager(Manager):
                 cannon_entities_and_tracker=_macro_cannons_now,
                 survival_exempt=survival_exempt,
                 cap=carrier_support_cannon_limit(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    fleet_onfield=(
+                        self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.TEMPEST, include_pending=False
+                        )
+                        + self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.CARRIER, include_pending=False
+                        )
+                    ),
+                ),
+                survival_reserve=carrier_support_cannon_survival_reserve(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     fleet_onfield=(

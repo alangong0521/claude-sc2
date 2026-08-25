@@ -154,10 +154,10 @@ def carrier_support_cannon_cap_active(
 
 def carrier_support_cannon_limit(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
-    default_cap: int = 14, zerg_macro_cap: int = 7,
+    default_cap: int = 14, zerg_macro_cap: int = 8,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O471/O476:Macro常规塔占6席，第7席保留给零塔分矿首塔。"""
+    """O471/O478:Macro常规塔占6席，另留2个零塔分矿生存席位。"""
     if (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -165,6 +165,20 @@ def carrier_support_cannon_limit(
     ):
         return zerg_macro_cap
     return default_cap
+
+
+def carrier_support_cannon_survival_reserve(
+    *, opp_race: str, ai_build: str, fleet_onfield: int,
+    default_reserve: int = 1, zerg_macro_reserve: int = 2,
+    zerg_release_fleet: int = 16,
+) -> int:
+    """O478:Macro首批16主舰前，两个扩张各可占一个首塔保命席位。"""
+    if (
+        opp_race == "zerg" and ai_build == "macro"
+        and fleet_onfield < zerg_release_fleet
+    ):
+        return zerg_macro_reserve
+    return default_reserve
 
 
 def carrier_support_cannon_batch_capped(
@@ -7851,13 +7865,14 @@ def zerg_macro_expansion_cap(
 def zerg_macro_third_fund_active(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
     fleet_onfield: int, minerals: float, threat_active: bool,
+    peak_bases: int = 2,
     start_at: float = 600.0, min_fleet: int = 4,
     nexus_cost: float = 400.0,
 ) -> bool:
     """O474/O477:600s三矿窗口前攒满400矿；敌压境立即恢复生产。"""
     return (
         opp_race == "zerg" and ai_build == "macro"
-        and now >= start_at and current_bases == 2
+        and now >= start_at and current_bases == 2 and peak_bases <= 2
         and fleet_onfield >= min_fleet and minerals < nexus_cost
         and not threat_active
     )
@@ -7892,6 +7907,14 @@ def zerg_macro_third_fund_probe_yield(
 ) -> bool:
     """O476:基金期40农以上暂停探机，收入底盘以下继续补农。"""
     return fund_active and workers >= worker_floor
+
+
+def new_base_cannon_fund_pauses_spawn(
+    *, fund_active: bool, ground_defenders: int,
+    defender_floor: int = 12,
+) -> bool:
+    """O478:首塔基金仅在12地面守军成型后停军；薄军局边产兵边钉塔。"""
+    return fund_active and ground_defenders >= defender_floor
 
 
 def zerg_macro_expansion_blocked(
