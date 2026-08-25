@@ -2094,23 +2094,23 @@ class TestTerminalCleanup(unittest.TestCase):
             terminal_cleanup_patrol_order(points, (100.0, 100.0), limit=3),
             [(100.0, 100.0), (80.0, 80.0), (70.0, 70.0)],
         )
-        self.assertEqual(terminal_cleanup_patrol_limit("zerg", "macro"), 16)
+        self.assertEqual(terminal_cleanup_patrol_limit("zerg", "macro"), 24)
         self.assertEqual(terminal_cleanup_patrol_limit("terran", "macro"), 6)
         self.assertEqual(terminal_cleanup_patrol_lane("VOIDRAY", 6), 1)
         self.assertEqual(terminal_cleanup_patrol_lane("OBSERVER", 6), 5)
         self.assertEqual(
             terminal_cleanup_patrol_lane("VOIDRAY", 6, phase=2), 3
         )
-        self.assertEqual(terminal_cleanup_patrol_phase(19.9), 0)
-        self.assertEqual(terminal_cleanup_patrol_phase(20.0), 1)
+        self.assertEqual(terminal_cleanup_patrol_phase(4.9), 0)
+        self.assertEqual(terminal_cleanup_patrol_phase(5.0), 1)
         self.assertTrue(
             terminal_cleanup_patrol_advance(
-                visible=False, now=120.0, selected_at=100.0
+                visible=False, now=105.0, selected_at=100.0
             )
         )
         self.assertFalse(
             terminal_cleanup_patrol_advance(
-                visible=False, now=119.9, selected_at=100.0
+                visible=False, now=104.9, selected_at=100.0
             )
         )
 

@@ -3130,8 +3130,8 @@ def terminal_cleanup_patrol_order(
 
 
 def terminal_cleanup_patrol_limit(opp_race: str, ai_build: str) -> int:
-    """O456/O464:Zerg Macro重建点分散，终局巡逻覆盖16矿。"""
-    return 16 if opp_race == "zerg" and ai_build == "macro" else 6
+    """O456/O484:Zerg Macro终局巡逻覆盖24点，包含远端重建位。"""
+    return 24 if opp_race == "zerg" and ai_build == "macro" else 6
 
 
 def terminal_cleanup_patrol_lane(
@@ -3152,18 +3152,18 @@ def terminal_cleanup_patrol_lane(
 
 
 def terminal_cleanup_patrol_phase(
-    now: float, interval: float = 20.0
+    now: float, interval: float = 5.0
 ) -> int:
-    """O464:每20s轮转一次并行lane，避免兵种永久卡在固定矿点。"""
+    """O464/O484:每5s轮转并行lane，加速满编舰队搜残。"""
     if interval <= 0:
         return 0
     return max(0, int(now // interval))
 
 
 def terminal_cleanup_patrol_advance(
-    *, visible: bool, now: float, selected_at: float, timeout: float = 20.0
+    *, visible: bool, now: float, selected_at: float, timeout: float = 5.0
 ) -> bool:
-    """O456:巡逻点20s未揭视野也换点，避免旧目标卡住整支舰队。"""
+    """O456/O484:串行巡逻点5s未揭视野即换点。"""
     return visible or now - selected_at >= timeout
 
 
