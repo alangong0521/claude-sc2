@@ -1566,6 +1566,7 @@ class CombatManager(Manager):
                 ),
                 ground_defenders=_collapse_ground_defenders,
                 base_threat_active=hot_all is not None,
+                enemy_supply_credited=_pm._enemy_army_supply_credited(),
             )
         ):
             self._o447_economic_collapse_recall = False

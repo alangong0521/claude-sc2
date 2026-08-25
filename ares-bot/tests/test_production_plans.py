@@ -8150,43 +8150,50 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             economic_strike_collapse_timebox_release(
                 now=1380.0, collapse_since=1200.0,
-                current_bases=2, fleet_count=12, voidrays_onfield=2,
-                ground_defenders=12,
+                current_bases=2, fleet_count=16, voidrays_onfield=2,
+                ground_defenders=16, enemy_supply_credited=24,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1379.9, collapse_since=1200.0,
-                current_bases=2, fleet_count=12, voidrays_onfield=2,
-                ground_defenders=12,
+                current_bases=2, fleet_count=16, voidrays_onfield=2,
+                ground_defenders=16,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
                 current_bases=2, fleet_count=20, voidrays_onfield=1,
-                ground_defenders=12,
+                ground_defenders=16,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
                 current_bases=1, fleet_count=20, voidrays_onfield=6,
-                ground_defenders=12,
+                ground_defenders=16,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
                 current_bases=2, fleet_count=20, voidrays_onfield=6,
-                ground_defenders=11,
+                ground_defenders=15,
             )
         )
         self.assertFalse(
             economic_strike_collapse_timebox_release(
                 now=1400.0, collapse_since=1200.0,
                 current_bases=2, fleet_count=20, voidrays_onfield=6,
-                ground_defenders=12, base_threat_active=True,
+                ground_defenders=16, base_threat_active=True,
+            )
+        )
+        self.assertFalse(
+            economic_strike_collapse_timebox_release(
+                now=1400.0, collapse_since=1200.0,
+                current_bases=2, fleet_count=20, voidrays_onfield=6,
+                ground_defenders=16, enemy_supply_credited=24.1,
             )
         )
         late_garrison = dict(

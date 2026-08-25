@@ -8158,13 +8158,15 @@ def economic_strike_collapse_timebox_release(
     voidrays_onfield: int = 0,
     ground_defenders: int = 999,
     base_threat_active: bool = False,
+    enemy_supply_credited: float = 0.0,
     min_hold: float = 180.0,
     min_bases: int = 2,
-    min_fleet: int = 12,
+    min_fleet: int = 16,
     min_voidrays: int = 2,
-    min_ground_defenders: int = 12,
+    min_ground_defenders: int = 16,
+    max_enemy_supply_credited: float = 24.0,
 ) -> bool:
-    """O451/O466/O469:崩塌守满门槛且基地无热点威胁才受控出击。"""
+    """O451/O486:崩塌期16舰+16守军且敌信用≤24才受控出击。"""
     return (
         collapse_since is not None
         and now - collapse_since >= min_hold
@@ -8173,6 +8175,7 @@ def economic_strike_collapse_timebox_release(
         and voidrays_onfield >= min_voidrays
         and ground_defenders >= min_ground_defenders
         and not base_threat_active
+        and enemy_supply_credited <= max_enemy_supply_credited
     )
 
 
