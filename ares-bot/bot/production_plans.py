@@ -7181,12 +7181,12 @@ def zerg_macro_early_ground_buffer_needed(
     now: float,
     visible_ground: int,
     zealots: int,
-    preempt_at: float = 460.0,
+    preempt_at: float = 420.0,
     max_time: float = 650.0,
     min_ground: int = 10,
-    zealot_cap: int = 8,
+    zealot_cap: int = 10,
 ) -> bool:
-    """O450/O463/O469/O470:460-650s预置8狂热，接首轮地面波。"""
+    """O450/O463/O473:420-650s预置10狂热，接首轮15地面波。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7231,9 +7231,9 @@ def zerg_macro_emergency_gas_pull(
 def zerg_macro_immortal_cap(
     *, opp_race: str, ai_build: str, now: float, visible_ground: int,
     base_cap: int = 2,
-    late_cap: int = 4, min_time: float = 480.0, min_ground: int = 10,
+    late_cap: int = 6, min_time: float = 480.0, min_ground: int = 10,
 ) -> int:
-    """O455/O465:480s起把不朽上限2抬到4，赶在首轮蟑螂波前。"""
+    """O455/O465/O473:480s起把不朽上限2抬到6，接连续重地面波。"""
     return late_cap if (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7805,7 +7805,9 @@ def zerg_macro_expansion_cap(
     opp_race: str,
     ai_build: str,
     fleet_onfield: int,
-    third_fleet: int = 5,
+    now: float = 9999.0,
+    third_fleet: int = 4,
+    third_min_time: float = 620.0,
     fourth_fleet: int = 12,
     fifth_fleet: int = 16,
     sixth_fleet: int = 20,
@@ -7813,7 +7815,7 @@ def zerg_macro_expansion_cap(
     """O417/O418/O470:Zerg Macro按真实舰队规模分阶段放行总基地数。"""
     if opp_race != "zerg" or ai_build != "macro":
         return None
-    if fleet_onfield < third_fleet:
+    if fleet_onfield < third_fleet or now < third_min_time:
         return 2
     if fleet_onfield < fourth_fleet:
         return 3
@@ -7830,12 +7832,14 @@ def zerg_macro_expansion_blocked(
     ai_build: str,
     current_bases: int,
     fleet_onfield: int,
+    now: float = 9999.0,
 ) -> bool:
     """O418:当前基地已达到Zerg Macro分阶段上限时禁止继续扩张。"""
     cap = zerg_macro_expansion_cap(
         opp_race=opp_race,
         ai_build=ai_build,
         fleet_onfield=fleet_onfield,
+        now=now,
     )
     return cap is not None and current_bases >= cap
 

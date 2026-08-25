@@ -2772,6 +2772,7 @@ class ProductionManager(Manager):
             _zerg_macro_expansion_cap = zerg_macro_expansion_cap(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
+                now=self.ai.time,
                 fleet_onfield=(
                     self.manager_mediator.get_own_unit_count(
                         unit_type_id=UnitID.TEMPEST, include_pending=False
@@ -10760,6 +10761,7 @@ class ProductionManager(Manager):
         if zerg_macro_expansion_blocked(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
+            now=self.ai.time,
             current_bases=self.ai.townhalls.amount,
             fleet_onfield=(
                 self.manager_mediator.get_own_unit_count(
@@ -13518,6 +13520,7 @@ class ProductionManager(Manager):
             and not zerg_macro_expansion_blocked(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
+                now=self.ai.time,
                 current_bases=self.ai.townhalls.amount,
                 fleet_onfield=(
                     self.manager_mediator.get_own_unit_count(

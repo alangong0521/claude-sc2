@@ -2552,26 +2552,26 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=460.0,
+                opp_race="zerg", ai_build="macro", now=420.0,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=459.9,
+                opp_race="zerg", ai_build="macro", now=419.9,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=500.0,
-                visible_ground=0, zealots=7,
+                visible_ground=0, zealots=9,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=500.0,
-                visible_ground=0, zealots=8,
+                visible_ground=0, zealots=10,
             )
         )
         self.assertEqual(
@@ -2579,7 +2579,7 @@ class TestO94FirstWaveDefense(unittest.TestCase):
                 opp_race="zerg", ai_build="macro", now=480.0,
                 visible_ground=0,
             ),
-            4,
+            6,
         )
         self.assertEqual(
             zerg_macro_immortal_cap(
@@ -7695,13 +7695,15 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertEqual(
             zerg_macro_expansion_cap(
-                opp_race="zerg", ai_build="macro", fleet_onfield=4
+                opp_race="zerg", ai_build="macro", fleet_onfield=4,
+                now=619.9,
             ),
             2,
         )
         self.assertEqual(
             zerg_macro_expansion_cap(
-                opp_race="zerg", ai_build="macro", fleet_onfield=5
+                opp_race="zerg", ai_build="macro", fleet_onfield=4,
+                now=620.0,
             ),
             3,
         )
@@ -7715,7 +7717,7 @@ class TestO381Plans(unittest.TestCase):
             zerg_macro_expansion_cap(
                 opp_race="zerg", ai_build="macro", fleet_onfield=4
             ),
-            2,
+            3,
         )
         self.assertEqual(
             zerg_macro_expansion_cap(
