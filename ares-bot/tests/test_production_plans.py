@@ -240,6 +240,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
+    economic_strike_target_index,
     economic_strike_air_abort_recall_threshold,
     economic_strike_economy_recall_active,
     economic_collapse_hot_base_min_threat,
@@ -6831,11 +6832,11 @@ class TestO381Plans(unittest.TestCase):
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=15
             ),
-            8,
+            10,
         )
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=15
-        ), 2)
+        ), 4)
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=16
         ), 1)
@@ -8049,11 +8050,27 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertEqual(
             economic_strike_air_abort_until(
-                strike_active=True, visible_enemy_air=3,
+                strike_active=True, visible_enemy_air=4,
                 now=900.0, current_until=0.0,
             ),
             990.0,
         )
+        self.assertEqual(
+            economic_strike_air_abort_until(
+                strike_active=True, visible_enemy_air=3,
+                now=900.0, current_until=0.0,
+            ),
+            0.0,
+        )
+        self.assertEqual(economic_strike_target_index(
+            target_count=2, now=89.9
+        ), 0)
+        self.assertEqual(economic_strike_target_index(
+            target_count=2, now=90.0
+        ), 1)
+        self.assertIsNone(economic_strike_target_index(
+            target_count=0, now=900.0
+        ))
         self.assertEqual(
             economic_strike_air_abort_until(
                 strike_active=False, visible_enemy_air=3,

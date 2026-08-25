@@ -154,10 +154,10 @@ def carrier_support_cannon_cap_active(
 
 def carrier_support_cannon_limit(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
-    default_cap: int = 14, zerg_macro_cap: int = 8,
+    default_cap: int = 14, zerg_macro_cap: int = 10,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O471/O478:Macro常规塔占6席，另留2个零塔分矿生存席位。"""
+    """O471/O479:Macro常规塔占6席，另留4个分矿生存/重建席位。"""
     if (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -169,10 +169,10 @@ def carrier_support_cannon_limit(
 
 def carrier_support_cannon_survival_reserve(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
-    default_reserve: int = 1, zerg_macro_reserve: int = 2,
+    default_reserve: int = 1, zerg_macro_reserve: int = 4,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O478:Macro首批16主舰前，两个扩张各可占一个首塔保命席位。"""
+    """O478/O479:Macro首批16主舰前，为扩张与重建保留4个首塔席位。"""
     if (
         opp_race == "zerg" and ai_build == "macro"
         and fleet_onfield < zerg_release_fleet
@@ -8066,11 +8066,21 @@ def economic_strike_air_abort_until(
     now: float,
     current_until: float,
     duration: float = 90.0,
+    min_visible_air: int = 4,
 ) -> float:
-    """O446:打击期敌空军再现，刷新20s强制回防滞回。"""
-    if strike_active and visible_enemy_air > 0:
+    """O446/O479:打击期4+敌空军再现，刷新90s强制回防滞回。"""
+    if strike_active and visible_enemy_air >= min_visible_air:
         return max(current_until, now + duration)
     return current_until
+
+
+def economic_strike_target_index(
+    *, target_count: int, now: float, period: float = 90.0,
+) -> int | None:
+    """O479:经济打击按90s轮换已知基地，避免永久重复打同一外围点。"""
+    if target_count <= 0:
+        return None
+    return int(now // period) % target_count
 
 
 def economic_strike_air_abort_recall_threshold(

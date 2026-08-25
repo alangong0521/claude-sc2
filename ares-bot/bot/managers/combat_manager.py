@@ -66,6 +66,7 @@ from bot.production_plans import (
     economic_strike_departure_allowed,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
+    economic_strike_target_index,
     economic_strike_air_abort_recall_threshold,
     economic_strike_economy_recall_active,
     economic_collapse_hot_base_min_threat,
@@ -1012,7 +1013,14 @@ class CombatManager(Manager):
                 ),
             ):
                 _economic_strike_race = "zerg"
-                _economic_strike_target = _known_economic_bases[-1].position
+                _economic_target_idx = economic_strike_target_index(
+                    target_count=len(_known_economic_bases),
+                    now=self.ai.time,
+                )
+                if _economic_target_idx is not None:
+                    _economic_strike_target = _known_economic_bases[
+                        _economic_target_idx
+                    ].position
             _economic_strike_departure = economic_strike_departure_allowed(
                 target_available=_economic_strike_target is not None,
                 visible_enemy_air=_visible_enemy_air_combat,
