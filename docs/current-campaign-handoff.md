@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O472 完整闭环后，O473 启动前）
+更新时间：2026-08-25（O473 完整闭环后，O474 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,48 +14,48 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O473 尚未启动。
-- 最新战术闭环：`f2110b5 o472 五舰前三矿并扩充反腐化舰队`。
-- O472代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O474 尚未启动。
+- 最新战术闭环：`1e66b13 o473 四舰六百二十秒放三矿并扩地面包`。
+- O473代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O468-O472：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O469-O473：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O472闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O473闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O472 对局结果与关键结论
+## O473 对局结果与关键结论
 
-- 正式有效`o472-vh-zerg-macro/game_01`：**Defeat 1261.4s**，无运行错误；
+- 首次尝试SC2异常退出，不计样本；正式有效`o473-vh-zerg-macro/game_01`：
+  **Defeat 1262.2s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 450-900s塔硬账始终≤6，O471修复实机兑现；602s已有5暴风、703s五星门。
-- 三矿566s在4舰时落地，591s遭4兵拆掉并触发O449。
-- 896s为5暴风+7虚空；900s敌15腐化+4飞龙及大地面波，928/932s各损失
-  2暴风，956s只余1暴风+6虚空，后续银行无法变现。
+- 731-1238s长期7暴风，终局仍有7暴风+3虚空，反腐化调整使舰队不再先归零。
+- 但全局从未达到三矿：394-619s两矿银行长期1000+矿，5主舰门直到731s才开；
+  513/665s连续15/14地面波压两矿，867.9s掉成单矿。
 
-## O472 已完整闭环
+## O473 已完整闭环
 
-1. 三矿主舰门2→5。
-2. 转换期暴风硬底5→8。
-3. 高空军/预置虚空目标6→10。
+1. 三矿门改为620s+4主舰。
+2. 首波狂热预置460→420s、目标8→10。
+3. 480s后不朽上限4→6。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`f2110b5`，未push。
+   voidray/production/combat/main import smoke通过。提交为`1e66b13`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O473，不再修改O472闭环。
+1. 确认工作区clean后启动O474，不再修改O473闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O474。
+   本地提交后才能继续O475。
 
-## O473 实机验收重点
+## O474 实机验收重点
 
-1. 5主舰前保持两矿，三矿不再落地即掉。
-2. 900s争取8暴风+10虚空接住15腐化海。
-3. 六塔帽与五星门节奏不回退，保存产能进入资源变现期。
+1. 620s后及时三矿，避免两矿银行无法变现。
+2. 首波前争取10狂热+更多不朽，接住15/14地面波。
+3. 保留7+暴风反腐化核心并守住经济。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -66,7 +66,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o473-vh-zerg-macro --replay
+  -n 1 --tag o474-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
