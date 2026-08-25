@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O474 完整闭环后，O475 启动前）
+更新时间：2026-08-25（O475 完整闭环后，O476 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,47 +14,48 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O475 尚未启动。
-- 最新战术闭环：`00b80ea o474 首波不朽优先并预留三矿基金`。
-- O474代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O476 尚未启动。
+- 最新战术闭环：`730a5db o475 三矿基金冻结兵门并提前虚空`。
+- O475代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O470-O474：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O471-O475：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O474闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O475闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O474 对局结果与关键结论
+## O475 对局结果与关键结论
 
-- 正式有效`o474-vh-zerg-macro/game_01`：**Defeat 998.8s**，无运行错误；
+- 正式有效`o475-vh-zerg-macro/game_01`：**Defeat 954.9s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 562s已有10狂热+4暴风，但机械台先出观察者，高模562/602s连续吃气；599s
-  面对2蹂躏者+11蟑螂+8刺蛇时仅2不朽。
-- 602s有470矿/4暴风却未形成三矿；769s第二波后815s掉单矿，984s损失3暴风。
+- 不朽483/540/604s连续产出，观察者643s、高模786s，首波14地面被击退。
+- 威胁610s解除后Gateway仍吃三矿基金，704.9s基金被60s保险丝熔断；731s仍
+  两矿。第二波776s仅1-2虚空，787s损失3暴风。
 
-## O474 已完整闭环
+## O475 已完整闭环
 
-1. 首3不朽前观察者让位。
-2. 650s前首4不朽未齐时高模让气。
-3. 580s四舰三矿基金，威胁出现立即解除。
+1. 三矿基金冻结狂热/追猎/高模Gateway直产。
+2. 不朽与空军继续生产，威胁出现Gateway立即恢复。
+3. 三矿基金保险丝60→120s、价格线300→400。
+4. 虚空预置600s/4舰→540s/3舰。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`00b80ea`，未push。
+   voidray/production/combat/main import smoke通过。提交为`730a5db`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O475，不再修改O474闭环。
+1. 确认工作区clean后启动O476，不再修改O475闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O476。
+   本地提交后才能继续O477。
 
-## O475 实机验收重点
+## O476 实机验收重点
 
-1. 599s前至少3不朽，观察者/高模不再抢首波资源。
-2. 三矿基金波前成交或威胁时正确解除。
-3. 保住两矿后及时扩三矿，并保留反腐化核心。
+1. 首波退后快速攒400成交三矿，基金不再被Gateway/保险丝打断。
+2. 虚空首出提前，776s前形成可接战屏障。
+3. 保住暴风核心与两矿，进入稳定三矿中后期。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -65,7 +66,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o475-vh-zerg-macro --replay
+  -n 1 --tag o476-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
