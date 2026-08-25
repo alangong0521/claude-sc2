@@ -313,6 +313,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
     zerg_macro_third_fund_active,
+    zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
     zerg_macro_third_fund_pauses_spawn,
     zerg_macro_third_fund_probe_yield,
@@ -7726,7 +7727,7 @@ class TestO381Plans(unittest.TestCase):
             3,
         )
         third_fund = dict(
-            opp_race="zerg", ai_build="macro", now=580.0,
+            opp_race="zerg", ai_build="macro", now=600.0,
             current_bases=2, fleet_onfield=4, minerals=399.0,
             threat_active=False,
         )
@@ -7736,6 +7737,21 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_third_fund_active(
             **{**third_fund, "threat_active": True}
+        ))
+        self.assertFalse(zerg_macro_third_fund_active(
+            **{**third_fund, "now": 599.9}
+        ))
+        self.assertTrue(zerg_macro_third_fund_latch_active(
+            was_active=True, candidate_active=False, current_bases=2,
+            nexus_pending=False, base_threat_active=False,
+        ))
+        self.assertFalse(zerg_macro_third_fund_latch_active(
+            was_active=True, candidate_active=False, current_bases=2,
+            nexus_pending=True, base_threat_active=False,
+        ))
+        self.assertFalse(zerg_macro_third_fund_latch_active(
+            was_active=True, candidate_active=False, current_bases=2,
+            nexus_pending=False, base_threat_active=True,
         ))
         self.assertTrue(zerg_macro_third_fund_blocks_gateway(
             fund_active=True, unit_name="ZEALOT"

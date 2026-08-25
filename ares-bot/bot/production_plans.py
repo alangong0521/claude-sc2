@@ -7851,16 +7851,26 @@ def zerg_macro_expansion_cap(
 def zerg_macro_third_fund_active(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
     fleet_onfield: int, minerals: float, threat_active: bool,
-    start_at: float = 580.0, min_fleet: int = 4,
+    start_at: float = 600.0, min_fleet: int = 4,
     nexus_cost: float = 400.0,
 ) -> bool:
-    """O474:三矿窗口前攒满400矿；敌已压境则立即恢复军队生产。"""
+    """O474/O477:600s三矿窗口前攒满400矿；敌压境立即恢复生产。"""
     return (
         opp_race == "zerg" and ai_build == "macro"
         and now >= start_at and current_bases == 2
         and fleet_onfield >= min_fleet and minerals < nexus_cost
         and not threat_active
     )
+
+
+def zerg_macro_third_fund_latch_active(
+    *, was_active: bool, candidate_active: bool, current_bases: int,
+    nexus_pending: bool, base_threat_active: bool,
+) -> bool:
+    """O477:基金锁到Nexus进入台账；基地威胁/开工/离开两矿立即破锁。"""
+    if current_bases != 2 or nexus_pending or base_threat_active:
+        return False
+    return was_active or candidate_active
 
 
 def zerg_macro_third_fund_blocks_gateway(

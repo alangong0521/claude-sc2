@@ -271,6 +271,7 @@ from bot.production_plans import (
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
     zerg_macro_third_fund_active,
+    zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
     zerg_macro_third_fund_pauses_spawn,
     zerg_macro_third_fund_probe_yield,
@@ -894,6 +895,7 @@ class ProductionManager(Manager):
         # 冻结非生存开销，Nexus 实体出现即自灭。
         self._o381_nexus_fund_reason: str | None = None
         self._o381_nexus_fund_active: bool = False
+        self._o477_third_fund_latched: bool = False
         # O381-③:健康矿区不足触发扩张的事件节流。
         self._o381_healthy_expand_log_ts: float = 0.0
         self._o381_healthy_expand_active: bool = False
@@ -2099,15 +2101,36 @@ class ProductionManager(Manager):
             # 吃光 —— o144 局3:SG 570/FB 616,bases=1 到死)
             defense_score=self._defense_score(),
         )
-        _zerg_third_fund = zerg_macro_third_fund_active(
+        _live_base_threat = any(
+            sum(
+                1 for u in self.ai.enemy_units
+                if not u.is_structure and not u.is_flying
+                and is_combat_type(u.type_id)
+                and u.position.distance_to(th.position) < 25
+            ) >= 4
+            for th in self.ai.ready_townhalls
+        )
+        _zerg_third_candidate = zerg_macro_third_fund_active(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
             now=self.ai.time,
             current_bases=self.ai.townhalls.amount,
             fleet_onfield=_rebuild_fleet_onfield,
             minerals=self.ai.minerals,
-            threat_active=self._threat_active,
+            threat_active=(self._threat_active or _live_base_threat),
         )
+        self._o477_third_fund_latched = zerg_macro_third_fund_latch_active(
+            was_active=self._o477_third_fund_latched,
+            candidate_active=_zerg_third_candidate,
+            current_bases=self.ai.townhalls.amount,
+            nexus_pending=(
+                self.ai.not_started_but_in_building_tracker(UnitID.NEXUS) > 0
+                or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
+                or any(not th.is_ready for th in self.ai.townhalls)
+            ),
+            base_threat_active=(self._threat_active or _live_base_threat),
+        )
+        _zerg_third_fund = self._o477_third_fund_latched
         _fleet_reserve = _fleet_reserve or _zerg_third_fund
         # O105-①b(o104 局2 实证):过渡期站稳想开矿但买不起 → 出兵暂停攒钱
         # (局2:站稳但矿恒 0-170,Nexus 400 攒不出,扩张门形同虚设)。
