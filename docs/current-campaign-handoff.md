@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O478 完整闭环后，O479 启动前）
+更新时间：2026-08-25（O479 完整闭环后，O480 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,46 +14,46 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O479 尚未启动。
-- 最新战术闭环：`375de11 o478 双生存塔位并禁止三矿基金重入`。
-- O478代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O480 尚未启动。
+- 最新战术闭环：`2bb5d2b o479 经济打击轮换目标并收窄撤航`。
+- O479代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O474-O478：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O475-O479：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O478闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O479闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O478 对局结果与关键结论
+## O479 对局结果与关键结论
 
-- 正式有效`o478-vh-zerg-macro/game_01`：**Defeat 1356.4s**，无运行错误；
+- 正式有效`o479-vh-zerg-macro/game_01`：**Defeat 1926.0s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 三矿634.8s成交并存活约310s，703/900s分别有24/33单位，状态锁成功。
-- 三矿79-229s持续零塔，首塔基金反复停军；944s掉矿后初次基金965-1055s错误
-  重入，随后舰队生产断档并归零。
+- 1125-1350s长期10主舰、三矿、200人口，近期首次进入稳定争胜阶段。
+- O390三次出击总打同一目标；19舰因1敌空军即撤90s，电脑在其他点持续扩张。
+- 1438s后逐步战损，终局仍有2暴风+6虚空。
 
-## O478 已完整闭环
+## O479 已完整闭环
 
-1. 常规6塔外保留两个零塔扩张生存席位。
-2. 初次三矿基金仅历史峰值≤2可启动，掉矿后禁止重入。
-3. 首塔基金需12地面守军才可暂停军队。
+1. 常规6塔外生存/重建席位2→4。
+2. O446中止门1→4敌空军。
+3. O390按90s轮换已知基地目标。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`375de11`，未push。
+   voidray/production/combat/main import smoke通过。提交为`2bb5d2b`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O479，不再修改O478闭环。
+1. 确认工作区clean后启动O480，不再修改O479闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O480。
+   本地提交后才能继续O481。
 
-## O479 实机验收重点
+## O480 实机验收重点
 
-1. 三矿首塔在落成60s内成交，不再长期零塔。
-2. 掉矿后初次基金不重入，O381/O449恢复时舰队持续生产。
+1. 19舰面对1-3敌空军继续斩经济，4+才撤回。
+2. O390轮换命中不同基地，不再重复同一点。
 3. 稳定三矿编成转化为首个胜局。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
@@ -65,7 +65,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o479-vh-zerg-macro --replay
+  -n 1 --tag o480-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
