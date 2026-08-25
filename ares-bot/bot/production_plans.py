@@ -7161,12 +7161,12 @@ def zerg_macro_early_ground_buffer_needed(
     now: float,
     visible_ground: int,
     zealots: int,
-    preempt_at: float = 520.0,
+    preempt_at: float = 460.0,
     max_time: float = 650.0,
     min_ground: int = 10,
     zealot_cap: int = 6,
 ) -> bool:
-    """O450/O463:520-650s预置纯矿狂热缓冲，接住首轮地面波。"""
+    """O450/O463/O469:460-650s预置纯矿狂热缓冲，接住首轮地面波。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7252,11 +7252,11 @@ def zerg_macro_late_ground_garrison_needed(
     now: float,
     ground_defenders: int,
     zealots: int,
-    min_time: float = 900.0,
+    min_time: float = 650.0,
     defender_floor: int = 12,
     zealot_cap: int = 12,
 ) -> bool:
-    """O468:Macro 经济打击期常备12地面守军，空军离家仍能接地面波。"""
+    """O468/O469:Macro 650s后常备12地面守军，填平预置包后空档。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -8006,13 +8006,14 @@ def economic_strike_collapse_timebox_release(
     fleet_count: int,
     voidrays_onfield: int = 0,
     ground_defenders: int = 999,
+    base_threat_active: bool = False,
     min_hold: float = 180.0,
     min_bases: int = 2,
     min_fleet: int = 12,
     min_voidrays: int = 2,
     min_ground_defenders: int = 12,
 ) -> bool:
-    """O451/O466:崩塌守家180s后若稳定2矿+12舰，开放受控出击窗。"""
+    """O451/O466/O469:崩塌守满门槛且基地无热点威胁才受控出击。"""
     return (
         collapse_since is not None
         and now - collapse_since >= min_hold
@@ -8020,6 +8021,7 @@ def economic_strike_collapse_timebox_release(
         and fleet_count >= min_fleet
         and voidrays_onfield >= min_voidrays
         and ground_defenders >= min_ground_defenders
+        and not base_threat_active
     )
 
 

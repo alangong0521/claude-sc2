@@ -2550,13 +2550,13 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=520.0,
+                opp_race="zerg", ai_build="macro", now=460.0,
                 visible_ground=0, zealots=2,
             )
         )
         self.assertFalse(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=519.9,
+                opp_race="zerg", ai_build="macro", now=459.9,
                 visible_ground=0, zealots=2,
             )
         )
@@ -8016,6 +8016,13 @@ class TestO381Plans(unittest.TestCase):
                 ground_defenders=11,
             )
         )
+        self.assertFalse(
+            economic_strike_collapse_timebox_release(
+                now=1400.0, collapse_since=1200.0,
+                current_bases=2, fleet_count=20, voidrays_onfield=6,
+                ground_defenders=12, base_threat_active=True,
+            )
+        )
         late_garrison = dict(
             opp_race="zerg", ai_build="macro", now=1090.0,
             ground_defenders=10, zealots=0,
@@ -8030,7 +8037,12 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertFalse(
             zerg_macro_late_ground_garrison_needed(
-                **{**late_garrison, "now": 899.9}
+                **{**late_garrison, "now": 649.9}
+            )
+        )
+        self.assertTrue(
+            zerg_macro_late_ground_garrison_needed(
+                **{**late_garrison, "now": 650.0}
             )
         )
         self.assertFalse(

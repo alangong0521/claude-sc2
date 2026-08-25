@@ -1557,6 +1557,7 @@ class CombatManager(Manager):
                     unit_type_id=UnitID.VOIDRAY, include_pending=False
                 ),
                 ground_defenders=_collapse_ground_defenders,
+                base_threat_active=hot_all is not None,
             )
         ):
             self._o447_economic_collapse_recall = False
