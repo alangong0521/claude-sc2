@@ -276,6 +276,7 @@ from bot.production_plans import (
     zerg_macro_third_fund_blocks_gateway,
     zerg_macro_third_fund_pauses_spawn,
     zerg_macro_third_fund_probe_yield,
+    zerg_macro_third_fund_blocks_static,
     new_base_cannon_fund_pauses_spawn,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
@@ -2905,6 +2906,7 @@ class ProductionManager(Manager):
             _carrier_support_cannon_limit = carrier_support_cannon_limit(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
+                current_bases=self.ai.townhalls.amount,
                 fleet_onfield=(
                     self.manager_mediator.get_own_unit_count(
                         unit_type_id=UnitID.TEMPEST, include_pending=False
@@ -11535,6 +11537,11 @@ class ProductionManager(Manager):
             UnitID.SHIELDBATTERY,
         ):
             return "nexus_fund"
+        if zerg_macro_third_fund_blocks_static(
+            fund_active=self._o477_third_fund_latched,
+            structure_name=sid.name,
+        ):
+            return "third_fund"
         if (
             sid == UnitID.PYLON
             and critical
@@ -11572,6 +11579,7 @@ class ProductionManager(Manager):
                 cap=carrier_support_cannon_limit(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
+                    current_bases=self.ai.townhalls.amount,
                     fleet_onfield=(
                         self.manager_mediator.get_own_unit_count(
                             unit_type_id=UnitID.TEMPEST, include_pending=False
@@ -11584,6 +11592,7 @@ class ProductionManager(Manager):
                 survival_reserve=carrier_support_cannon_survival_reserve(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
+                    current_bases=self.ai.townhalls.amount,
                     fleet_onfield=(
                         self.manager_mediator.get_own_unit_count(
                             unit_type_id=UnitID.TEMPEST, include_pending=False

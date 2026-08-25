@@ -154,30 +154,37 @@ def carrier_support_cannon_cap_active(
 
 def carrier_support_cannon_limit(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
-    default_cap: int = 14, zerg_macro_cap: int = 10,
+    current_bases: int = 2, default_cap: int = 14,
+    zerg_two_base_cap: int = 8, zerg_three_base_cap: int = 10,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O471/O479:Macro常规塔占6席，另留4个分矿生存/重建席位。"""
+    """O471/O480:Macro两矿8塔、三矿10塔；常规投资仍占前6席。"""
     if (
         opp_race == "zerg"
         and ai_build == "macro"
         and fleet_onfield < zerg_release_fleet
     ):
-        return zerg_macro_cap
+        return (
+            zerg_three_base_cap if current_bases >= 3 else zerg_two_base_cap
+        )
     return default_cap
 
 
 def carrier_support_cannon_survival_reserve(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
-    default_reserve: int = 1, zerg_macro_reserve: int = 4,
+    current_bases: int = 2, default_reserve: int = 1,
+    zerg_two_base_reserve: int = 2, zerg_three_base_reserve: int = 4,
     zerg_release_fleet: int = 16,
 ) -> int:
-    """O478/O479:Macro首批16主舰前，为扩张与重建保留4个首塔席位。"""
+    """O478/O480:两矿保留2席，三矿后扩为4个首塔/重建席位。"""
     if (
         opp_race == "zerg" and ai_build == "macro"
         and fleet_onfield < zerg_release_fleet
     ):
-        return zerg_macro_reserve
+        return (
+            zerg_three_base_reserve
+            if current_bases >= 3 else zerg_two_base_reserve
+        )
     return default_reserve
 
 
@@ -7843,7 +7850,7 @@ def zerg_macro_expansion_cap(
     fleet_onfield: int,
     now: float = 9999.0,
     third_fleet: int = 4,
-    third_min_time: float = 620.0,
+    third_min_time: float = 600.0,
     fourth_fleet: int = 12,
     fifth_fleet: int = 16,
     sixth_fleet: int = 20,
@@ -7907,6 +7914,15 @@ def zerg_macro_third_fund_probe_yield(
 ) -> bool:
     """O476:基金期40农以上暂停探机，收入底盘以下继续补农。"""
     return fund_active and workers >= worker_floor
+
+
+def zerg_macro_third_fund_blocks_static(
+    *, fund_active: bool, structure_name: str,
+) -> bool:
+    """O480:三矿基金锁期间，塔/水晶/电池不得从手动派工口抢400矿。"""
+    return fund_active and structure_name.upper() in {
+        "PHOTONCANNON", "PYLON", "SHIELDBATTERY"
+    }
 
 
 def new_base_cannon_fund_pauses_spawn(
