@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O476 完整闭环后，O477 启动前）
+更新时间：2026-08-25（O477 完整闭环后，O478 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,48 +14,47 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O477 尚未启动。
-- 最新战术闭环：`14ea4d5 o476 三矿基金暂停总产并保留生存塔位`。
-- O476代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O478 尚未启动。
+- 最新战术闭环：`0e85d01 o477 三矿基金锁到开工并接实时威胁`。
+- O477代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O472-O476：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
+- 最近5局 O473-O477：`Defeat / Defeat / Defeat / Defeat / Defeat`，即
   **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O476闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O477闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O476 对局结果与关键结论
+## O477 对局结果与关键结论
 
-- 首次尝试SC2异常退出不计样本；正式有效`o476-vh-zerg-macro/game_01`：
-  **Defeat 1174.6s**，无运行错误；
+- 正式有效`o477-vh-zerg-macro/game_01`：**Defeat 1130.7s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 三矿基金仍被非Gateway空军/支援产兵吃掉，602/703s矿仅115/180，全局未三矿。
-- 6塔硬帽堵住二矿首塔，554-1156s持续零塔告警；755s损失2暴风，1103s起
-  102 supply总攻清空经济。
+- 三矿707s首次成交，但基金在400矿边界释放/重启，580-700s长期停军；三矿
+  落成12秒后即遭11地面拆掉。
+- 暂停期未形成虚空，900s大波中连续损失4暴风；后续虽重建三矿，舰队已归零。
 
-## O476 已完整闭环
+## O477 已完整闭环
 
-1. 三矿基金无威胁时暂停军队总产，400矿/威胁自解除。
-2. 基金期40农以上暂停探机，39农以下继续补。
-3. 常规6塔+第7座零塔分矿生存席位。
+1. 基金状态锁持有到Nexus进入台账。
+2. 就绪基地25格内4+可见地面立即破锁。
+3. 基金启动580→600s避开首波。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   voidray/production/combat/main import smoke通过。提交为`14ea4d5`，未push。
+   voidray/production/combat/main import smoke通过。提交为`0e85d01`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O477，不再修改O476闭环。
+1. 确认工作区clean后启动O478，不再修改O477闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O478。
+   本地提交后才能继续O479。
 
-## O477 实机验收重点
+## O478 实机验收重点
 
-1. 三矿基金快速成交，不再被任何产兵/探机漏口抽干。
-2. 二矿首塔通过第7生存席位落成，不再长期零塔。
-3. 稳定三矿后恢复舰队生产并进入中后期。
+1. 基金一次锁到开工，Nexus开工即恢复军队。
+2. 新三矿有足够提前量布防并存活过下一波。
+3. 虚空/暴风生产不再因基金反复启停错过900s大波。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -66,7 +65,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o477-vh-zerg-macro --replay
+  -n 1 --tag o478-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
