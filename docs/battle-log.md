@@ -14256,3 +14256,19 @@ Terran Macro：
 4. 32点覆盖与敌侧优先顺序保留；`py_compile`通过；定向 **630 passed**；完整项目
    **946 passed, 1 skipped**；tempest/voidray/production/combat/main import smoke
    通过。下一局验收：O403后舰队真正抵达隐藏重建点并结束比赛。
+
+## O491 Zerg Macro 第七十八轮（Defeat 1076.2s；早机械台挤掉主舰链）
+
+- 正式有效 **Defeat 1076.2s**，无运行错误。autopsy、12点state与录像基地时间线
+  完成。我方二/三矿223.8/433.2s；电脑持续扩到1058.4s。
+- O489早机械台造成明显资源回归：450s仍0暴风+1星门，602s仅2暴风；虽然首不朽
+  594s，但主舰远慢于O484/O485胜局。992s 35地面总攻时舰队归零。
+- 最近5局O487-O491均为Defeat，连胜0。北京时间08:31，距目标截止不足30分钟。
+
+### O491 已落地（有效败局的3项胜局参数恢复）
+
+1. **撤销380s早机械台**：Robo重新随carrier支援包启动，避免抢星门/暴风资金。
+2. **不朽扩编480→520s**：恢复O484/O485连续胜局参数。
+3. **狂热预置500→520s**：目标仍6，恢复连续胜局参数。
+4. `py_compile`通过；定向 **630 passed**；完整项目 **946 passed, 1 skipped**；
+   tempest/voidray/production/combat/main import smoke通过。下一局按原胜局口径冲刺。
