@@ -168,6 +168,7 @@ from bot.production_plans import (
     nexus_fund_hold_blocks,
     gas_stop_release_blocked,
     zerg_macro_gas_fuse_release_blocked,
+    zerg_macro_keep_gas_release_allowed,
     carrier_hard_convert_ok,
     manual_cannon_anchor,
     escort_hard_cap,
@@ -9642,7 +9643,13 @@ class ProductionManager(Manager):
                 self._o358_gas_pull_since = self.ai.time
             self._o358_gas_pull = True
         elif self._o358_gas_pull and (
-            _zerg_macro_keep_gas
+            zerg_macro_keep_gas_release_allowed(
+                keep_gas=_zerg_macro_keep_gas,
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                vespene=self.ai.vespene,
+                minerals=self.ai.minerals,
+            )
             or gas_to_minerals_released(
                 self.ai.vespene, self.ai.minerals,
             )
@@ -11663,7 +11670,19 @@ class ProductionManager(Manager):
                     ),
                 ),
                 survival_overflow=(
-                    1
+                    cannon_survival_rebalance_cap(
+                        base_cap=0,
+                        zero_tower_bases=sum(
+                            1
+                            for th in self.ai.townhalls
+                            if th.position.distance_to(self.ai.start_location) > 5.0
+                            and not any(
+                                c.type_id == UnitID.PHOTONCANNON
+                                and c.position.distance_to(th.position) < 12.0
+                                for c in self.ai.structures
+                            )
+                        ),
+                    )
                     if (
                         self._opp_race == "zerg"
                         and self._ai_build == "macro"

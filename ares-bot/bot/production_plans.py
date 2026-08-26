@@ -221,9 +221,14 @@ def carrier_support_cannon_dispatch_capped(
 
 def cannon_survival_rebalance_cap(
     *, base_cap: int, zero_tower_bases: int,
-    per_zero_tower: int = 2, max_zero_bases: int = 2,
+    per_zero_tower: int = 3, max_zero_bases: int = 2,
 ) -> int:
-    """O487/O488:每个物理零塔基地保留实体+在途两个硬账名额。"""
+    """O487/O488/O499:每个物理零塔基地保留3个临时硬账名额。
+
+    O499 全局16塔、支援帽14时，(70,94)仍零塔至843s；旧每矿+2的
+    上限恰好等于现有16，派工入口正确拒绝了下一单。+3只多放首塔
+    成交所需的一位，物理塔出现后零塔计数自减并恢复常态帽。
+    """
     return max(0, base_cap) + min(
         max(0, zero_tower_bases), max(0, max_zero_bases)
     ) * max(0, per_zero_tower)
@@ -3130,7 +3135,9 @@ def terminal_cleanup_profile(
     if opp_race == "terran" and ai_build == "macro":
         return 900.0, 20, 30, 20
     if opp_race == "zerg" and ai_build == "macro":
-        return 1100.0, 10, 20, 12
+        # O499:1201s仅14可见地面、敌军信用21、腐化0，17暴风+8虚空
+        # 已可安全清场；旧12兵帽把O403拖到1245s。信用/腐化门不变。
+        return 1100.0, 10, 20, 16
     structure_cap, worker_cap = terminal_cleanup_limits(opp_race)
     return 1200.0, structure_cap, worker_cap, 12
 
@@ -8545,6 +8552,27 @@ def zerg_macro_gas_fuse_release_blocked(
         and ai_build == "macro"
         and vespene >= vespene_floor
         and minerals < mineral_target
+    )
+
+
+def zerg_macro_keep_gas_release_allowed(
+    *,
+    keep_gas: bool,
+    opp_race: str,
+    ai_build: str,
+    vespene: float,
+    minerals: float,
+) -> bool:
+    """O499:保气请求不能旁路正在生效的Macro矿荒恢复目标。
+
+    O499 968-1023s反复以气807+/矿120触发，却被 ``keep_gas`` 在
+    矿200附近解除五次；O498只封保险丝并未覆盖这条优先级旁路。
+    """
+    return keep_gas and not zerg_macro_gas_fuse_release_blocked(
+        opp_race=opp_race,
+        ai_build=ai_build,
+        vespene=vespene,
+        minerals=minerals,
     )
 
 

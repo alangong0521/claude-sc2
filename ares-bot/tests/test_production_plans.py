@@ -130,6 +130,7 @@ from bot.production_plans import (  # noqa: E402
     gas_stop_leaking,
     gas_stop_release_blocked,
     zerg_macro_gas_fuse_release_blocked,
+    zerg_macro_keep_gas_release_allowed,
     carrier_hard_convert_ok,
     manual_cannon_anchor,
     gas_stop_requisition_ok,
@@ -2031,7 +2032,26 @@ class TestTerminalCleanup(unittest.TestCase):
         )
         self.assertEqual(
             terminal_cleanup_profile("zerg", "macro"),
-            (1100.0, 10, 20, 12),
+            (1100.0, 10, 20, 16),
+        )
+
+    def test_zerg_macro_cleanup_accepts_o499_residual_ground(self):
+        profile = terminal_cleanup_profile("zerg", "macro")
+        self.assertEqual(profile[3], 16)
+        self.assertTrue(
+            terminal_cleanup_active(
+                now=1201.0,
+                fleet_count=17,
+                enemy_structures=6,
+                enemy_workers=15,
+                enemy_combat=14,
+                enemy_army_supply_credited=21.0,
+                credited_corruptors=0,
+                min_time=profile[0],
+                max_structures=profile[1],
+                max_workers=profile[2],
+                max_combat=profile[3],
+            )
         )
 
     def test_cleanup_prioritizes_economy_before_residual_combat(self):
@@ -5293,6 +5313,28 @@ class TestO362TimingVacuumWindow(unittest.TestCase):
                 vespene=533.0, minerals=35.0,
             )
         )
+        # O499 keep_gas旁路同样不得在807气/200矿时释放。
+        self.assertFalse(
+            zerg_macro_keep_gas_release_allowed(
+                keep_gas=True,
+                opp_race="zerg", ai_build="macro",
+                vespene=807.0, minerals=200.0,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_keep_gas_release_allowed(
+                keep_gas=True,
+                opp_race="zerg", ai_build="macro",
+                vespene=807.0, minerals=400.0,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_keep_gas_release_allowed(
+                keep_gas=True,
+                opp_race="terran", ai_build="macro",
+                vespene=807.0, minerals=200.0,
+            )
+        )
 
     def test_carrier_hard_convert_ok(self):
         # O364-④ 三象限:FB 就绪 + 矿 >600 + 航母(含在产)<2 + 买得起 → 触发
@@ -6973,10 +7015,10 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=1
-        ), 12)
+        ), 13)
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=4
-        ), 14)
+        ), 16)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16
