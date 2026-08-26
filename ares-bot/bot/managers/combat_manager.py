@@ -88,6 +88,8 @@ from bot.production_plans import (
     terminal_cleanup_patrol_order,
     terminal_cleanup_patrol_limit,
     terminal_cleanup_patrol_lane,
+    terminal_cleanup_air_split_count,
+    terminal_cleanup_air_split_lane,
     terminal_cleanup_patrol_phase,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
@@ -1747,6 +1749,35 @@ class CombatManager(Manager):
                     _unit_attack_target = _strategic_attack_target
                 else:
                     _unit_attack_target = attack_target
+                _cleanup_splits = (
+                    terminal_cleanup_air_split_count(unit_id.name, len(units))
+                    if _terminal_cleanup and _is_fleet_air
+                    and len(_cleanup_parallel_points) > 1
+                    else 1
+                )
+                if _cleanup_splits > 1:
+                    _ordered = list(units)
+                    _phase = terminal_cleanup_patrol_phase(self.ai.time)
+                    for _split_idx in range(_cleanup_splits):
+                        _split_units = Units(
+                            _ordered[_split_idx::_cleanup_splits], self.ai
+                        )
+                        _split_target = _cleanup_parallel_points[
+                            terminal_cleanup_air_split_lane(
+                                unit_id.name, _split_idx,
+                                len(_cleanup_parallel_points), _phase,
+                            )
+                        ]
+                        combat.execute(
+                            _split_units,
+                            attack_target=_split_target,
+                            focus=order.get("focus"),
+                            maneuver=order.get("maneuver"),
+                            regroup_center=regroup_center,
+                            retreat_point=_retreat_point,
+                            commit_push=getattr(self, "_push_committed", False),
+                        )
+                    continue
                 combat.execute(
                     units,
                     attack_target=_unit_attack_target,

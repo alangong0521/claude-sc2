@@ -3202,6 +3202,20 @@ def terminal_cleanup_patrol_lane(
     return (order.get(str(unit_name).upper(), 0) + max(0, phase)) % lane_count
 
 
+def terminal_cleanup_air_split_count(unit_name: str, unit_count: int) -> int:
+    """O502:终结期暴风拆4队、虚空拆2队并行扫重建点。"""
+    cap = {"TEMPEST": 4, "VOIDRAY": 2}.get(str(unit_name).upper(), 1)
+    return min(max(0, unit_count), cap)
+
+
+def terminal_cleanup_air_split_lane(
+    unit_name: str, split_index: int, lane_count: int, phase: int = 0
+) -> int:
+    """O502:同兵种各分队占不同lane，并随既有30s phase整体轮转。"""
+    base = terminal_cleanup_patrol_lane(unit_name, lane_count, phase)
+    return (base + max(0, split_index)) % max(1, lane_count)
+
+
 def terminal_cleanup_patrol_phase(
     now: float, interval: float = 30.0
 ) -> int:

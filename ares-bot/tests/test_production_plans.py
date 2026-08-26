@@ -309,6 +309,8 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_patrol_order,
     terminal_cleanup_patrol_limit,
     terminal_cleanup_patrol_lane,
+    terminal_cleanup_air_split_count,
+    terminal_cleanup_air_split_lane,
     terminal_cleanup_patrol_phase,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
@@ -2161,6 +2163,13 @@ class TestTerminalCleanup(unittest.TestCase):
         self.assertEqual(terminal_cleanup_patrol_lane("OBSERVER", 6), 5)
         self.assertEqual(terminal_cleanup_patrol_lane("ZEALOT", 8), 6)
         self.assertEqual(terminal_cleanup_patrol_lane("ARCHON", 8), 7)
+        self.assertEqual(terminal_cleanup_air_split_count("TEMPEST", 17), 4)
+        self.assertEqual(terminal_cleanup_air_split_count("VOIDRAY", 8), 2)
+        self.assertEqual(terminal_cleanup_air_split_count("STALKER", 6), 1)
+        self.assertEqual(terminal_cleanup_air_split_count("TEMPEST", 2), 2)
+        self.assertEqual(
+            terminal_cleanup_air_split_lane("TEMPEST", 3, 8, phase=1), 4
+        )
         self.assertEqual(
             terminal_cleanup_patrol_lane("VOIDRAY", 6, phase=2), 3
         )

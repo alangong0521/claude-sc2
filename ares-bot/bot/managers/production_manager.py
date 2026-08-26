@@ -1473,7 +1473,10 @@ class ProductionManager(Manager):
         # supply M&M+坦克)准点收走(O337/O363 事件全 0)。terran 全
         # build 生效;zerg timing/rush 经 expansion_defense_guard_active
         # 返回值与原门完全一致,分支内部逻辑一行未动 = zerg 行为不变。
-        if expansion_defense_guard_active(self._opp_race, self._ai_build):
+        if (
+            expansion_defense_guard_active(self._opp_race, self._ai_build)
+            and not self._terminal_cleanup_production_active()
+        ):
             for _exp_th in self.ai.townhalls:
                 if _exp_th.position.distance_to(self.ai.start_location) <= 5.0:
                     continue
