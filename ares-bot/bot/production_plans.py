@@ -7880,6 +7880,20 @@ def zerg_macro_stargate_capped(
     )
 
 
+def zerg_macro_maxed_stargate_capped(
+    *, opp_race: str, ai_build: str, supply_used: float, stargates: int,
+    tempests: int, voidrays: int, supply_floor: float = 195.0,
+    stargate_floor: int = 5, tempest_floor: int = 16,
+    voidray_floor: int = 8,
+) -> bool:
+    """O495:满编完整舰队不再追第6-8座无用星门；战损后自解冻。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and supply_used >= supply_floor and stargates >= stargate_floor
+        and tempests >= tempest_floor and voidrays >= voidray_floor
+    )
+
+
 def terran_pressure_rebuild_fund_bypassed(
     *,
     opp_race: str,
@@ -8022,6 +8036,17 @@ def zerg_macro_expansion_blocked(
         now=now,
     )
     return cap is not None and current_bases >= cap
+
+
+def zerg_macro_next_expand_defense_blocked(
+    *, opp_race: str, ai_build: str, current_bases: int,
+    min_local_cannons: int, min_bases: int = 4,
+) -> bool:
+    """O495:四矿起若任一就绪基地零物理塔，先立首塔再继续裸扩。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and current_bases >= min_bases and min_local_cannons < 1
+    )
 
 
 def terran_macro_fourth_blocked(
@@ -8401,14 +8426,14 @@ def new_base_survival_cannon_ok(
     O210 买不起归零)—— o366b g2 二矿 412s 被 5 蟑螂拔裸矿、
     o366b g3 三矿 691s 被拔、o366a g1 二矿落成 12s 被拔。O364-②
     的基金窗豁免只管「Nexus 在建」首塔;落成后(fb_missing 基金
-    窗常开)首座保命塔反被 fb_fund/capped 闸拦死。新 Nexus 已落成
-    且 12 格内零物理塔实体→ 首座保命塔豁免一切基金/钳制闸
+    窗常开)首座保命塔反被 fb_fund/capped 闸拦死。新 Nexus 实体（含在建）
+    12 格内零物理塔实体→ 首座保命塔豁免一切基金/钳制闸
     (fb_fund_window/cannon_capped/cannon_global_capped),走
     critical 直接钉;已有 ≥1 物理塔实体后回归常规纪律。与
     O363-①/O364-② 配塔体系兼容:它们是常规路径,这是保命路径。
     """
-    _ = cannons_in_flight  # O494:在途塔未必然开工，不得假成交。
-    return nexus_ready and cannons_near == 0
+    _ = (nexus_ready, cannons_in_flight)  # 在建/在途均不得假成交。
+    return cannons_near == 0
 
 
 def gas_stop_leaking(

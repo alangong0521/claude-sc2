@@ -317,10 +317,12 @@ from bot.production_plans import (  # noqa: E402
     terran_power_fourth_before_fleet_blocked,
     terran_power_stargate_capped,
     zerg_macro_stargate_capped,
+    zerg_macro_maxed_stargate_capped,
     terran_pressure_rebuild_fund_bypassed,
     zerg_macro_rebuild_fund_bypassed,
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
+    zerg_macro_next_expand_defense_blocked,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -6287,8 +6289,8 @@ class TestO365Fixes(unittest.TestCase):
         self.assertTrue(new_base_survival_cannon_ok(True, 0, 1))
         # 已有物理塔→ 回归常规纪律
         self.assertFalse(new_base_survival_cannon_ok(True, 1, 0))
-        # 在建 Nexus 走 O364-② 的 fb_fund 豁免,不走本闸
-        self.assertFalse(new_base_survival_cannon_ok(False, 0, 0))
+        # O495:在建 Nexus 同样开始首塔生存保护。
+        self.assertTrue(new_base_survival_cannon_ok(False, 0, 0))
 
     def test_extra_stargate_minerals_ok(self):
         # O367-⑤b:矿 ≥150(SG 造价)才派工(o366b 矿<150 钉点
@@ -7929,6 +7931,30 @@ class TestO381Plans(unittest.TestCase):
                 stargates=3, fleet_onfield=4,
             )
         )
+        self.assertTrue(zerg_macro_maxed_stargate_capped(
+            opp_race="zerg", ai_build="macro", supply_used=195,
+            stargates=5, tempests=16, voidrays=8,
+        ))
+        self.assertFalse(zerg_macro_maxed_stargate_capped(
+            opp_race="zerg", ai_build="macro", supply_used=194.9,
+            stargates=5, tempests=16, voidrays=8,
+        ))
+        self.assertFalse(zerg_macro_maxed_stargate_capped(
+            opp_race="zerg", ai_build="macro", supply_used=195,
+            stargates=5, tempests=15, voidrays=8,
+        ))
+        self.assertTrue(zerg_macro_next_expand_defense_blocked(
+            opp_race="zerg", ai_build="macro", current_bases=4,
+            min_local_cannons=0,
+        ))
+        self.assertFalse(zerg_macro_next_expand_defense_blocked(
+            opp_race="zerg", ai_build="macro", current_bases=4,
+            min_local_cannons=1,
+        ))
+        self.assertFalse(zerg_macro_next_expand_defense_blocked(
+            opp_race="zerg", ai_build="macro", current_bases=3,
+            min_local_cannons=0,
+        ))
         macro = dict(
             opp_race="terran", ai_build="macro",
             current_bases=3, fleet_onfield=7, min_local_cannons=1,

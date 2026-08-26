@@ -271,10 +271,12 @@ from bot.production_plans import (
     terran_power_fourth_before_fleet_blocked,
     terran_power_stargate_capped,
     zerg_macro_stargate_capped,
+    zerg_macro_maxed_stargate_capped,
     terran_pressure_rebuild_fund_bypassed,
     zerg_macro_rebuild_fund_bypassed,
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
+    zerg_macro_next_expand_defense_blocked,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -5775,6 +5777,18 @@ class ProductionManager(Manager):
             (self._fleet_transitioned or self._first_fleet_seen())
             and self._fb_entities_now > 0
             and self._first_fleet_seen()
+            and not zerg_macro_maxed_stargate_capped(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                supply_used=self.ai.supply_used,
+                stargates=_sg_total_o218,
+                tempests=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                ),
+                voidrays=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                ),
+            )
             and _sg_total_o218 < min(8, 1 + self.ai.townhalls.ready.amount)
             and self.ai.vespene >= 400.0
             # O367-⑤b(o366b 尸检):矿判据 —— 矿 <150 时钉点 no_money
@@ -10873,6 +10887,15 @@ class ProductionManager(Manager):
             self._o383_healthy_expand_from_bases = None
             self._o381_healthy_expand_active = False
             return False
+        if zerg_macro_next_expand_defense_blocked(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            current_bases=self.ai.townhalls.amount,
+            min_local_cannons=self._min_ready_cannons_per_base(),
+        ):
+            self._o383_healthy_expand_from_bases = None
+            self._o381_healthy_expand_active = False
+            return False
         if zerg_macro_expansion_blocked(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -13488,7 +13511,19 @@ class ProductionManager(Manager):
         if (
             sid == UnitID.STARGATE
             and (
-                terran_power_stargate_capped(
+                zerg_macro_maxed_stargate_capped(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    supply_used=self.ai.supply_used,
+                    stargates=have,
+                    tempests=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.TEMPEST, include_pending=False
+                    ),
+                    voidrays=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.VOIDRAY, include_pending=False
+                    ),
+                )
+                or terran_power_stargate_capped(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     stargates=have,
@@ -13768,7 +13803,19 @@ class ProductionManager(Manager):
         if (
             sid == UnitID.STARGATE
             and (
-                terran_power_stargate_capped(
+                zerg_macro_maxed_stargate_capped(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    supply_used=self.ai.supply_used,
+                    stargates=have,
+                    tempests=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.TEMPEST, include_pending=False
+                    ),
+                    voidrays=self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.VOIDRAY, include_pending=False
+                    ),
+                )
+                or terran_power_stargate_capped(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     stargates=have,
