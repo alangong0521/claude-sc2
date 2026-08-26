@@ -221,13 +221,14 @@ def carrier_support_cannon_dispatch_capped(
 
 def cannon_survival_rebalance_cap(
     *, base_cap: int, zero_tower_bases: int,
-    per_zero_tower: int = 3, max_zero_bases: int = 2,
+    per_zero_tower: int = 4, max_zero_bases: int = 2,
 ) -> int:
-    """O487/O488/O499:每个物理零塔基地保留3个临时硬账名额。
+    """O487/O488/O499/O500:每个物理零塔基地保留4个临时硬账名额。
 
     O499 全局16塔、支援帽14时，(70,94)仍零塔至843s；旧每矿+2的
     上限恰好等于现有16，派工入口正确拒绝了下一单。+3只多放首塔
-    成交所需的一位，物理塔出现后零塔计数自减并恢复常态帽。
+    成交所需的一位；O500又在全局13/帽10命中同一等号边界，故再给
+    实际下单所需的一位。物理塔出现后零塔计数自减并恢复常态帽。
     """
     return max(0, base_cap) + min(
         max(0, zero_tower_bases), max(0, max_zero_bases)
@@ -8015,6 +8016,7 @@ def zerg_macro_third_fund_active(
     fleet_onfield: int, minerals: float, threat_active: bool,
     peak_bases: int = 2,
     start_at: float = 600.0, min_fleet: int = 4,
+    fourth_min_fleet: int = 10,
     nexus_cost: float = 400.0,
 ) -> bool:
     """O474/O496:二矿攒三矿，三矿+12主舰后同样硬攒四矿。"""
@@ -8024,7 +8026,7 @@ def zerg_macro_third_fund_active(
     )
     fourth_stage = (
         now >= 900.0 and current_bases == 3 and peak_bases <= 3
-        and fleet_onfield >= 12
+        and fleet_onfield >= fourth_min_fleet
     )
     return (
         opp_race == "zerg" and ai_build == "macro"
@@ -8227,13 +8229,19 @@ def economic_strike_recall_threshold(
 
 
 def economic_strike_departure_allowed(
-    *, target_available: bool, visible_enemy_air: int, visible_hard_aa: int
+    *, target_available: bool, visible_enemy_air: int, visible_hard_aa: int,
+    primary_fleet: int = 99, min_primary_fleet: int = 16,
 ) -> bool:
-    """O443:当前制空已清时，经济打击绕过陈旧敌军/腐化信用推进闸。"""
+    """O443/O500:当前制空已清且16主舰成型才发动经济打击。
+
+    O500把10暴风+8虚空合计成18舰于900s放行，11敌空军8秒后再现，
+    连损6暴风。虚空是护航屏障，不得替代16暴风主C出击底线。
+    """
     return (
         target_available
         and visible_enemy_air == 0
         and visible_hard_aa == 0
+        and primary_fleet >= min_primary_fleet
     )
 
 

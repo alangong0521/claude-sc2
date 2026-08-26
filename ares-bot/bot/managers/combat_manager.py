@@ -1025,6 +1025,7 @@ class CombatManager(Manager):
                 target_available=_economic_strike_target is not None,
                 visible_enemy_air=_visible_enemy_air_combat,
                 visible_hard_aa=_hard_aa,
+                primary_fleet=_fleet_total,
             )
             # O374-②(o373b g2/o373a g1 尸检):zerg 出发豁免收窄 —
             # 旧「zerg 全局豁免」使出发闸在 zerg lane 形同虚设

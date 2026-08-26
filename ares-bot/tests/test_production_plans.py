@@ -7015,10 +7015,10 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=1
-        ), 13)
+        ), 14)
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=4
-        ), 16)
+        ), 18)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16
@@ -7949,14 +7949,14 @@ class TestO381Plans(unittest.TestCase):
             "now": 900.0,
             "current_bases": 3,
             "peak_bases": 3,
-            "fleet_onfield": 12,
+            "fleet_onfield": 10,
         }
         self.assertTrue(zerg_macro_third_fund_active(**fourth_fund))
         self.assertFalse(zerg_macro_third_fund_active(
             **{**fourth_fund, "now": 899.9}
         ))
         self.assertFalse(zerg_macro_third_fund_active(
-            **{**fourth_fund, "fleet_onfield": 11}
+            **{**fourth_fund, "fleet_onfield": 9}
         ))
         self.assertTrue(zerg_macro_third_fund_latch_active(
             was_active=True, candidate_active=False, current_bases=2,
@@ -8293,11 +8293,18 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             economic_strike_departure_allowed(
                 target_available=True, visible_enemy_air=0, visible_hard_aa=0,
+                primary_fleet=16,
             )
         )
         self.assertFalse(
             economic_strike_departure_allowed(
                 target_available=True, visible_enemy_air=1, visible_hard_aa=0,
+            )
+        )
+        self.assertFalse(
+            economic_strike_departure_allowed(
+                target_available=True, visible_enemy_air=0, visible_hard_aa=0,
+                primary_fleet=10,
             )
         )
         self.assertEqual(
