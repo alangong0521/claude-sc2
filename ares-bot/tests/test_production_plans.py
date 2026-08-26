@@ -232,6 +232,7 @@ from bot.production_plans import (  # noqa: E402
     gas_hard_stop_required,
     new_base_cannon_fund_needed,
     new_base_cannon_fund_fulfilled,
+    new_base_cannon_fund_rearm_needed,
     cannon_fund_nonmoney_release_due,
     local_defense_pylon_capped,
     new_base_defense_pylon_survival_ok,
@@ -6240,6 +6241,10 @@ class TestO365Fixes(unittest.TestCase):
         self.assertEqual(gas_stop_repull_action(True, False), "smart_mineral")
         self.assertEqual(gas_stop_repull_action(False, True), "none")
         self.assertEqual(gas_stop_repull_action(False, False), "none")
+        self.assertEqual(
+            gas_stop_repull_action(True, False, exempt_role=True),
+            "unassign_only",
+        )
 
     def test_f2_clamp_supply_cap(self):
         # O366-③a:敌可见 supply >35 → 钳位上限 4;≤35 保持 2
@@ -6828,6 +6833,9 @@ class TestO381Plans(unittest.TestCase):
     def test_cannon_fund_requires_physical_entity(self):
         self.assertFalse(new_base_cannon_fund_fulfilled(0))
         self.assertTrue(new_base_cannon_fund_fulfilled(1))
+        self.assertTrue(new_base_cannon_fund_rearm_needed(True, 0))
+        self.assertFalse(new_base_cannon_fund_rearm_needed(True, 1))
+        self.assertFalse(new_base_cannon_fund_rearm_needed(False, 0))
 
     def test_local_defense_pylon_capped(self):
         self.assertFalse(local_defense_pylon_capped(2))

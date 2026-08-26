@@ -241,8 +241,10 @@ from bot.production_plans import (
     probe_economy_hard_floor,
     terran_false_rush_release,
     gas_hard_stop_required,
+    gas_stop_repull_action,
     new_base_cannon_fund_needed,
     new_base_cannon_fund_fulfilled,
+    new_base_cannon_fund_rearm_needed,
     cannon_fund_nonmoney_release_due,
     survival_cannon_absolute_capped,
     local_defense_pylon_capped,
@@ -1487,6 +1489,7 @@ class ProductionManager(Manager):
                         ),
                         self.ai.time,
                     )
+                _bk = (round(_exp_th.position.x), round(_exp_th.position.y))
                 # O440:局部首塔判据同全局硬账，未就绪炮塔也是实体。
                 # 旧ready口径让首塔建造期反复判“零塔”并重复占保命席。
                 _cn_near = sum(
@@ -1498,6 +1501,10 @@ class ProductionManager(Manager):
                 _cn_if = self._in_flight_near(
                     UnitID.PHOTONCANNON, _exp_th.position
                 )
+                if new_base_cannon_fund_rearm_needed(
+                    _bk in self._o380_cannon_funded_bases, _cn_near
+                ):
+                    self._o380_cannon_funded_bases.discard(_bk)
                 _pylon_survival_exempt = new_base_defense_pylon_survival_ok(
                     _cn_near, _cn_if
                 )
@@ -2142,9 +2149,9 @@ class ProductionManager(Manager):
             candidate_active=_zerg_third_candidate,
             current_bases=self.ai.townhalls.amount,
             nexus_pending=(
-                self.ai.not_started_but_in_building_tracker(UnitID.NEXUS) > 0
-                or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
-                or any(not th.is_ready for th in self.ai.townhalls)
+                # O501:派工/BuildingTracker不是Nexus成交；工人等钱时
+                # 基金继续冻结，直到真实Nexus实体进入townhalls。
+                any(not th.is_ready for th in self.ai.townhalls)
             ),
             base_threat_active=(self._threat_active or _live_base_threat),
         )
@@ -9759,18 +9766,23 @@ class ProductionManager(Manager):
             player_ctrl = getattr(self.ai, "_player_ctrl", {})
             _rm = self.ai.manager_hub.resource_manager
             for w in self.ai.workers:
-                if w.tag in player_ctrl or w.tag in _pull_exempt:
+                _exempt = w.tag in player_ctrl or w.tag in _pull_exempt
+                _gas_action = gas_stop_repull_action(
+                    w.tag in gas_workers, w.is_carrying_vespene, _exempt
+                )
+                if _gas_action != "none":
+                    _rm._remove_worker_from_vespene(w.tag)
+                if _gas_action == "unassign_only":
                     continue
-                if w.tag in gas_workers:
+                if _gas_action != "none":
                     if w.tag not in self._gas_stopped_tags:
                         self.manager_mediator.assign_role(
                             tag=w.tag, role=self._GAS_STOP_ROLE
                         )
                         self._gas_stopped_tags.add(w.tag)
-                    _rm._remove_worker_from_vespene(w.tag)
-                    if w.is_carrying_vespene:
+                    if _gas_action == "return_resource":
                         w.return_resource()
-                    elif self.ai.mineral_field:
+                    elif _gas_action == "smart_mineral" and self.ai.mineral_field:
                         w.smart(self.ai.mineral_field.closest_to(w))
                 elif w.tag in self._gas_stopped_tags:
                     # 已抽干的农民只需保持在矿侧；workers_per_gas=0 后

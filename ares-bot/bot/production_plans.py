@@ -6395,7 +6395,9 @@ def extra_stargate_minerals_ok(
     return minerals >= min_minerals
 
 
-def gas_stop_repull_action(in_gas_book: bool, carrying_vespene: bool) -> str:
+def gas_stop_repull_action(
+    in_gas_book: bool, carrying_vespene: bool, exempt_role: bool = False
+) -> str:
     """O366-②c(o365 双 lane 尸检):停气复拽的离气矿动作。纯逻辑,可单测。
 
     o365 实证:停气校验环复拽 3-8 次/局、增速越拖越大 —— 根因是
@@ -6407,6 +6409,8 @@ def gas_stop_repull_action(in_gas_book: bool, carrying_vespene: bool) -> str:
     """
     if not in_gas_book:
         return "none"
+    if exempt_role:
+        return "unassign_only"
     return "return_resource" if carrying_vespene else "smart_mineral"
 
 
@@ -6691,6 +6695,13 @@ def new_base_cannon_fund_fulfilled(cannons_near: int) -> bool:
     黄单消失后基金也没有重开。在途记录不能永久标记首塔已获得。
     """
     return cannons_near > 0
+
+
+def new_base_cannon_fund_rearm_needed(
+    was_funded: bool, cannons_near: int
+) -> bool:
+    """O501:曾成交首塔被拆后，基地基金重新武装。"""
+    return was_funded and cannons_near == 0
 
 
 def cannon_fund_nonmoney_release_due(
