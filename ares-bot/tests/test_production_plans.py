@@ -38,6 +38,7 @@ from bot.production_plans import (  # noqa: E402
     macro_golden_zealot_holds_home,
     rebuild_preposition_allowed,
     cover_hold_should_fire,
+    tempest_aa_retreat_needed,
     tempest_global_aa_retreat_needed,
     tempest_local_spellcaster_retreat_needed,
     tempest_voidray_cover_active,
@@ -128,6 +129,7 @@ from bot.production_plans import (  # noqa: E402
     nexus_fund_hold_blocks,
     gas_stop_leaking,
     gas_stop_release_blocked,
+    zerg_macro_gas_fuse_release_blocked,
     carrier_hard_convert_ok,
     manual_cannon_anchor,
     gas_stop_requisition_ok,
@@ -228,6 +230,7 @@ from bot.production_plans import (  # noqa: E402
     terran_false_rush_release,
     gas_hard_stop_required,
     new_base_cannon_fund_needed,
+    new_base_cannon_fund_fulfilled,
     cannon_fund_nonmoney_release_due,
     local_defense_pylon_capped,
     new_base_defense_pylon_survival_ok,
@@ -1791,6 +1794,34 @@ class TestCarrierRallyAgainstAA(unittest.TestCase):
         self.assertTrue(
             tempest_local_spellcaster_retreat_needed(
                 nearby_vipers=1, nearby_infestors=0, own_tempests=20
+            )
+        )
+
+    def test_global_corruptor_retreat_breaks_commit(self):
+        # O498 首轮:4腐化×3信用覆盖6暴风+6追猎，必须提前撤。
+        self.assertTrue(
+            tempest_global_aa_retreat_needed(
+                visible_corruptors=4,
+                visible_vipers=0,
+                own_tempests=6,
+                own_stalkers=6,
+            )
+        )
+        self.assertTrue(
+            tempest_aa_retreat_needed(
+                commit_push=True,
+                global_retreat=True,
+                nearby_corruptors=0,
+                local_spellcaster_retreat=False,
+            )
+        )
+        # 只有局部噪声时推进承诺仍维持原纪律。
+        self.assertFalse(
+            tempest_aa_retreat_needed(
+                commit_push=True,
+                global_retreat=False,
+                nearby_corruptors=3,
+                local_spellcaster_retreat=True,
             )
         )
 
@@ -5237,6 +5268,32 @@ class TestO362TimingVacuumWindow(unittest.TestCase):
         # 气压已下去(≤400)→ 放行
         self.assertFalse(gas_stop_release_blocked(400.0, 3))
 
+    def test_zerg_macro_fuse_waits_for_mineral_recovery(self):
+        self.assertTrue(
+            zerg_macro_gas_fuse_release_blocked(
+                opp_race="zerg", ai_build="macro",
+                vespene=533.0, minerals=35.0,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_gas_fuse_release_blocked(
+                opp_race="zerg", ai_build="macro",
+                vespene=533.0, minerals=400.0,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_gas_fuse_release_blocked(
+                opp_race="zerg", ai_build="macro",
+                vespene=249.0, minerals=35.0,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_gas_fuse_release_blocked(
+                opp_race="terran", ai_build="macro",
+                vespene=533.0, minerals=35.0,
+            )
+        )
+
     def test_carrier_hard_convert_ok(self):
         # O364-④ 三象限:FB 就绪 + 矿 >600 + 航母(含在产)<2 + 买得起 → 触发
         self.assertTrue(carrier_hard_convert_ok(True, 955.0, 1, True))
@@ -6658,11 +6715,12 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 0))
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 1))
         self.assertFalse(new_base_defense_pylon_survival_ok(1, 0))
-        # 实机边界:常规3根已封顶，生存口径仍可补到5根。
+        # O498:5根仍命中无电死锁，零塔口径可补到7根。
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(4, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(5, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(5, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(6, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(7, survival_exempt=True))
         self.assertFalse(zerg_macro_cannon_dispatch_capped(
             macro_cap_reached=True, survival_exempt=True,
         ))
@@ -6725,13 +6783,18 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(cannon_fund_nonmoney_release_due(30.0, False, False))
         self.assertFalse(cannon_fund_nonmoney_release_due(30.0, True, True))
 
+    def test_cannon_fund_requires_physical_entity(self):
+        self.assertFalse(new_base_cannon_fund_fulfilled(0))
+        self.assertTrue(new_base_cannon_fund_fulfilled(1))
+
     def test_local_defense_pylon_capped(self):
         self.assertFalse(local_defense_pylon_capped(2))
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertTrue(local_defense_pylon_capped(5))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(4, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(5, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(5, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(6, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(7, survival_exempt=True))
 
     def test_healthy_mining_sufficient_to_stop_extra(self):
         self.assertTrue(

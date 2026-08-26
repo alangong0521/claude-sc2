@@ -1863,15 +1863,42 @@ def tempest_global_aa_retreat_needed(
     own_tempests: int = 0,
     own_stalkers: int = 0,
     corruptor_gate: int = 4,
-    threat_ratio: float = 2.0,
+    threat_ratio: float = 3.0,
 ) -> bool:
-    """O420/O424:腐化相对兵力够厚或有飞蛇时才全局提前撤。"""
+    """O420/O424/O498:腐化相对兵力够厚或有飞蛇时全局提前撤。
+
+    O498 首次接触时 4+ 腐化对 6 暴风和约 6 追猎，旧 2 倍信用仍判
+    可接，23 秒后暴风 6→1。腐化对重甲空军的加成与速度优势按 3 倍
+    计，恰好覆盖该实测边界。
+    """
     if visible_vipers > 0:
         return True
     if visible_corruptors < corruptor_gate:
         return False
     own_aa_force = own_tempests + own_stalkers
     return own_aa_force <= 0 or visible_corruptors * threat_ratio >= own_aa_force
+
+
+def tempest_aa_retreat_needed(
+    *,
+    commit_push: bool,
+    global_retreat: bool,
+    nearby_corruptors: int,
+    local_spellcaster_retreat: bool,
+    local_corruptor_gate: int = 3,
+) -> bool:
+    """O498:全局腐化劣势打断推进承诺；局部噪声仍服从 commit。
+
+    旧行为把整个撤退块包在 ``not commit_push`` 下，终局 17 腐化对
+    8 暴风时也可能继续推进，随后每 4 秒损失 2 艘直至归零。
+    """
+    return global_retreat or (
+        not commit_push
+        and (
+            nearby_corruptors >= local_corruptor_gate
+            or local_spellcaster_retreat
+        )
+    )
 
 
 def tempest_local_spellcaster_retreat_needed(
@@ -6649,6 +6676,15 @@ def new_base_cannon_fund_needed(
     return is_expansion and cannons_near + cannons_in_flight == 0
 
 
+def new_base_cannon_fund_fulfilled(cannons_near: int) -> bool:
+    """O498:首塔基金只在局部物理炮塔实体出现后永久成交。
+
+    O498 三矿 627s 因在途记录报“成交”，657s 起却反复零塔告警；
+    黄单消失后基金也没有重开。在途记录不能永久标记首塔已获得。
+    """
+    return cannons_near > 0
+
+
 def cannon_fund_nonmoney_release_due(
     window_age: float,
     can_afford_cannon: bool,
@@ -6667,9 +6703,13 @@ def local_defense_pylon_capped(
     pylons_near_base: int,
     cap: int = 3,
     survival_exempt: bool = False,
-    survival_cap: int = 5,
+    survival_cap: int = 7,
 ) -> bool:
-    """O385/O487:常态局部3水晶；零塔分矿最多5根打破无电死锁。"""
+    """O385/O487/O498:常态局部3水晶；零塔分矿最多7根破死锁。
+
+    O498 三矿在零塔豁免下持续命中 ``pylon_local_cap``，证明 5 根仍
+    未产生可用 2x2 带电槽。仅给零物理塔基地再开放两个候选锚点。
+    """
     effective_cap = survival_cap if survival_exempt else cap
     return pylons_near_base >= effective_cap
 
@@ -8484,6 +8524,28 @@ def gas_stop_release_blocked(
     (调用方先行),本闸只拦棘轮兜底。
     """
     return vespene > vespene_ceiling and fleet_count < min_fleet
+
+
+def zerg_macro_gas_fuse_release_blocked(
+    *,
+    opp_race: str,
+    ai_build: str,
+    vespene: float,
+    minerals: float,
+    vespene_floor: float = 250.0,
+    mineral_target: float = 400.0,
+) -> bool:
+    """O498:Macro 紧急转矿未救到 400 矿前不走 60s 保险丝。
+
+    O498 1032.8s 以气601/矿40触发，1121.9s 却在气533/矿35时释放，
+    两个病因都未缓解。气压到既有 250 线或矿达到 400 才允许复气。
+    """
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and vespene >= vespene_floor
+        and minerals < mineral_target
+    )
 
 
 def carrier_hard_convert_ok(

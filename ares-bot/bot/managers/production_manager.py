@@ -167,6 +167,7 @@ from bot.production_plans import (
     nexus_fund_hold_active,
     nexus_fund_hold_blocks,
     gas_stop_release_blocked,
+    zerg_macro_gas_fuse_release_blocked,
     carrier_hard_convert_ok,
     manual_cannon_anchor,
     escort_hard_cap,
@@ -240,6 +241,7 @@ from bot.production_plans import (
     terran_false_rush_release,
     gas_hard_stop_required,
     new_base_cannon_fund_needed,
+    new_base_cannon_fund_fulfilled,
     cannon_fund_nonmoney_release_due,
     survival_cannon_absolute_capped,
     local_defense_pylon_capped,
@@ -1570,8 +1572,9 @@ class ProductionManager(Manager):
                 # Nexus 实体一出现(含在建)即开 45s 窄域基金窗；本帧下方
                 # 仍走既有 critical 钉塔，后续探机/研究/产兵/科技/扩产
                 # 让位，直到首塔在途或窗口超时。
-                if self._o380_cannon_fund_key == _bk and (
-                    _cn_near + _cn_if > 0
+                if (
+                    self._o380_cannon_fund_key == _bk
+                    and new_base_cannon_fund_fulfilled(_cn_near)
                 ):
                     self._o380_cannon_funded_bases.add(_bk)
                     self._o380_cannon_fund_key = None
@@ -9650,6 +9653,12 @@ class ProductionManager(Manager):
                 # 实证:气压没下去、舰队没成型,放回气矿只是再烂一轮);
                 # 气压滞回(气<250)解除不受本闸。
                 and not gas_stop_release_blocked(self.ai.vespene, _fleet_total)
+                and not zerg_macro_gas_fuse_release_blocked(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    vespene=self.ai.vespene,
+                    minerals=self.ai.minerals,
+                )
             )
         ):
             _gas_forced = gas_pull_window_expired(

@@ -379,6 +379,24 @@ def _read_result(game_dir: Path) -> dict | None:
         return None
 
 
+def _runner_finishes_after_sc2_exit(
+    proc: subprocess.Popen, grace_seconds: float = 15.0
+) -> bool:
+    """Give run.py time to finish the normal game-end callback after SC2 exits.
+
+    SC2 closes before python-sc2 has finished ``on_end`` and returned from
+    ``run_game``.  Treating the missing SC2 pid as an immediate crash races that
+    callback and can kill run.py between Ares' report and our result-JSON write.
+    ``True`` means the runner exited inside the grace window; the caller can then
+    use the result JSON as the authoritative success signal.
+    """
+    try:
+        proc.wait(timeout=grace_seconds)
+    except subprocess.TimeoutExpired:
+        return False
+    return True
+
+
 def _play_one(i: int, args: argparse.Namespace, series_dir: Path) -> dict | None:
     """打第 i 局,返回结果 dict;无结果 → None。--map random 时每局重抽图。
     开局 ~75s 后把 SC2 窗口激活一次(macOS 后台拉起的窗口默认不聚焦,
@@ -468,7 +486,16 @@ def _play_one(i: int, args: argparse.Namespace, series_dir: Path) -> dict | None
                 try:
                     os.kill(int(sc2_pid), 0)
                 except OSError:
-                    print(f"[bench] game {i:02d} SC2 进程异常退出", flush=True)
+                    print(
+                        f"[bench] game {i:02d} SC2 已退出，等待 run.py 结局回调",
+                        flush=True,
+                    )
+                    if _runner_finishes_after_sc2_exit(proc):
+                        break
+                    print(
+                        f"[bench] game {i:02d} SC2 退出后 run.py 仍未收尾",
+                        flush=True,
+                    )
                     proc.kill()
                     _kill_orphan_sc2()
                     _cleanup_blizzard_error(0)

@@ -14,6 +14,7 @@ from bot.levers import pick_focus_key, prefer_void_rays
 from bot.production_plans import (
     cover_hold_should_fire,
     strongest_cover_index,
+    tempest_aa_retreat_needed,
     tempest_global_aa_retreat_needed,
     tempest_local_spellcaster_retreat_needed,
     tempest_voidray_cover_active,
@@ -168,31 +169,26 @@ class TempestOffensive(BaseUnit):
                 for u in enemy_near_tempest
                 if not u.is_structure and u.type_id in _AA_COUNTER
             ]
-            if (
-                not commit_push
-                and (
-                    tempest_global_aa_retreat_needed(
-                        visible_corruptors=_visible_corruptors,
-                        visible_vipers=_visible_vipers,
-                        own_tempests=_own_tempests,
-                        own_stalkers=_own_stalkers,
-                    )
-                    or sum(
-                        1 for u in _aa_close
-                        if u.type_id == UnitID.CORRUPTOR
-                    ) >= 3
-                    or tempest_local_spellcaster_retreat_needed(
-                        nearby_vipers=sum(
-                            1 for u in _aa_close
-                            if u.type_id == UnitID.VIPER
-                        ),
-                        nearby_infestors=sum(
-                            1 for u in _aa_close
-                            if u.type_id == UnitID.INFESTOR
-                        ),
-                        own_tempests=_own_tempests,
-                    )
-                )
+            if tempest_aa_retreat_needed(
+                commit_push=commit_push,
+                global_retreat=tempest_global_aa_retreat_needed(
+                    visible_corruptors=_visible_corruptors,
+                    visible_vipers=_visible_vipers,
+                    own_tempests=_own_tempests,
+                    own_stalkers=_own_stalkers,
+                ),
+                nearby_corruptors=sum(
+                    1 for u in _aa_close if u.type_id == UnitID.CORRUPTOR
+                ),
+                local_spellcaster_retreat=tempest_local_spellcaster_retreat_needed(
+                    nearby_vipers=sum(
+                        1 for u in _aa_close if u.type_id == UnitID.VIPER
+                    ),
+                    nearby_infestors=sum(
+                        1 for u in _aa_close if u.type_id == UnitID.INFESTOR
+                    ),
+                    own_tempests=_own_tempests,
+                ),
             ):
                 _fallback = (
                     _voidray_cover.center
