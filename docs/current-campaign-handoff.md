@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O491 完整闭环后，O492 启动前）
+更新时间：2026-08-26（北京时间09:00目标窗口结束，O492完整闭环后）
 
 ## 固定攻坚顺序
 
@@ -14,44 +14,46 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O492 尚未启动。
-- 最新战术闭环：`c1df41b o491 撤销早机械台恢复连续胜局参数`。
-- O491代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O493尚未启动。
+- 最新战术闭环：`ef365e8 o492 收窄撤航并抬高经济召回门`。
+- O492代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O487-O491：五局均Defeat，即 **0胜5负**；当前连胜**0**。
+- 最近5局 O488-O492：五局均Defeat，即 **0胜5负**；当前连胜**0**。
+- 北京时间2026-08-26 09:00前未达成“最近5局3胜且3连胜”；窗口内曾在
+  O484/O485取得两连胜，但O486败北后未能重启连胜。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O491闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O492闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O491 对局结果与关键结论
+## O492 对局结果与关键结论
 
-- 正式有效`o491-vh-zerg-macro/game_01`：**Defeat 1076.2s**，无运行错误；
+- 正式有效`o492-vh-zerg-macro/game_01`：**Defeat 1234.5s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 早机械台挤掉主舰链：450s 0暴风/1星门，602s仅2暴风，远慢于连续胜局。
+- 900s 8主舰O390后，4敌空军触发90s撤航，10地面又触发召回；12秒损失6暴风。
 
-## O491 已完整闭环
+## O492 已完整闭环
 
-1. 撤销380s早机械台。
-2. 不朽扩编480→520s。
-3. 狂热预置500→520s。
+1. O446中止门4→8敌空军。
+2. O446撤航90→45s。
+3. 经济打击地面召回门10→14。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   tempest/voidray/production/combat/main import smoke通过。提交为`c1df41b`，未push。
+   tempest/voidray/production/combat/main import smoke通过。提交为`ef365e8`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O492，不再修改O491闭环。
+1. 若用户要求继续，确认工作区clean后启动O493，不再修改O492闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O493。
+   本地提交后才能继续O494。
 
-## O492 实机验收重点
+## O493 实机验收重点（若继续）
 
-1. 恢复胜局星门/暴风节奏。
-2. 形成16暴风+8虚空强编成。
-3. 截止前争取胜局。
+1. 4-7敌空军不再中止经济打击，8+仅撤45s。
+2. 10地面波由守军处理，14才召回舰队。
+3. 重新争取胜局与连胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
 
@@ -62,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o492-vh-zerg-macro --replay
+  -n 1 --tag o493-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
