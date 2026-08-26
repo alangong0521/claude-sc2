@@ -2570,7 +2570,7 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
-                opp_race="zerg", ai_build="macro", now=500.0,
+                opp_race="zerg", ai_build="macro", now=520.0,
                 visible_ground=0, zealots=2,
             )
         )
@@ -8072,8 +8072,8 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(healthy_expand_latch_active(3, 4))
 
     def test_economic_strike_recall_threshold(self):
-        self.assertEqual(economic_strike_recall_threshold(14), 10)
-        self.assertEqual(economic_strike_recall_threshold(25), 10)
+        self.assertEqual(economic_strike_recall_threshold(14), 14)
+        self.assertEqual(economic_strike_recall_threshold(25), 14)
         self.assertEqual(economic_strike_recall_threshold(8), 8)
         self.assertTrue(
             economic_strike_departure_allowed(
@@ -8087,14 +8087,14 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertEqual(
             economic_strike_air_abort_until(
-                strike_active=True, visible_enemy_air=4,
+                strike_active=True, visible_enemy_air=8,
                 now=900.0, current_until=0.0,
             ),
-            990.0,
+            945.0,
         )
         self.assertEqual(
             economic_strike_air_abort_until(
-                strike_active=True, visible_enemy_air=3,
+                strike_active=True, visible_enemy_air=7,
                 now=900.0, current_until=0.0,
             ),
             0.0,

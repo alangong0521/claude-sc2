@@ -8081,9 +8081,9 @@ def healthy_expand_latch_active(
 
 def economic_strike_recall_threshold(
     normal_threshold: int,
-    max_threshold: int = 10,
+    max_threshold: int = 14,
 ) -> int:
-    """O384-②:斩分矿是可撤经济打击，基地10地面威胁即召回。"""
+    """O384/O492:强地面守军成型后，经济打击14地面威胁才召回。"""
     return min(normal_threshold, max_threshold)
 
 
@@ -8104,10 +8104,10 @@ def economic_strike_air_abort_until(
     visible_enemy_air: int,
     now: float,
     current_until: float,
-    duration: float = 90.0,
-    min_visible_air: int = 4,
+    duration: float = 45.0,
+    min_visible_air: int = 8,
 ) -> float:
-    """O446/O479:打击期4+敌空军再现，刷新90s强制回防滞回。"""
+    """O446/O492:打击期8+敌空军再现，刷新45s强制回防滞回。"""
     if strike_active and visible_enemy_air >= min_visible_air:
         return max(current_until, now + duration)
     return current_until
