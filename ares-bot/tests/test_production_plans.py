@@ -230,7 +230,9 @@ from bot.production_plans import (  # noqa: E402
     new_base_cannon_fund_needed,
     cannon_fund_nonmoney_release_due,
     local_defense_pylon_capped,
+    new_base_defense_pylon_survival_ok,
     healthy_mining_sufficient_to_stop_extra,
+    nexus_first_expand_fund_at,
     nexus_priority_fund_active,
     nexus_fund_probe_hard_floor,
     nexus_fund_should_cut_build_runner,
@@ -6638,6 +6640,24 @@ class TestO381Plans(unittest.TestCase):
         self.assertIsNone(nexus_priority_fund_active(999.0, 1, 1, None))
         self.assertIsNone(nexus_priority_fund_active(999.0, 1, 1, 1))
 
+    def test_matchup_first_expand_fund_deadline(self):
+        # O493:Zerg Macro与配置的150s首扩门对齐。
+        self.assertEqual(nexus_first_expand_fund_at("zerg", "macro"), 150.0)
+        # O401 Terran Timing特例与其他组合口径不回归。
+        self.assertEqual(nexus_first_expand_fund_at("terran", "timing"), 160.0)
+        self.assertEqual(nexus_first_expand_fund_at("zerg", "timing"), 220.0)
+
+    def test_zero_tower_new_base_extends_pylon_survival_cap(self):
+        # O493:零塔(含零在途)才开放补电生存席位。
+        self.assertTrue(new_base_defense_pylon_survival_ok(0, 0))
+        self.assertFalse(new_base_defense_pylon_survival_ok(1, 0))
+        self.assertFalse(new_base_defense_pylon_survival_ok(0, 1))
+        # 实机边界:常规3根已封顶，生存口径仍可补到5根。
+        self.assertTrue(local_defense_pylon_capped(3))
+        self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(4, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(5, survival_exempt=True))
+
     def test_nexus_priority_fund_lost_base(self):
         self.assertEqual(
             nexus_priority_fund_active(500.0, 2, 3, 6), "lost_base"
@@ -7124,13 +7144,19 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
-                corruptor_credit=0, voidrays=0, now=650.0, fleet_onfield=5,
+                corruptor_credit=0, voidrays=0, now=600.0, fleet_onfield=4,
             )
         )
         self.assertFalse(
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
-                corruptor_credit=0, voidrays=0, now=649.9, fleet_onfield=5,
+                corruptor_credit=0, voidrays=0, now=599.9, fleet_onfield=4,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_voidray_conversion_active(
+                opp_race="zerg", ai_build="macro",
+                corruptor_credit=0, voidrays=0, now=600.0, fleet_onfield=3,
             )
         )
         self.assertTrue(

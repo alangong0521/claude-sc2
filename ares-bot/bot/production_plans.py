@@ -6674,6 +6674,38 @@ def local_defense_pylon_capped(
     return pylons_near_base >= effective_cap
 
 
+def new_base_defense_pylon_survival_ok(
+    cannons_near: int,
+    cannons_in_flight: int,
+) -> bool:
+    """O493:零塔新矿的供电链同样享受生存溢出席位。
+
+    首塔需要电力；若只给炮塔传 ``survival_exempt``，局部已有3根
+    水晶却没有可用2x2带电槽时，前置补电会先被常规帽封死，炮塔
+    豁免永远无法生效。Nexus在建期也必须提前铺电，故只看局部物理/
+    在途炮塔是否为零。
+    """
+    return cannons_near + cannons_in_flight == 0
+
+
+def nexus_first_expand_fund_at(
+    opp_race: str,
+    ai_build: str,
+    default_at: float = 220.0,
+) -> float:
+    """O493:按对局给出首扩独占基金启动时刻。
+
+    Zerg Macro两个连胜样本O484/O485的二矿均约148s，O493延迟至
+    233s后经济始终落后；对齐carrier配置的150s首扩门。Terran
+    Timing保留O401验证过的160s特例，其他组合仍用220s。
+    """
+    if opp_race == "zerg" and ai_build == "macro":
+        return 150.0
+    if opp_race == "terran" and ai_build == "timing":
+        return 160.0
+    return default_at
+
+
 def healthy_mining_sufficient_to_stop_extra(
     *,
     bases: int,
@@ -7027,14 +7059,16 @@ def zerg_macro_voidray_conversion_active(
     fleet_onfield: int = 0,
     corruptor_trigger: int = 4,
     voidray_target: int = 4,
-    preempt_at: float = 650.0,
-    preempt_fleet: int = 5,
+    preempt_at: float = 600.0,
+    preempt_fleet: int = 4,
 ) -> bool:
     """O433/O434/O441:4艘实际在场虚空成型前暂停新暴风/航母。
 
     ``voidrays`` 必须传实际在场数，不得含在产；在产不等于已能接战，O434
     正是场上2艘+在产2艘时过早恢复暴风，随后两艘虚空被19腐化清空。
-    O441在799s仍0腐化、863s突现12腐化；750s且已有5舰时预防性启动。
+    O493将真正转换门与O482已恢复的600s/4主舰预置目标对齐；
+    旧的650s/5门使O493直到698s才下首个虚空订单，晚于711s腐化+
+    飞龙波。
     """
     return (
         opp_race == "zerg"

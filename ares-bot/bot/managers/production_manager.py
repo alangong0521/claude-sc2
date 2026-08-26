@@ -243,7 +243,9 @@ from bot.production_plans import (
     cannon_fund_nonmoney_release_due,
     survival_cannon_absolute_capped,
     local_defense_pylon_capped,
+    new_base_defense_pylon_survival_ok,
     healthy_mining_sufficient_to_stop_extra,
+    nexus_first_expand_fund_at,
     nexus_priority_fund_active,
     nexus_fund_probe_hard_floor,
     nexus_fund_should_cut_build_runner,
@@ -991,13 +993,9 @@ class ProductionManager(Manager):
             self.ai.townhalls.amount,
             self._peak_townhalls,
             _target_bases,
-            # O401:o400b 开局Runner在183s先下炮塔，220s基金截断太晚，
-            # 二矿被拖到297s。Terran Timing提前到160s，在首炮塔步前
-            # 截断Runner；其他组合保持O381的220s口径。
-            first_expand_arm_at=(
-                160.0
-                if self._opp_race == "terran" and self._ai_build == "timing"
-                else 220.0
+            # O401/O493:对局特化启动线由纯函数统一决策。
+            first_expand_arm_at=nexus_first_expand_fund_at(
+                self._opp_race, self._ai_build
             ),
         )
         if (
@@ -1489,6 +1487,12 @@ class ProductionManager(Manager):
                     if s.type_id == UnitID.PHOTONCANNON
                     and s.position.distance_to(_exp_th.position) < 12
                 )
+                _cn_if = self._in_flight_near(
+                    UnitID.PHOTONCANNON, _exp_th.position
+                )
+                _pylon_survival_exempt = new_base_defense_pylon_survival_ok(
+                    _cn_near, _cn_if
+                )
                 if _cn_near >= 2:
                     continue
                 # O377-⑥:塔需求在节流前登记 —— 被 30s 节流跳过的
@@ -1538,6 +1542,7 @@ class ProductionManager(Manager):
                         UnitID.PYLON, _exp_th.position,
                         closest_to=_exp_th.position, needs_power=False,
                         critical=True, max_on_route=99,
+                        survival_exempt=_pylon_survival_exempt,
                     )
                     if _prc != "dispatched" and (
                         _prc != getattr(self, "_o344_pyl_rc", None)
@@ -1556,9 +1561,6 @@ class ProductionManager(Manager):
                             ),
                         })
                     self._o344_pyl_rc = _prc
-                _cn_if = self._in_flight_near(
-                    UnitID.PHOTONCANNON, _exp_th.position
-                )
                 # O380-③(o379 六局尸检):首塔瓶颈是等 150 矿而非锚点。
                 # Nexus 实体一出现(含在建)即开 45s 窄域基金窗；本帧下方
                 # 仍走既有 critical 钉塔，后续探机/研究/产兵/科技/扩产
