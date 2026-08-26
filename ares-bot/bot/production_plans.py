@@ -7327,7 +7327,7 @@ def zerg_macro_emergency_gas_pull(
     mineral_ceiling: float = 200.0,
 ) -> bool:
     """O430:Macro高气低矿危机绕过O359的30s冷却。"""
-    effective_gas_floor = 600.0 if current_bases <= 2 else gas_floor
+    effective_gas_floor = 600.0 if current_bases <= 3 else gas_floor
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7963,12 +7963,19 @@ def zerg_macro_third_fund_active(
     start_at: float = 600.0, min_fleet: int = 4,
     nexus_cost: float = 400.0,
 ) -> bool:
-    """O474/O477:600s三矿窗口前攒满400矿；敌压境立即恢复生产。"""
+    """O474/O496:二矿攒三矿，三矿+12主舰后同样硬攒四矿。"""
+    third_stage = (
+        now >= start_at and current_bases == 2 and peak_bases <= 2
+        and fleet_onfield >= min_fleet
+    )
+    fourth_stage = (
+        now >= 900.0 and current_bases == 3 and peak_bases <= 3
+        and fleet_onfield >= 12
+    )
     return (
         opp_race == "zerg" and ai_build == "macro"
-        and now >= start_at and current_bases == 2 and peak_bases <= 2
-        and fleet_onfield >= min_fleet and minerals < nexus_cost
-        and not threat_active
+        and (third_stage or fourth_stage)
+        and minerals < nexus_cost and not threat_active
     )
 
 
@@ -7977,7 +7984,7 @@ def zerg_macro_third_fund_latch_active(
     nexus_pending: bool, base_threat_active: bool,
 ) -> bool:
     """O477:基金锁到Nexus进入台账；基地威胁/开工/离开两矿立即破锁。"""
-    if current_bases != 2 or nexus_pending or base_threat_active:
+    if current_bases not in (2, 3) or nexus_pending or base_threat_active:
         return False
     return was_active or candidate_active
 
@@ -8040,9 +8047,9 @@ def zerg_macro_expansion_blocked(
 
 def zerg_macro_next_expand_defense_blocked(
     *, opp_race: str, ai_build: str, current_bases: int,
-    min_local_cannons: int, min_bases: int = 4,
+    min_local_cannons: int, min_bases: int = 3,
 ) -> bool:
-    """O495:四矿起若任一就绪基地零物理塔，先立首塔再继续裸扩。"""
+    """O495/O496:三矿起若任一就绪基地零物理塔，先立首塔再扩。"""
     return (
         opp_race == "zerg" and ai_build == "macro"
         and current_bases >= min_bases and min_local_cannons < 1

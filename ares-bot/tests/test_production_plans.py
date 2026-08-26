@@ -7366,7 +7366,7 @@ class TestO381Plans(unittest.TestCase):
                 current_bases=2, vespene=600.0, minerals=100.0,
             )
         )
-        self.assertFalse(
+        self.assertTrue(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro", now=900.0,
                 current_bases=3, vespene=600.0, minerals=100.0,
@@ -7832,8 +7832,26 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(zerg_macro_third_fund_active(
             **{**third_fund, "now": 599.9}
         ))
+        fourth_fund = {
+            **third_fund,
+            "now": 900.0,
+            "current_bases": 3,
+            "peak_bases": 3,
+            "fleet_onfield": 12,
+        }
+        self.assertTrue(zerg_macro_third_fund_active(**fourth_fund))
+        self.assertFalse(zerg_macro_third_fund_active(
+            **{**fourth_fund, "now": 899.9}
+        ))
+        self.assertFalse(zerg_macro_third_fund_active(
+            **{**fourth_fund, "fleet_onfield": 11}
+        ))
         self.assertTrue(zerg_macro_third_fund_latch_active(
             was_active=True, candidate_active=False, current_bases=2,
+            nexus_pending=False, base_threat_active=False,
+        ))
+        self.assertTrue(zerg_macro_third_fund_latch_active(
+            was_active=True, candidate_active=False, current_bases=3,
             nexus_pending=False, base_threat_active=False,
         ))
         self.assertFalse(zerg_macro_third_fund_latch_active(
@@ -7947,12 +7965,16 @@ class TestO381Plans(unittest.TestCase):
             opp_race="zerg", ai_build="macro", current_bases=4,
             min_local_cannons=0,
         ))
+        self.assertTrue(zerg_macro_next_expand_defense_blocked(
+            opp_race="zerg", ai_build="macro", current_bases=3,
+            min_local_cannons=0,
+        ))
         self.assertFalse(zerg_macro_next_expand_defense_blocked(
             opp_race="zerg", ai_build="macro", current_bases=4,
             min_local_cannons=1,
         ))
         self.assertFalse(zerg_macro_next_expand_defense_blocked(
-            opp_race="zerg", ai_build="macro", current_bases=3,
+            opp_race="zerg", ai_build="macro", current_bases=2,
             min_local_cannons=0,
         ))
         macro = dict(
