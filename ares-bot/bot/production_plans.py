@@ -6682,10 +6682,12 @@ def new_base_defense_pylon_survival_ok(
 
     首塔需要电力；若只给炮塔传 ``survival_exempt``，局部已有3根
     水晶却没有可用2x2带电槽时，前置补电会先被常规帽封死，炮塔
-    豁免永远无法生效。Nexus在建期也必须提前铺电，故只看局部物理/
-    在途炮塔是否为零。
+    豁免永远无法生效。Nexus在建期也必须提前铺电。O494进一步
+    确认在途炮塔会反复黄单，不能提前冒充已成交保护；只有局部物理
+    炮塔实体出现才关闭补电生存口。
     """
-    return cannons_near + cannons_in_flight == 0
+    _ = cannons_in_flight  # 显式保留诊断入参，但不让在途记录假成交。
+    return cannons_near == 0
 
 
 def nexus_first_expand_fund_at(
@@ -6718,6 +6720,13 @@ def healthy_mining_sufficient_to_stop_extra(
         bases >= normal_expand_floor
         and healthy_ready_bases >= healthy_mining_base_target(workers)
     )
+
+
+def healthy_expand_should_prioritize(
+    *, healthy_expand_active: bool, expansion_to: int, current_bases: int,
+) -> bool:
+    """O494:健康矿区扩张一旦真正欠基地，EC必须拥有支出优先权。"""
+    return healthy_expand_active and expansion_to > current_bases
 
 
 def nexus_priority_fund_active(
@@ -7142,9 +7151,9 @@ def zerg_macro_voidray_gas_reserve_active(
 
 
 def zerg_macro_economic_air_support_ready(
-    *, voidrays_onfield: int, min_voidrays: int = 2
+    *, voidrays_onfield: int, min_voidrays: int = 8
 ) -> bool:
-    """O452:Zerg经济打击至少带2艘实际虚空，不能拿在产纸面兵出击。"""
+    """O452/O494:Zerg经济打击必须带8艘实场虚空反腐化屏障。"""
     return voidrays_onfield >= min_voidrays
 
 
@@ -7532,6 +7541,13 @@ def zerg_macro_cannon_capped(
             or (fleet_onfield >= min_fleet and cannons >= cap)
         )
     )
+
+
+def zerg_macro_cannon_dispatch_capped(
+    *, macro_cap_reached: bool, survival_exempt: bool,
+) -> bool:
+    """O494:常规Macro塔帽不得拦零物理塔基地的首塔。"""
+    return macro_cap_reached and not survival_exempt
 
 
 def zerg_rush_late_expand_blocked(
@@ -8386,12 +8402,13 @@ def new_base_survival_cannon_ok(
     o366b g3 三矿 691s 被拔、o366a g1 二矿落成 12s 被拔。O364-②
     的基金窗豁免只管「Nexus 在建」首塔;落成后(fb_missing 基金
     窗常开)首座保命塔反被 fb_fund/capped 闸拦死。新 Nexus 已落成
-    且 12 格内零塔(实体+在途)→ 首座保命塔豁免一切基金/钳制闸
+    且 12 格内零物理塔实体→ 首座保命塔豁免一切基金/钳制闸
     (fb_fund_window/cannon_capped/cannon_global_capped),走
-    critical 直接钉;已有 ≥1 塔(含在途)回归常规纪律。与
+    critical 直接钉;已有 ≥1 物理塔实体后回归常规纪律。与
     O363-①/O364-② 配塔体系兼容:它们是常规路径,这是保命路径。
     """
-    return nexus_ready and (cannons_near + cannons_in_flight) == 0
+    _ = cannons_in_flight  # O494:在途塔未必然开工，不得假成交。
+    return nexus_ready and cannons_near == 0
 
 
 def gas_stop_leaking(

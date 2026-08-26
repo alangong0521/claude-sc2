@@ -232,6 +232,7 @@ from bot.production_plans import (  # noqa: E402
     local_defense_pylon_capped,
     new_base_defense_pylon_survival_ok,
     healthy_mining_sufficient_to_stop_extra,
+    healthy_expand_should_prioritize,
     nexus_first_expand_fund_at,
     nexus_priority_fund_active,
     nexus_fund_probe_hard_floor,
@@ -286,6 +287,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
     zerg_macro_cannon_capped,
+    zerg_macro_cannon_dispatch_capped,
     zerg_rush_late_expand_blocked,
     terran_precontact_cannon_capped,
     terran_precontact_ground_pause,
@@ -6279,11 +6281,12 @@ class TestO365Fixes(unittest.TestCase):
         self.assertFalse(oracle_gas_yield(2, 300.0))
 
     def test_new_base_survival_cannon_ok(self):
-        # O367-⑤a:落成新矿零塔(实体+在途)→ 首座保命塔豁免
+        # O367-⑤a/O494:落成新矿零物理塔→ 首座保命塔豁免。
         self.assertTrue(new_base_survival_cannon_ok(True, 0, 0))
-        # 已有塔(含在途)→ 回归常规纪律
+        # 在途可黄单，物理塔出现前不假成交。
+        self.assertTrue(new_base_survival_cannon_ok(True, 0, 1))
+        # 已有物理塔→ 回归常规纪律
         self.assertFalse(new_base_survival_cannon_ok(True, 1, 0))
-        self.assertFalse(new_base_survival_cannon_ok(True, 0, 1))
         # 在建 Nexus 走 O364-② 的 fb_fund 豁免,不走本闸
         self.assertFalse(new_base_survival_cannon_ok(False, 0, 0))
 
@@ -6648,15 +6651,32 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(nexus_first_expand_fund_at("zerg", "timing"), 220.0)
 
     def test_zero_tower_new_base_extends_pylon_survival_cap(self):
-        # O493:零塔(含零在途)才开放补电生存席位。
+        # O493/O494:零物理塔实体才开放补电生存席位；在途不假成交。
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 0))
+        self.assertTrue(new_base_defense_pylon_survival_ok(0, 1))
         self.assertFalse(new_base_defense_pylon_survival_ok(1, 0))
-        self.assertFalse(new_base_defense_pylon_survival_ok(0, 1))
         # 实机边界:常规3根已封顶，生存口径仍可补到5根。
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
         self.assertFalse(local_defense_pylon_capped(4, survival_exempt=True))
         self.assertTrue(local_defense_pylon_capped(5, survival_exempt=True))
+        self.assertFalse(zerg_macro_cannon_dispatch_capped(
+            macro_cap_reached=True, survival_exempt=True,
+        ))
+        self.assertTrue(zerg_macro_cannon_dispatch_capped(
+            macro_cap_reached=True, survival_exempt=False,
+        ))
+
+    def test_healthy_expand_controller_gets_priority(self):
+        self.assertTrue(healthy_expand_should_prioritize(
+            healthy_expand_active=True, expansion_to=4, current_bases=3,
+        ))
+        self.assertFalse(healthy_expand_should_prioritize(
+            healthy_expand_active=False, expansion_to=4, current_bases=3,
+        ))
+        self.assertFalse(healthy_expand_should_prioritize(
+            healthy_expand_active=True, expansion_to=3, current_bases=3,
+        ))
 
     def test_nexus_priority_fund_lost_base(self):
         self.assertEqual(
@@ -7268,10 +7288,10 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertTrue(
-            zerg_macro_economic_air_support_ready(voidrays_onfield=2)
+            zerg_macro_economic_air_support_ready(voidrays_onfield=8)
         )
         self.assertFalse(
-            zerg_macro_economic_air_support_ready(voidrays_onfield=1)
+            zerg_macro_economic_air_support_ready(voidrays_onfield=7)
         )
         self.assertTrue(
             zerg_macro_conversion_suppresses_primary(

@@ -245,6 +245,7 @@ from bot.production_plans import (
     local_defense_pylon_capped,
     new_base_defense_pylon_survival_ok,
     healthy_mining_sufficient_to_stop_extra,
+    healthy_expand_should_prioritize,
     nexus_first_expand_fund_at,
     nexus_priority_fund_active,
     nexus_fund_probe_hard_floor,
@@ -311,6 +312,7 @@ from bot.production_plans import (
     zerg_macro_worker_cap,
     zerg_macro_corruptor_sticky_window,
     zerg_macro_cannon_capped,
+    zerg_macro_cannon_dispatch_capped,
     zerg_rush_late_expand_blocked,
     pick_safest_rebuild_expansion,
     terran_post_rebuild_recovery_active,
@@ -2851,6 +2853,11 @@ class ProductionManager(Manager):
                         # 到位等钱)—— EC 非 prioritize 要全值 400,
                         # 矿窗一帧后永不派工(o340a game_01/05 在途0 实证)
                         prioritize=_preposition
+                        or healthy_expand_should_prioritize(
+                            healthy_expand_active=self._o381_healthy_expand_active,
+                            expansion_to=_expansion_to,
+                            current_bases=self.ai.townhalls.amount,
+                        )
                         or self._o189_forced_expand
                         or (
                             self._o381_nexus_fund_active
@@ -11626,18 +11633,21 @@ class ProductionManager(Manager):
                 ),
             ):
                 return "carrier_support_cannon_cap"
-            if zerg_macro_cannon_capped(
-                opp_race=self._opp_race,
-                ai_build=self._ai_build,
-                fleet_onfield=(
-                    self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.TEMPEST, include_pending=False
-                    )
-                    + self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.CARRIER, include_pending=False
-                    )
+            if zerg_macro_cannon_dispatch_capped(
+                macro_cap_reached=zerg_macro_cannon_capped(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    fleet_onfield=(
+                        self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.TEMPEST, include_pending=False
+                        )
+                        + self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.CARRIER, include_pending=False
+                        )
+                    ),
+                    cannons=_macro_cannons_now,
                 ),
-                cannons=_macro_cannons_now,
+                survival_exempt=survival_exempt,
             ):
                 return "zerg_macro_capped"
         # O383-③(o382d g1):Nexus 成交后的120s先重建核心产能。
