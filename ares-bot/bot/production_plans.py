@@ -7324,7 +7324,7 @@ def zerg_macro_emergency_gas_pull(
     current_bases: int = 99,
     min_time: float = 900.0,
     gas_floor: float = 800.0,
-    mineral_ceiling: float = 200.0,
+    mineral_ceiling: float = 400.0,
 ) -> bool:
     """O430:Macro高气低矿危机绕过O359的30s冷却。"""
     effective_gas_floor = 600.0 if current_bases <= 3 else gas_floor
@@ -7880,6 +7880,13 @@ def zerg_macro_stargate_capped(
     )
 
 
+def zerg_macro_stargate_hard_capped(
+    *, opp_race: str, ai_build: str, stargates: int, cap: int = 5,
+) -> bool:
+    """O497:Zerg Macro已验证五星门足够成型，全通道禁止第6+座。"""
+    return opp_race == "zerg" and ai_build == "macro" and stargates >= cap
+
+
 def zerg_macro_maxed_stargate_capped(
     *, opp_race: str, ai_build: str, supply_used: float, stargates: int,
     tempests: int, voidrays: int, supply_floor: float = 195.0,
@@ -8020,11 +8027,14 @@ def zerg_macro_third_fund_blocks_static(
 
 
 def new_base_cannon_fund_pauses_spawn(
-    *, fund_active: bool, ground_defenders: int,
-    defender_floor: int = 12,
+    *, fund_active: bool, ground_defenders: int, minerals: float = 0.0,
+    defender_floor: int = 12, cannon_cost: float = 150.0,
 ) -> bool:
-    """O478:首塔基金仅在12地面守军成型后停军；薄军局边产兵边钉塔。"""
-    return fund_active and ground_defenders >= defender_floor
+    """O478/O497:只有真正缺首塔的150矿时才停军；非资金故障不停产。"""
+    return (
+        fund_active and ground_defenders >= defender_floor
+        and minerals < cannon_cost
+    )
 
 
 def zerg_macro_expansion_blocked(

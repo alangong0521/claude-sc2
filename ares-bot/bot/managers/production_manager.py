@@ -271,6 +271,7 @@ from bot.production_plans import (
     terran_power_fourth_before_fleet_blocked,
     terran_power_stargate_capped,
     zerg_macro_stargate_capped,
+    zerg_macro_stargate_hard_capped,
     zerg_macro_maxed_stargate_capped,
     terran_pressure_rebuild_fund_bypassed,
     zerg_macro_rebuild_fund_bypassed,
@@ -3256,6 +3257,7 @@ class ProductionManager(Manager):
             if new_base_cannon_fund_pauses_spawn(
                 fund_active=True,
                 ground_defenders=_cannon_fund_ground,
+                minerals=self.ai.minerals,
             ):
                 _spawn_pause = _spawn_pause or "new_base_cannon_fund"
         if terran_precontact_ground_pause(
@@ -5777,6 +5779,11 @@ class ProductionManager(Manager):
             (self._fleet_transitioned or self._first_fleet_seen())
             and self._fb_entities_now > 0
             and self._first_fleet_seen()
+            and not zerg_macro_stargate_hard_capped(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                stargates=_sg_total_o218,
+            )
             and not zerg_macro_maxed_stargate_capped(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -13511,7 +13518,12 @@ class ProductionManager(Manager):
         if (
             sid == UnitID.STARGATE
             and (
-                zerg_macro_maxed_stargate_capped(
+                zerg_macro_stargate_hard_capped(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    stargates=have,
+                )
+                or zerg_macro_maxed_stargate_capped(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     supply_used=self.ai.supply_used,
@@ -13803,7 +13815,12 @@ class ProductionManager(Manager):
         if (
             sid == UnitID.STARGATE
             and (
-                zerg_macro_maxed_stargate_capped(
+                zerg_macro_stargate_hard_capped(
+                    opp_race=self._opp_race,
+                    ai_build=self._ai_build,
+                    stargates=have,
+                )
+                or zerg_macro_maxed_stargate_capped(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
                     supply_used=self.ai.supply_used,

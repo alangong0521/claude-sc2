@@ -317,6 +317,7 @@ from bot.production_plans import (  # noqa: E402
     terran_power_fourth_before_fleet_blocked,
     terran_power_stargate_capped,
     zerg_macro_stargate_capped,
+    zerg_macro_stargate_hard_capped,
     zerg_macro_maxed_stargate_capped,
     terran_pressure_rebuild_fund_bypassed,
     zerg_macro_rebuild_fund_bypassed,
@@ -7369,7 +7370,13 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro", now=900.0,
-                current_bases=3, vespene=600.0, minerals=100.0,
+                current_bases=3, vespene=600.0, minerals=399.9,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_emergency_gas_pull(
+                opp_race="zerg", ai_build="macro", now=900.0,
+                current_bases=3, vespene=600.0, minerals=400.0,
             )
         )
         self.assertFalse(
@@ -7885,10 +7892,13 @@ class TestO381Plans(unittest.TestCase):
             fund_active=True, structure_name="NEXUS"
         ))
         self.assertTrue(new_base_cannon_fund_pauses_spawn(
-            fund_active=True, ground_defenders=12
+            fund_active=True, ground_defenders=12, minerals=149.9
         ))
         self.assertFalse(new_base_cannon_fund_pauses_spawn(
-            fund_active=True, ground_defenders=11
+            fund_active=True, ground_defenders=11, minerals=0.0
+        ))
+        self.assertFalse(new_base_cannon_fund_pauses_spawn(
+            fund_active=True, ground_defenders=12, minerals=150.0
         ))
         self.assertEqual(
             zerg_macro_expansion_cap(
@@ -7949,6 +7959,12 @@ class TestO381Plans(unittest.TestCase):
                 stargates=3, fleet_onfield=4,
             )
         )
+        self.assertTrue(zerg_macro_stargate_hard_capped(
+            opp_race="zerg", ai_build="macro", stargates=5,
+        ))
+        self.assertFalse(zerg_macro_stargate_hard_capped(
+            opp_race="zerg", ai_build="macro", stargates=4,
+        ))
         self.assertTrue(zerg_macro_maxed_stargate_capped(
             opp_race="zerg", ai_build="macro", supply_used=195,
             stargates=5, tempests=16, voidrays=8,
