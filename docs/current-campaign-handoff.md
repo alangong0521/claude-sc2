@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-26（北京时间，O493完整闭环后）
+更新时间：2026-08-26（北京时间，O494完整闭环后）
 
 ## 固定攻坚顺序
 
@@ -14,50 +14,52 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O494尚未启动。
-- 最新战术闭环：`5e6604c o493 提前扩张并贯通零塔供电`。
-- O493代码、测试和战报已本地提交；本文档提交后工作区应为clean。
+- 当前无正在运行的对局；O495尚未启动。
+- 最新战术闭环：`199cebb o494 满编虚空护航并兑现健康扩张`。
+- O494代码、测试和战报已本地提交；本文档提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O489-O493：五局均Defeat，即 **0胜5负**；当前连胜**0**。
+- 最近5局 O490-O494：五局均Defeat，即 **0胜5负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O493闭环）：**948 passed, 1 skipped**；定向
-  `test_production_plans.py + test_push_gate.py`为**632 passed**，py_compile与
+- 最新测试基线（O494闭环）：**949 passed, 1 skipped**；定向
+  `test_production_plans.py + test_push_gate.py`为**633 passed**，py_compile与
   production/voidray/combat/main import smoke通过。
 
-## O493 对局结果与关键结论
+## O494 对局结果与关键结论
 
-- 正式有效`o493-vh-zerg-macro/game_01`：**Defeat 1194.9s**，墙钟336s，
-  实测约3.56×实时速度，无运行错误。
-- autopsy、23个关键state与replay基地时间线已完成。我方二/三矿开工
-  229.2/491.6s；电脑扩到1065.3s。
-- 二矿较O484/O485胜局约148s慢85s；三矿在521.8/551.9s补电均被
-  `pylon_local_cap`拦下，563s遧17地面波，712s遧18地面+17空军波掉矿。
-- 600s已4主舰，但真转换仍吃650s/5舰旧门，698s才下首个虚空订单、
-  735s首艘成型，晚于711s的11腐化+6飞龙波。
+- 正式有效`o494-vh-zerg-macro/game_01`：**Defeat 1910.5s**，墙钟675s，
+  实测约2.83×实时速度，无运行错误。
+- autopsy、16个关键state与replay基地时间线已完成。我方二/三矿开工
+  147.9/387.0s，但整局未落四矿；电脑扩到1871.8s。
+- 956-1575s长期12暴风，但虚空从8艘掉到1-3艘后仍在1030/1107/1243/
+  1397/1562s反复O390。1562s再出门后，1579s显形18腐化+5大龙，
+  1599s暴风12→5，1615s掉矿。
+- 三矿在732-1596s多次物理零塔，1505/1536/1566s首塔仍被
+  `zerg_macro_capped`拦下。930.9s已触发健康扩张，但EC无prioritize，
+  5星门/6兵营使存款永远不到400。
 
-## O493 已完整闭环
+## O494 已完整闭环
 
-1. Zerg Macro首扩独占基金220→150s。
-2. 零塔新矿补电继承生存豁免；常规3水晶帽不变，生存口径可到5。
-3. 虚空真转换门650s/5舰→600s/4舰，与预置目标门对齐。
-4. 测试基线为**948 passed, 1 skipped**，定向**632 passed**；py_compile与
-   production/voidray/combat/main import smoke通过。提交为`5e6604c`，未push。
+1. O390实场虚空屏障2→8；7不出击、8才放行。
+2. 零物理塔保护持有到实体出现；在途不假成交，首塔跳过Macro常规帽。
+3. 健康扩张ExpansionController强制prioritize，确保四矿Nexus成交。
+4. 测试基线为**949 passed, 1 skipped**，定向**633 passed**；py_compile与
+   production/voidray/combat/main import smoke通过。提交为`199cebb`，未push。
 
 ## 接手后立即执行
 
-1. 若用户要求继续，确认工作区clean后启动O494，不再修改O493闭环。
+1. 若用户要求继续，确认工作区clean后启动O495，不再修改O494闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、
-   战报与本地提交后才能继续O495。
+   战报与本地提交后才能继续O496。
 
-## O494 实机验收重点（若继续）
+## O495 实机验收重点（若继续）
 
-1. 二矿开工回到约150s，不再拖到220s以后。
-2. 三矿局部3水晶却零塔时，第4/5根救援水晶与首塔链能闭环。
-3. 600s且已4主舰时开始虚空转换，首虚空显著早于735s。
-4. 保住三矿并重新争取胜局、开启连胜。
+1. 实场虚空<8时不再O390，屏障恢复到8才出击。
+2. 零物理塔矿的首塔真正落地，不再被在途记录/常规帽假拦截。
+3. 12暴风且健康矿区不足后落四矿，不再长期卡三矿。
+4. 保住主舰与经济，重新争取胜局、开启连胜。
 
 启动命令：
 
@@ -66,7 +68,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o494-vh-zerg-macro --replay
+  -n 1 --tag o495-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
