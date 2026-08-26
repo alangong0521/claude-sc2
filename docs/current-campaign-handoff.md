@@ -1,6 +1,6 @@
 # VeryHard carrier 严格认证：当前短交接
 
-更新时间：2026-08-25（O488 完整闭环后，O489 启动前）
+更新时间：2026-08-25（O489 完整闭环后，O490 启动前）
 
 ## 固定攻坚顺序
 
@@ -14,45 +14,45 @@ Terran Macro 已完成严格认证：O414b/O415b/O416b 三连胜。
 ## 当前状态
 
 - 分支：`develop`。
-- 当前无正在运行的对局；O489 尚未启动。
-- 最新战术闭环：`73b0745 o488 零塔基地保留双硬账名额`。
-- O488代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
+- 当前无正在运行的对局；O490 尚未启动。
+- 最新战术闭环：`f1f1a7b o489 三矿后预置机械台并提前首波包`。
+- O489代码、测试和战报均已本地提交；本交接提交后工作区应为clean。
 - 用户已明确：不用处理或重试 GitHub push，保留本地 commit 并持续推进。
 - 当前主目标仍是 Zerg Macro 严格认证。
-- 最近5局 O484-O488：`Victory / Victory / Defeat / Defeat / Defeat`，即
-  **2胜3负**；当前连胜**0**。
+- 最近5局 O485-O489：`Victory / Defeat / Defeat / Defeat / Defeat`，即
+  **1胜4负**；当前连胜**0**。
 - 认证要求仍未达成：最近5局至少3胜且必须3连胜。
-- 最新测试基线（O488闭环）：**946 passed, 1 skipped**；定向
+- 最新测试基线（O489闭环）：**946 passed, 1 skipped**；定向
   `test_production_plans.py + test_push_gate.py`为**630 passed**，py_compile与
   voidray/production/combat/main import smoke通过。
 
-## O488 对局结果与关键结论
+## O489 对局结果与关键结论
 
-- 正式有效`o488-vh-zerg-macro/game_01`：**Defeat 1381.5s**，无运行错误；
+- 正式有效`o489-vh-zerg-macro/game_01`：**Defeat 1344.9s**，无运行错误；
   autopsy、12点state与replay基地时间线均完成。
-- 三矿后长期8主舰，但第三矿630-1051s持续零塔；全局11塔时cap+1已满。
-- 偶尔派出首塔后，在途状态又使O443撤单；1036/1040s损失5暴风并掉矿。
+- 526-550s首波峰值25地面，首不朽562s才出现；首波前地面包来不及成型。
+- 后段恢复10主舰后仍因经济先损而连续崩塌。
 
-## O488 已完整闭环
+## O489 已完整闭环
 
-1. survival派工溢出cap+1→cap+2。
-2. 每个物理零塔基地保留2个硬账名额，最多两个基地。
-3. 零塔判据忽略在途，直到物理塔实体出现才退出保护。
+1. 三矿后380s预置机械台。
+2. 不朽扩编520→480s。
+3. 狂热预置520→500s，目标仍6。
 4. 测试基线仍为**946 passed, 1 skipped**，定向**630 passed**；py_compile与
-   tempest/voidray/production/combat/main import smoke通过。提交为`73b0745`，未push。
+   tempest/voidray/production/combat/main import smoke通过。提交为`f1f1a7b`，未push。
 
 ## 接手后立即执行
 
-1. 确认工作区clean后启动O489，不再修改O488闭环。
+1. 确认工作区clean后启动O490，不再修改O489闭环。
 2. 对局结束后一次性完成autopsy summary、8-12个state关键帧和replay基地
    时间线。
 3. 根据有效样本落地至少3项有数据依据且互相区分的优化，完成测试、战报与
-   本地提交后才能继续O490。
+   本地提交后才能继续O491。
 
-## O489 实机验收重点
+## O490 实机验收重点
 
-1. 第三矿首塔派工不被O443撤回并真正落地。
-2. 经济不再因长期裸矿掉链。
+1. 首不朽提前，500s起6狂热接住25地面峰值。
+2. 保住三矿并恢复16暴风+8虚空强编成。
 3. 重新开启连胜。
 4. 若进入终局，验收16点20s轮转清场。
 5. 重新争取胜局并开启连胜。
@@ -64,7 +64,7 @@ cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o489-vh-zerg-macro --replay
+  -n 1 --tag o490-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
