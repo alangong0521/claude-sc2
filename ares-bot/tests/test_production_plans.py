@@ -2101,19 +2101,21 @@ class TestTerminalCleanup(unittest.TestCase):
         self.assertEqual(terminal_cleanup_patrol_limit("terran", "macro"), 6)
         self.assertEqual(terminal_cleanup_patrol_lane("VOIDRAY", 6), 1)
         self.assertEqual(terminal_cleanup_patrol_lane("OBSERVER", 6), 5)
+        self.assertEqual(terminal_cleanup_patrol_lane("ZEALOT", 8), 6)
+        self.assertEqual(terminal_cleanup_patrol_lane("ARCHON", 8), 7)
         self.assertEqual(
             terminal_cleanup_patrol_lane("VOIDRAY", 6, phase=2), 3
         )
-        self.assertEqual(terminal_cleanup_patrol_phase(2.9), 0)
-        self.assertEqual(terminal_cleanup_patrol_phase(3.0), 1)
+        self.assertEqual(terminal_cleanup_patrol_phase(29.9), 0)
+        self.assertEqual(terminal_cleanup_patrol_phase(30.0), 1)
         self.assertTrue(
             terminal_cleanup_patrol_advance(
-                visible=False, now=103.0, selected_at=100.0
+                visible=False, now=130.0, selected_at=100.0
             )
         )
         self.assertFalse(
             terminal_cleanup_patrol_advance(
-                visible=False, now=102.9, selected_at=100.0
+                visible=False, now=129.9, selected_at=100.0
             )
         )
 

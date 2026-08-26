@@ -14238,3 +14238,21 @@ Terran Macro：
 4. `py_compile`通过；定向 **630 passed**；完整项目 **946 passed, 1 skipped**；
    tempest/voidray/production/combat/main import smoke通过。下一局验收：首不朽提前、
    500s起6狂热接住25地面峰值，保住三矿重新争胜。
+
+## O490 Zerg Macro 第七十七轮（Defeat 1587.5s；3秒终局轮转导致远端yo-yo）
+
+- 正式有效 **Defeat 1587.5s**，无运行错误。autopsy、12点state与录像基地时间线
+  完成。首不朽482s，提速生效；我方三矿393.8s，后段恢复至16主舰。
+- 1100s敌军信用0、腐化信用1触发O403，但3秒并行/串行轮换使舰队未抵达远端点
+  就反复换目标；电脑1119s偷偷重建Hatchery并恢复，随后1168s波打回经济。
+- 终局清场误优化把已赢态翻回败局。最近5局O486-O490为 **0胜5负**、连胜0。
+
+### O490 已落地（有效败局的3项终局目标持有优化）
+
+1. **并行lane轮转3→30s**：给暴风/虚空跨图抵达时间，29.9/30s边界已测。
+2. **串行巡逻超时3→30s**：未揭视野前持有目标30s，避免yo-yo。
+3. **狂热/执政官分配独立lane 6/7**：不再与暴风默认lane0重叠，扩大并行覆盖；
+   兵种lane边界已测。
+4. 32点覆盖与敌侧优先顺序保留；`py_compile`通过；定向 **630 passed**；完整项目
+   **946 passed, 1 skipped**；tempest/voidray/production/combat/main import smoke
+   通过。下一局验收：O403后舰队真正抵达隐藏重建点并结束比赛。

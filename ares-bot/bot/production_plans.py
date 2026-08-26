@@ -3173,23 +3173,25 @@ def terminal_cleanup_patrol_lane(
         "IMMORTAL": 3,
         "HIGHTEMPLAR": 4,
         "OBSERVER": 5,
+        "ZEALOT": 6,
+        "ARCHON": 7,
     }
     return (order.get(str(unit_name).upper(), 0) + max(0, phase)) % lane_count
 
 
 def terminal_cleanup_patrol_phase(
-    now: float, interval: float = 3.0
+    now: float, interval: float = 30.0
 ) -> int:
-    """O464/O485:每3s轮转并行lane，加速满编舰队搜残。"""
+    """O464/O490:每30s轮转并行lane，给远端舰队足够抵达时间。"""
     if interval <= 0:
         return 0
     return max(0, int(now // interval))
 
 
 def terminal_cleanup_patrol_advance(
-    *, visible: bool, now: float, selected_at: float, timeout: float = 3.0
+    *, visible: bool, now: float, selected_at: float, timeout: float = 30.0
 ) -> bool:
-    """O456/O485:串行巡逻点3s未揭视野即换点。"""
+    """O456/O490:串行巡逻点30s未揭视野才换点，避免远端目标yo-yo。"""
     return visible or now - selected_at >= timeout
 
 
