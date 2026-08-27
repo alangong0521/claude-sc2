@@ -11118,6 +11118,9 @@ class ProductionManager(Manager):
                     unit_type_id=UnitID.CARRIER, include_pending=False
                 )
             ),
+            voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
+            ),
         )
 
     def _want_dynamic_expand(self) -> bool:
@@ -11142,6 +11145,9 @@ class ProductionManager(Manager):
                 + self.manager_mediator.get_own_unit_count(
                     unit_type_id=UnitID.CARRIER, include_pending=False
                 )
+            ),
+            voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
             ),
             vespene=self.ai.vespene,
         ):

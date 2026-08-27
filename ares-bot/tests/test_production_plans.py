@@ -7685,6 +7685,21 @@ class TestO381Plans(unittest.TestCase):
             fund_active=True, vespene=149.9, current_bases=2,
             peak_bases=3, primary_fleet_onfield=1, max_bases=4,
         ), 400.0)
+        self.assertFalse(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=2, peak_bases=3,
+            primary_fleet_onfield=10, voidrays_onfield=7,
+            max_bases=4, minerals=400.0, vespene=500.0,
+        ))
+        self.assertTrue(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=2, peak_bases=3,
+            primary_fleet_onfield=10, voidrays_onfield=8,
+            max_bases=4, minerals=400.0, vespene=500.0,
+        ))
+        self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
+            fund_active=True, vespene=500.0, current_bases=2,
+            peak_bases=3, primary_fleet_onfield=10,
+            voidrays_onfield=7, max_bases=4,
+        ), 250.0)
         self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4
