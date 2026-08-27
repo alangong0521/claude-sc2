@@ -317,6 +317,7 @@ from bot.production_plans import (
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_voidray_fund_expand_due,
     zerg_macro_voidray_rebuild_mineral_reserve,
+    zerg_macro_voidray_direct_purchase_allowed,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -6511,7 +6512,16 @@ class ProductionManager(Manager):
             if _o507_rebuild_voidray:
                 _o372_train = (
                     UnitID.VOIDRAY
-                    if self.ai.can_afford(UnitID.VOIDRAY)
+                    if (
+                        self.ai.can_afford(UnitID.VOIDRAY)
+                        and zerg_macro_voidray_direct_purchase_allowed(
+                            fund_active=self._o508_voidray_rebuild_fund_active,
+                            minerals=self.ai.minerals,
+                            mineral_reserve=(
+                                self._voidray_rebuild_mineral_reserve()
+                            ),
+                        )
+                    )
                     else None
                 )
             else:
@@ -7444,6 +7454,11 @@ class ProductionManager(Manager):
             and (
                 not self._o381_nexus_fund_active
                 or self._o508_voidray_rebuild_fund_active
+            )
+            and zerg_macro_voidray_direct_purchase_allowed(
+                fund_active=self._o508_voidray_rebuild_fund_active,
+                minerals=self.ai.minerals,
+                mineral_reserve=self._voidray_rebuild_mineral_reserve(),
             )
             and self.ai.can_afford(UnitID.VOIDRAY)
         ):
@@ -11094,6 +11109,7 @@ class ProductionManager(Manager):
             vespene=self.ai.vespene,
             current_bases=self.ai.townhalls.amount,
             max_bases=max_bases,
+            peak_bases=self._peak_townhalls,
         )
 
     def _want_dynamic_expand(self) -> bool:
@@ -11110,6 +11126,7 @@ class ProductionManager(Manager):
             current_bases=self.ai.townhalls.amount,
             max_bases=_o510_max_bases,
             minerals=self.ai.minerals,
+            peak_bases=self._peak_townhalls,
             vespene=self.ai.vespene,
         ):
             return True

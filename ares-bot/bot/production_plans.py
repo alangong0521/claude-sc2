@@ -7471,15 +7471,17 @@ def zerg_macro_voidray_fund_expand_due(
     current_bases: int,
     max_bases: int | None,
     minerals: float,
+    peak_bases: int = 0,
     vespene: float = 9999.0,
     reserve: float = 250.0,
     nexus_cost: float = 400.0,
     voidray_gas_cost: float = 150.0,
 ) -> bool:
     """O510/O511:气够时花650余额扩；气枯时400矿直接开新气源。"""
+    recovery_needed = current_bases < peak_bases
     threshold = (
         nexus_cost
-        if vespene < voidray_gas_cost
+        if recovery_needed or vespene < voidray_gas_cost
         else reserve + nexus_cost
     )
     return (
@@ -7496,6 +7498,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     vespene: float,
     current_bases: int,
     max_bases: int | None,
+    peak_bases: int = 0,
     voidray_reserve: float = 250.0,
     nexus_reserve: float = 400.0,
     voidray_gas_cost: float = 150.0,
@@ -7503,12 +7506,30 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     """O511:气枯且还能扩矿时，屏障基金临时改攒400 Nexus。"""
     if (
         fund_active
-        and vespene < voidray_gas_cost
+        and (current_bases < peak_bases or vespene < voidray_gas_cost)
         and max_bases is not None
         and current_bases < max_bases
     ):
         return nexus_reserve
     return voidray_reserve
+
+
+def zerg_macro_voidray_direct_purchase_allowed(
+    *,
+    fund_active: bool,
+    minerals: float,
+    mineral_reserve: float,
+    voidray_cost: float = 250.0,
+) -> bool:
+    """O512:常态250即买虚空；丢矿/气枯400预留时先留Nexus，再用650余额。"""
+    if not fund_active:
+        return True
+    threshold = (
+        voidray_cost
+        if mineral_reserve <= voidray_cost
+        else mineral_reserve + voidray_cost
+    )
+    return minerals >= threshold
 
 
 def zerg_macro_ground_screen_needed(

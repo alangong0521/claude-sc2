@@ -285,6 +285,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_voidray_fund_expand_due,
     zerg_macro_voidray_rebuild_mineral_reserve,
+    zerg_macro_voidray_direct_purchase_allowed,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -7641,6 +7642,23 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
             fund_active=True, vespene=150.0, current_bases=2, max_bases=4,
         ), 250.0)
+        self.assertTrue(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=2, peak_bases=3,
+            max_bases=4, minerals=400.0, vespene=500.0,
+        ))
+        self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
+            fund_active=True, vespene=500.0, current_bases=2,
+            peak_bases=3, max_bases=4,
+        ), 400.0)
+        self.assertFalse(zerg_macro_voidray_direct_purchase_allowed(
+            fund_active=True, minerals=649.9, mineral_reserve=400.0,
+        ))
+        self.assertTrue(zerg_macro_voidray_direct_purchase_allowed(
+            fund_active=True, minerals=650.0, mineral_reserve=400.0,
+        ))
+        self.assertTrue(zerg_macro_voidray_direct_purchase_allowed(
+            fund_active=True, minerals=250.0, mineral_reserve=250.0,
+        ))
         self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4
