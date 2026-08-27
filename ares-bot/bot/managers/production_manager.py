@@ -129,6 +129,7 @@ from bot.production_plans import (
     terran_timing_gas_stop_blocked,
     gas_to_minerals_released,
     gas_pull_window_expired,
+    gas_pull_rearm_allowed,
     townhall_skips_placement,
     fb_fund_window,
     fb_fund_probe_yield,
@@ -270,7 +271,9 @@ from bot.production_plans import (
     terminal_cleanup_profile,
     terminal_cleanup_production_latched,
     terminal_cleanup_static_dispatch_plan,
+    terminal_cleanup_static_guard_allowed,
     least_recent_gas_target_index,
+    zerg_macro_opening_cannon_routes,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -4041,6 +4044,11 @@ class ProductionManager(Manager):
                 # O324-②:银行熔断(矿≥500+塔<3,存款本身就是支付能力)
                 or _bank_rot
             )
+            # O506:O503只包住手工O337/F2入口，框架PSD仍在O403后
+            # 把炮塔15→26。整段注册统一服从生产终结latch。
+            and terminal_cleanup_static_guard_allowed(
+                self._terminal_cleanup_production_active()
+            )
             # O321(A 案):ZT opener 执行期 F2 整段噤声 —— 重写后的
             # CarrierOpenerZergTiming 自带完整防御链(forge+双塔+双电池+
             # 双兵营),presumed/unknown/sprint/无防各入口都会让 PSD 与
@@ -4882,6 +4890,15 @@ class ProductionManager(Manager):
             # 三槽并行把「补满前线塔阵」压进波间隙(~60s)。
             if _defenseless_base:
                 mor = max(mor, 3)
+            # O506:188.6s两名炮塔工同帧等钱；Macro早窗前两塔串行，
+            # 首塔实体形成后恢复既有threat/裸矿并发语义。
+            mor = zerg_macro_opening_cannon_routes(
+                mor,
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                now=self.ai.time,
+                cannon_entities=_o377_cn_total,
+            )
             # O207:Nexus/FB 资金窗期间，塔串行建造，避免多工人同时抽干
             # 让位资金。rush/威胁/timing 冲刺期已走多槽，不覆盖。
             # O268-③:裸矿补塔豁免串行(补防速度优先于资金窗整洁)。
@@ -9726,7 +9743,9 @@ class ProductionManager(Manager):
                 keep_gas=_zerg_macro_keep_gas,
                 emergency_pull=_zerg_macro_emergency_pull,
             )
-            and (not _gas_pull_cooling or _zerg_macro_emergency_pull)
+            # O506:60s保险丝于1087.8s强制复气，emergency在1087.9s
+            # 同帧旁路30s冷却重停，保险丝失效；冷却期一律不可重武装。
+            and gas_pull_rearm_allowed(_gas_pull_cooling)
         ):
             if not self._o358_gas_pull and event_throttle_ok(
                 self.ai.time, self._o359_gas_log_ts

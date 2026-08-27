@@ -3167,6 +3167,11 @@ def terminal_cleanup_static_dispatch_plan(
     return max(0, cannon_routes), bool(cannon_fund_open)
 
 
+def terminal_cleanup_static_guard_allowed(cleanup_active: bool) -> bool:
+    """O506:O403后连框架ProtossStaticDefence注册也必须停止。"""
+    return not cleanup_active
+
+
 def terminal_cleanup_limits(opp_race: str) -> tuple[int, int]:
     """O412:Terran残敌重建快，结构/工人阈值放宽以更早进入终结。"""
     return (15, 20) if opp_race == "terran" else (10, 12)
@@ -5041,6 +5046,27 @@ def fleet_no_recall_threshold(
     真正的大波(25+)照回。不满临界质量 → 原阈值 14 不变。
     """
     return overwhelming if fleet_count >= fleet_gate else base
+
+
+def zerg_macro_opening_cannon_routes(
+    requested_routes: int,
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    cannon_entities: int,
+    opening_until: float = 240.0,
+    serial_until: int = 2,
+) -> int:
+    """O506:Zerg Macro早窗前两座炮塔串行，避免多工同时等钱。"""
+    if (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now < opening_until
+        and cannon_entities < serial_until
+    ):
+        return min(requested_routes, 1)
+    return requested_routes
 
 
 def zerg_macro_push_recall_threshold(
@@ -8563,6 +8589,11 @@ def gas_pull_window_expired(
     后才允许再触发),防任何解除条件失效把停气钉成终局状态。
     """
     return pull_since is not None and now - pull_since >= window
+
+
+def gas_pull_rearm_allowed(cooling_down: bool) -> bool:
+    """O506:60s保险丝强制复气后的30s冷却不可被emergency旁路。"""
+    return not cooling_down
 
 
 def nexus_fund_hold_active(

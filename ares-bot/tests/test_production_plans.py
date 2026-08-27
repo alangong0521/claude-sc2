@@ -93,6 +93,7 @@ from bot.production_plans import (  # noqa: E402
     terran_timing_gas_stop_blocked,
     gas_to_minerals_released,
     gas_pull_window_expired,
+    gas_pull_rearm_allowed,
     townhall_skips_placement,
     fb_fund_window,
     fb_fund_probe_yield,
@@ -310,6 +311,7 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_profile,
     terminal_cleanup_production_latched,
     terminal_cleanup_static_dispatch_plan,
+    terminal_cleanup_static_guard_allowed,
     terminal_cleanup_target_class,
     terminal_cleanup_patrol_order,
     terminal_cleanup_patrol_limit,
@@ -425,6 +427,7 @@ from bot.production_plans import (  # noqa: E402
     fleet_gas_starved,
     fleet_no_recall_threshold,
     zerg_macro_push_recall_threshold,
+    zerg_macro_opening_cannon_routes,
     fleet_rebuild_cannon_cap,
     fleet_rebuild_window,
     fleet_stargate_reserve,
@@ -2076,6 +2079,8 @@ class TestTerminalCleanup(unittest.TestCase):
             ),
             (0, False),
         )
+        self.assertFalse(terminal_cleanup_static_guard_allowed(True))
+        self.assertTrue(terminal_cleanup_static_guard_allowed(False))
 
     def test_terran_uses_earlier_cleanup_limits(self):
         self.assertEqual(terminal_cleanup_limits("terran"), (15, 20))
@@ -3222,6 +3227,20 @@ class TestO113SlotAnchorAndRecall(unittest.TestCase):
         self.assertEqual(zerg_macro_push_recall_threshold(
             25, is_zerg_macro=False, ground_defenders=2,
         ), 25)
+
+    def test_zerg_macro_opening_cannons_serialize_first_two(self):
+        self.assertEqual(zerg_macro_opening_cannon_routes(
+            3, opp_race="zerg", ai_build="macro", now=188.6,
+            cannon_entities=0,
+        ), 1)
+        self.assertEqual(zerg_macro_opening_cannon_routes(
+            3, opp_race="zerg", ai_build="macro", now=188.6,
+            cannon_entities=2,
+        ), 3)
+        self.assertEqual(zerg_macro_opening_cannon_routes(
+            3, opp_race="zerg", ai_build="macro", now=240.0,
+            cannon_entities=0,
+        ), 3)
 
 
 class TestO114PoweredSlots(unittest.TestCase):
@@ -5163,6 +5182,10 @@ class TestO360MidGameEconomy(unittest.TestCase):
         # 连续停气 ≥60s → 棘轮保险丝(o359a 解除永不到达档)
         self.assertTrue(gas_pull_window_expired(100.0, 160.0))
         self.assertTrue(gas_pull_window_expired(100.0, 300.0))
+
+    def test_forced_gas_release_cooldown_cannot_be_bypassed(self):
+        self.assertFalse(gas_pull_rearm_allowed(True))
+        self.assertTrue(gas_pull_rearm_allowed(False))
 
 
 class TestO362TimingVacuumWindow(unittest.TestCase):
