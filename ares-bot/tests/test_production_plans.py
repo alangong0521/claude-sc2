@@ -276,9 +276,11 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_direct_train_needed,
     zerg_macro_voidray_target,
     zerg_macro_voidray_preemptive_active,
+    zerg_macro_voidray_preemptive_latched,
     zerg_macro_voidray_gas_reserve_active,
     zerg_macro_economic_air_support_ready,
     zerg_macro_conversion_suppresses_primary,
+    zerg_macro_fleet_rebuild_prefers_voidray,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -428,6 +430,7 @@ from bot.production_plans import (  # noqa: E402
     fleet_no_recall_threshold,
     zerg_macro_push_recall_threshold,
     zerg_macro_opening_cannon_routes,
+    zerg_macro_opening_cannon_dispatch_blocked,
     fleet_rebuild_cannon_cap,
     fleet_rebuild_window,
     fleet_stargate_reserve,
@@ -3241,6 +3244,18 @@ class TestO113SlotAnchorAndRecall(unittest.TestCase):
             3, opp_race="zerg", ai_build="macro", now=240.0,
             cannon_entities=0,
         ), 3)
+        self.assertTrue(zerg_macro_opening_cannon_dispatch_blocked(
+            opp_race="zerg", ai_build="macro", now=190.0,
+            physical_cannons=0, workers_en_route=1,
+        ))
+        self.assertFalse(zerg_macro_opening_cannon_dispatch_blocked(
+            opp_race="zerg", ai_build="macro", now=190.0,
+            physical_cannons=0, workers_en_route=0,
+        ))
+        self.assertFalse(zerg_macro_opening_cannon_dispatch_blocked(
+            opp_race="zerg", ai_build="macro", now=190.0,
+            physical_cannons=2, workers_en_route=1,
+        ))
 
 
 class TestO114PoweredSlots(unittest.TestCase):
@@ -7468,6 +7483,15 @@ class TestO381Plans(unittest.TestCase):
                 now=500.0, fleet_onfield=3
             )
         )
+        self.assertTrue(zerg_macro_voidray_preemptive_latched(
+            was_armed=False, now=500.0, fleet_onfield=3,
+        ))
+        self.assertTrue(zerg_macro_voidray_preemptive_latched(
+            was_armed=True, now=1000.0, fleet_onfield=1,
+        ))
+        self.assertFalse(zerg_macro_voidray_preemptive_latched(
+            was_armed=False, now=1000.0, fleet_onfield=1,
+        ))
         self.assertTrue(
             zerg_macro_voidray_gas_reserve_active(
                 conversion_active=True,
@@ -7545,6 +7569,20 @@ class TestO381Plans(unittest.TestCase):
                 voidrays_onfield=8, corruptor_credit=8,
             )
         )
+        self.assertTrue(
+            zerg_macro_voidray_conversion_active(
+                opp_race="zerg", ai_build="macro", corruptor_credit=0,
+                voidrays=4, voidray_target=8, preemptive_armed=True,
+            )
+        )
+        self.assertTrue(zerg_macro_fleet_rebuild_prefers_voidray(
+            opp_race="zerg", ai_build="macro", preemptive_armed=True,
+            voidrays_onfield=4,
+        ))
+        self.assertFalse(zerg_macro_fleet_rebuild_prefers_voidray(
+            opp_race="zerg", ai_build="macro", preemptive_armed=True,
+            voidrays_onfield=8,
+        ))
         self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4

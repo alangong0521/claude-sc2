@@ -5069,6 +5069,26 @@ def zerg_macro_opening_cannon_routes(
     return requested_routes
 
 
+def zerg_macro_opening_cannon_dispatch_blocked(
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    physical_cannons: int,
+    workers_en_route: int,
+    opening_until: float = 240.0,
+    serial_until: int = 2,
+) -> bool:
+    """O507:前两座塔未成实体时，全手工入口也只保留一名在途工。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now < opening_until
+        and physical_cannons < serial_until
+        and workers_en_route >= 1
+    )
+
+
 def zerg_macro_push_recall_threshold(
     normal_threshold: int,
     *,
@@ -7261,6 +7281,7 @@ def zerg_macro_voidray_conversion_active(
     voidray_target: int = 4,
     preempt_at: float = 500.0,
     preempt_fleet: int = 3,
+    preemptive_armed: bool = False,
 ) -> bool:
     """O433/O434/O441:4艘实际在场虚空成型前暂停新暴风/航母。
 
@@ -7274,6 +7295,7 @@ def zerg_macro_voidray_conversion_active(
         and ai_build == "macro"
         and (
             corruptor_credit >= corruptor_trigger
+            or preemptive_armed
             or (now >= preempt_at and fleet_onfield >= preempt_fleet)
         )
         and voidrays < voidray_target
@@ -7327,6 +7349,15 @@ def zerg_macro_voidray_preemptive_active(
     return now >= min_time and fleet_onfield >= min_fleet
 
 
+def zerg_macro_voidray_preemptive_latched(
+    *, was_armed: bool, now: float, fleet_onfield: int
+) -> bool:
+    """O507:预置门一旦500s/3主舰武装，主舰战损后不再自行关闭。"""
+    return was_armed or zerg_macro_voidray_preemptive_active(
+        now=now, fleet_onfield=fleet_onfield
+    )
+
+
 def zerg_macro_voidray_gas_reserve_active(
     *, conversion_active: bool, voidrays_onfield: int, vespene: float,
     minerals: float = 9999.0, field_floor: int = 8,
@@ -7367,6 +7398,23 @@ def zerg_macro_conversion_suppresses_primary(
             corruptor_credit >= 4
             and voidrays_onfield < voidray_rebuild_floor
         )
+    )
+
+
+def zerg_macro_fleet_rebuild_prefers_voidray(
+    *,
+    opp_race: str,
+    ai_build: str,
+    preemptive_armed: bool,
+    voidrays_onfield: int,
+    voidray_floor: int = 8,
+) -> bool:
+    """O507:Macro断档看门狗在已武装预置下先恢复虚空屏障。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and preemptive_armed
+        and voidrays_onfield < voidray_floor
     )
 
 

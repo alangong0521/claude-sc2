@@ -274,6 +274,7 @@ from bot.production_plans import (
     terminal_cleanup_static_guard_allowed,
     least_recent_gas_target_index,
     zerg_macro_opening_cannon_routes,
+    zerg_macro_opening_cannon_dispatch_blocked,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -308,8 +309,10 @@ from bot.production_plans import (
     zerg_macro_voidray_direct_train_needed,
     zerg_macro_voidray_target,
     zerg_macro_voidray_preemptive_active,
+    zerg_macro_voidray_preemptive_latched,
     zerg_macro_voidray_gas_reserve_active,
     zerg_macro_conversion_suppresses_primary,
+    zerg_macro_fleet_rebuild_prefers_voidray,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -583,6 +586,8 @@ class ProductionManager(Manager):
         # O439/O440:原始Archon合体命令锁；失败最多20s后重试。
         self._o439_archon_morph_retry_at: float = 0.0
         self._o443_voidray_direct_active: bool = False
+        # O507:500s/3主舰预置一旦武装，后续主舰战损/信用过期不关门。
+        self._o507_voidray_preempt_armed: bool = False
         self._o443_cannon_cancel_log_ts: float = 0.0
         # O503:完整 O403 安全门首次成立后，生产层跨残余结构/工人视野
         # 抖动保持让位；若主舰或180s敌军/腐化信用重新越线则解除。
@@ -6428,11 +6433,30 @@ class ProductionManager(Manager):
             fb_ready=self._fb_entities_now > 0,
             idle_ready_sg=len(_o372_idle_sg),
         ):
-            _o372_train = (
-                UnitID.CARRIER
-                if self.ai.can_afford(UnitID.CARRIER)
-                else (UnitID.TEMPEST if self.ai.can_afford(UnitID.TEMPEST) else None)
+            _o507_rebuild_voidray = zerg_macro_fleet_rebuild_prefers_voidray(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                preemptive_armed=self._o507_voidray_preempt_armed,
+                voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                ),
             )
+            if _o507_rebuild_voidray:
+                _o372_train = (
+                    UnitID.VOIDRAY
+                    if self.ai.can_afford(UnitID.VOIDRAY)
+                    else None
+                )
+            else:
+                _o372_train = (
+                    UnitID.CARRIER
+                    if self.ai.can_afford(UnitID.CARRIER)
+                    else (
+                        UnitID.TEMPEST
+                        if self.ai.can_afford(UnitID.TEMPEST)
+                        else None
+                    )
+                )
             if _o372_train is None:
                 # O373-④b(o372b g1 实证):断档但无钱不再静默 —— g1
                 # can_afford 不满足时静默跳过,败局永远静默;30s 节流
@@ -7231,15 +7255,19 @@ class ProductionManager(Manager):
         _support_voidrays_onfield = self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
         )
+        self._o507_voidray_preempt_armed = (
+            zerg_macro_voidray_preemptive_latched(
+                was_armed=self._o507_voidray_preempt_armed,
+                now=self.ai.time,
+                fleet_onfield=_support_fleet_onfield,
+            )
+        )
         _support_voidray_target = zerg_macro_voidray_target(
             visible_enemy_air=sum(
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
             ),
-            preemptive=zerg_macro_voidray_preemptive_active(
-                now=self.ai.time,
-                fleet_onfield=_support_fleet_onfield,
-            ),
+            preemptive=self._o507_voidray_preempt_armed,
         )
         _support_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -7249,6 +7277,7 @@ class ProductionManager(Manager):
             now=self.ai.time,
             fleet_onfield=_support_fleet_onfield,
             voidray_target=_support_voidray_target,
+            preemptive_armed=self._o507_voidray_preempt_armed,
         )
         _voidray_gas_reserve = zerg_macro_voidray_gas_reserve_active(
             conversion_active=_support_voidray_conversion,
@@ -7310,10 +7339,7 @@ class ProductionManager(Manager):
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
             ),
-            preemptive=zerg_macro_voidray_preemptive_active(
-                now=self.ai.time,
-                fleet_onfield=_support_fleet_onfield,
-            ),
+            preemptive=self._o507_voidray_preempt_armed,
         )
         _direct_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -7330,6 +7356,7 @@ class ProductionManager(Manager):
                 )
             ),
             voidray_target=_direct_voidray_target,
+            preemptive_armed=self._o507_voidray_preempt_armed,
         )
         self._o443_voidray_direct_active = zerg_macro_voidray_direct_train_needed(
             conversion_active=_direct_voidray_conversion,
@@ -7471,6 +7498,7 @@ class ProductionManager(Manager):
                                 include_pending=False,
                             )
                         ),
+                        preemptive_armed=self._o507_voidray_preempt_armed,
                     ),
                 ),
             )
@@ -10083,6 +10111,7 @@ class ProductionManager(Manager):
                     ),
                     now=self.ai.time,
                     fleet_onfield=_fleet_for_escort,
+                    preemptive_armed=self._o507_voidray_preempt_armed,
                 ),
             ),
         ):
@@ -10128,6 +10157,7 @@ class ProductionManager(Manager):
                         ),
                         now=self.ai.time,
                         fleet_onfield=_fleet_for_escort,
+                        preemptive_armed=self._o507_voidray_preempt_armed,
                     ),
                 ),
                 dynamic_cap=pivot_stalker_cap(_corruptors),
@@ -10157,10 +10187,7 @@ class ProductionManager(Manager):
                 1 for u in self.ai.enemy_units
                 if u.is_flying and is_combat_type(u.type_id)
             ),
-            preemptive=zerg_macro_voidray_preemptive_active(
-                now=self.ai.time,
-                fleet_onfield=_fleet_for_escort,
-            ),
+            preemptive=self._o507_voidray_preempt_armed,
         )
         _voidray_conversion_active = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -10170,6 +10197,7 @@ class ProductionManager(Manager):
             now=self.ai.time,
             fleet_onfield=_fleet_for_escort,
             voidray_target=_spawn_voidray_target,
+            preemptive_armed=self._o507_voidray_preempt_armed,
         )
         _voidray_normal_needed = zerg_macro_voidray_needed(
             opp_race=self._opp_race,
@@ -11717,6 +11745,21 @@ class ProductionManager(Manager):
             and self._terminal_cleanup_production_active()
         ):
             return "terminal_cleanup"
+        if sid == UnitID.PHOTONCANNON and (
+            zerg_macro_opening_cannon_dispatch_blocked(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                now=self.ai.time,
+                physical_cannons=sum(
+                    1 for s in self.ai.structures
+                    if s.type_id == UnitID.PHOTONCANNON
+                ),
+                workers_en_route=self.manager_mediator.get_building_counter[
+                    UnitID.PHOTONCANNON
+                ],
+            )
+        ):
+            return "opening_cannon_serial"
         if sid == UnitID.STARGATE:
             _power_sg_have = (
                 len(
