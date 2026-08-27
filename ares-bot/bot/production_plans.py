@@ -7446,12 +7446,41 @@ def zerg_macro_voidray_rebuild_fund_active(
 
 
 def zerg_macro_voidray_rebuild_blocks_spending(
-    active: bool, spending_class: str
+    active: bool,
+    spending_class: str,
+    *,
+    minerals: float = 0.0,
+    mineral_cost: float | None = None,
+    reserve: float = 250.0,
 ) -> bool:
-    """O508:虚空灾后基金拦普通兵/静态/升级/扩张，不拦供给/Nexus/虚空。"""
-    return active and str(spending_class).lower() in {
-        "spawn", "ground", "static", "upgrade", "expand", "support", "probe",
+    """O508/O510:基金保留250矿；明确成本的矿物消费只花超额余额。"""
+    blocked_class = str(spending_class).lower() in {
+        "spawn", "ground", "ground_mineral", "static", "upgrade",
+        "expand", "support", "probe",
     }
+    if not (active and blocked_class):
+        return False
+    if mineral_cost is not None and minerals >= reserve + mineral_cost:
+        return False
+    return True
+
+
+def zerg_macro_voidray_fund_expand_due(
+    *,
+    fund_active: bool,
+    current_bases: int,
+    max_bases: int | None,
+    minerals: float,
+    reserve: float = 250.0,
+    nexus_cost: float = 400.0,
+) -> bool:
+    """O510:虚空基金保留250后仍有400余额时强制开矿获取新气。"""
+    return (
+        fund_active
+        and max_bases is not None
+        and current_bases < max_bases
+        and minerals >= reserve + nexus_cost
+    )
 
 
 def zerg_macro_ground_screen_needed(

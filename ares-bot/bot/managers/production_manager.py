@@ -315,6 +315,7 @@ from bot.production_plans import (
     zerg_macro_fleet_rebuild_prefers_voidray,
     zerg_macro_voidray_rebuild_fund_active,
     zerg_macro_voidray_rebuild_blocks_spending,
+    zerg_macro_voidray_fund_expand_due,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -1600,7 +1601,10 @@ class ProductionManager(Manager):
             expansion_defense_guard_active(self._opp_race, self._ai_build)
             and not self._terminal_cleanup_production_active()
             and not zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "static"
+                self._o508_voidray_rebuild_fund_active,
+                "static",
+                minerals=self.ai.minerals,
+                mineral_cost=150.0,
             )
         ):
             for _exp_th in self.ai.townhalls:
@@ -4106,7 +4110,10 @@ class ProductionManager(Manager):
                 self._terminal_cleanup_production_active()
             )
             and not zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "static"
+                self._o508_voidray_rebuild_fund_active,
+                "static",
+                minerals=self.ai.minerals,
+                mineral_cost=150.0,
             )
             # O321(A 案):ZT opener 执行期 F2 整段噤声 —— 重写后的
             # CarrierOpenerZergTiming 自带完整防御链(forge+双塔+双电池+
@@ -7627,7 +7634,10 @@ class ProductionManager(Manager):
         if (
             not self._o381_nexus_fund_active
             and not zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "ground"
+                self._o508_voidray_rebuild_fund_active,
+                "ground_mineral",
+                minerals=self.ai.minerals,
+                mineral_cost=100.0,
             )
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
@@ -11072,8 +11082,23 @@ class ProductionManager(Manager):
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
         E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
         self._zt_pocket_expand_debug()  # O283d:激活判据节流记账(排查期)
+        _o510_max_bases = (
+            self._flow.auto_expand.max_bases
+            if self._flow.auto_expand is not None
+            else None
+        )
+        if zerg_macro_voidray_fund_expand_due(
+            fund_active=self._o508_voidray_rebuild_fund_active,
+            current_bases=self.ai.townhalls.amount,
+            max_bases=_o510_max_bases,
+            minerals=self.ai.minerals,
+        ):
+            return True
         if zerg_macro_voidray_rebuild_blocks_spending(
-            self._o508_voidray_rebuild_fund_active, "expand"
+            self._o508_voidray_rebuild_fund_active,
+            "expand",
+            minerals=self.ai.minerals,
+            mineral_cost=400.0,
         ):
             return False
         if self._terminal_cleanup_production_active():
@@ -11832,7 +11857,10 @@ class ProductionManager(Manager):
         if (
             sid in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
             and zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "static"
+                self._o508_voidray_rebuild_fund_active,
+                "static",
+                minerals=self.ai.minerals,
+                mineral_cost=self.ai.calculate_cost(sid).minerals,
             )
         ):
             return "voidray_rebuild_fund"
@@ -12895,7 +12923,10 @@ class ProductionManager(Manager):
         if hard_floor:
             _target = min(40, 22 * max(1, self.ai.townhalls.amount))
             if zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "probe"
+                self._o508_voidray_rebuild_fund_active,
+                "probe",
+                minerals=self.ai.minerals,
+                mineral_cost=50.0,
             ):
                 _target = min(_target, 12)
             if (
@@ -12908,7 +12939,10 @@ class ProductionManager(Manager):
             return
         if (
             zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "probe"
+                self._o508_voidray_rebuild_fund_active,
+                "probe",
+                minerals=self.ai.minerals,
+                mineral_cost=50.0,
             )
             and self.ai.supply_workers >= 12
         ):
