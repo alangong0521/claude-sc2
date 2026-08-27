@@ -3123,6 +3123,43 @@ def terminal_cleanup_active(
     )
 
 
+def terminal_cleanup_production_latched(
+    *,
+    was_active: bool,
+    active_now: bool,
+    fleet_count: int,
+    enemy_army_supply_credited: float,
+    credited_corruptors: int,
+    min_fleet: int = 16,
+    max_credited_supply: float = 24.0,
+    max_credited_corruptors: int = 2,
+) -> bool:
+    """O503:生产终结闸跨可见结构/工人抖动保持，硬威胁可解除。
+
+    O503 的战斗层在 1187s 安全进入 O403，但生产层因扫图重新看见
+    工人/结构而翻回 False，随后 1227/1242/1261s 又刷 O380/O384。
+    一旦完整安全门成立，生产让位不再被残余经济的视野抖动打断；若
+    主舰跌破底线、180s 敌军信用或腐化信用重新越线，则立即解除。
+    """
+    safety_holds = (
+        fleet_count >= min_fleet
+        and enemy_army_supply_credited <= max_credited_supply
+        and credited_corruptors <= max_credited_corruptors
+    )
+    return safety_holds and (was_active or active_now)
+
+
+def terminal_cleanup_static_dispatch_plan(
+    *, cleanup_active: bool,
+    cannon_routes: int,
+    cannon_fund_open: bool,
+) -> tuple[int, bool]:
+    """O503:进入终结时销掉未开工炮塔派工并关闭首塔基金。"""
+    if not cleanup_active:
+        return 0, False
+    return max(0, cannon_routes), bool(cannon_fund_open)
+
+
 def terminal_cleanup_limits(opp_race: str) -> tuple[int, int]:
     """O412:Terran残敌重建快，结构/工人阈值放宽以更早进入终结。"""
     return (15, 20) if opp_race == "terran" else (10, 12)
@@ -6736,12 +6773,13 @@ def local_defense_pylon_capped(
     pylons_near_base: int,
     cap: int = 3,
     survival_exempt: bool = False,
-    survival_cap: int = 7,
+    survival_cap: int = 9,
 ) -> bool:
-    """O385/O487/O498:常态局部3水晶；零塔分矿最多7根破死锁。
+    """O385/O487/O498/O503:常态局部3水晶；零塔分矿最多9根破死锁。
 
     O498 三矿在零塔豁免下持续命中 ``pylon_local_cap``，证明 5 根仍
-    未产生可用 2x2 带电槽。仅给零物理塔基地再开放两个候选锚点。
+    未产生可用 2x2 带电槽。O503 同一矿在 7 根上仍从 449s 空转至
+    终局；仅给零物理塔基地再开放两个候选锚点，首塔实体出现即恢复3。
     """
     effective_cap = survival_cap if survival_exempt else cap
     return pylons_near_base >= effective_cap

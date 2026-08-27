@@ -267,6 +267,8 @@ from bot.production_plans import (
     timing_carrier_transition_allowed,
     terminal_cleanup_active,
     terminal_cleanup_profile,
+    terminal_cleanup_production_latched,
+    terminal_cleanup_static_dispatch_plan,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -577,6 +579,10 @@ class ProductionManager(Manager):
         self._o439_archon_morph_retry_at: float = 0.0
         self._o443_voidray_direct_active: bool = False
         self._o443_cannon_cancel_log_ts: float = 0.0
+        # O503:完整 O403 安全门首次成立后，生产层跨残余结构/工人视野
+        # 抖动保持让位；若主舰或180s敌军/腐化信用重新越线则解除。
+        self._o503_terminal_cleanup_latched: bool = False
+        self._o503_terminal_static_reset: bool = False
         # O176:FB 已派工但买不起的让位信号,防御性初始化。
         self._fb_waiting: bool = False
         # O115-③:watchdog 开火记录(停滞确认的科技)——科技攒钱预留在
@@ -990,6 +996,55 @@ class ProductionManager(Manager):
                     "t": round(self.ai.time, 1),
                     "msg": "O383:Terran首接触,解除早期塔/地面上限",
                 })
+
+        # O503(o503 胜局):战斗层 1187s 已进 O403，生产层却因扫图
+        # 重新看见残余工人/结构而翻板，1227/1242/1261s 继续刷
+        # O380/O384。完整安全门成立后先销掉未开工炮塔派工和首塔
+        # 基金；硬敌军信用/腐化信用或主舰损失仍可解除 latch。
+        _terminal_cleanup_now = self._terminal_cleanup_production_active()
+        _terminal_cannon_routes = [
+            (tag, info)
+            for tag, info in list(
+                self.manager_mediator.get_building_tracker_dict.items()
+            )
+            if info[TRACKER_ID] == UnitID.PHOTONCANNON
+        ]
+        _terminal_cancel_routes, _terminal_clear_fund = (
+            terminal_cleanup_static_dispatch_plan(
+                cleanup_active=_terminal_cleanup_now,
+                cannon_routes=len(_terminal_cannon_routes),
+                cannon_fund_open=(self._o380_cannon_fund_key is not None),
+            )
+        )
+        if _terminal_cleanup_now and not self._o503_terminal_static_reset:
+            _tracker = self.manager_mediator.get_building_tracker_dict
+            for _tag, _info in _terminal_cannon_routes[:_terminal_cancel_routes]:
+                self.manager_mediator.get_building_counter[
+                    UnitID.PHOTONCANNON
+                ] -= 1
+                _tracker.pop(_tag, None)
+                if (_worker := self.ai.workers.find_by_tag(_tag)) is not None:
+                    self.manager_mediator.assign_role(
+                        tag=_tag, role=UnitRole.GATHERING
+                    )
+                    if self.ai.mineral_field:
+                        _worker.gather(self.ai.mineral_field.closest_to(_worker))
+            if _terminal_clear_fund:
+                self._o380_cannon_fund_key = None
+                self._o380_cannon_fund_since = 0.0
+                self._o380_cannon_fund_until = 0.0
+            self._o380_cannon_fund_active = False
+            self._o503_terminal_static_reset = True
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O503:终结期停止静态派工"
+                    f"(撤炮塔派工={_terminal_cancel_routes},"
+                    f"关闭首塔基金={int(_terminal_clear_fund)})"
+                ),
+            })
+        elif not _terminal_cleanup_now:
+            self._o503_terminal_static_reset = False
 
         # O381-①/②:先于任何 pylon/科技/产兵注册计算 Nexus 基金，避免
         # 同帧先花钱后才发现应该攒基地。townhalls 含在建 Nexus，因此
@@ -2929,7 +2984,10 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
         )
-        if _carrier_support_cannon_cap_active:
+        if (
+            _carrier_support_cannon_cap_active
+            and not self._terminal_cleanup_production_active()
+        ):
             _carrier_support_cannon_limit = carrier_support_cannon_limit(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -10798,21 +10856,24 @@ class ProductionManager(Manager):
         )
 
     def _terminal_cleanup_production_active(self) -> bool:
-        """O416:终结阶段生产层停止扩张/扩产，把注意力留给现有舰队。"""
+        """O416/O503:终结阶段生产层停止扩张/扩产和静态派工。"""
         workers = {UnitID.SCV, UnitID.PROBE, UnitID.DRONE, UnitID.MULE}
         min_time, structure_cap, worker_cap, combat_cap = terminal_cleanup_profile(
             self._opp_race, self._ai_build
         )
-        return terminal_cleanup_active(
+        fleet_count = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
+            )
+            + self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            )
+        )
+        enemy_supply_credited = self._enemy_army_supply_credited()
+        credited_corruptors = self._corruptors_credited()
+        active_now = terminal_cleanup_active(
             now=self.ai.time,
-            fleet_count=(
-                self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.TEMPEST, include_pending=False
-                )
-                + self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.CARRIER, include_pending=False
-                )
-            ),
+            fleet_count=fleet_count,
             enemy_structures=sum(
                 1
                 for s in self.ai.enemy_structures
@@ -10828,11 +10889,23 @@ class ProductionManager(Manager):
                 and u.type_id not in workers
                 and is_combat_type(u.type_id)
             ),
+            enemy_army_supply_credited=enemy_supply_credited,
+            credited_corruptors=credited_corruptors,
             min_time=min_time,
             max_structures=structure_cap,
             max_workers=worker_cap,
             max_combat=combat_cap,
         )
+        self._o503_terminal_cleanup_latched = (
+            terminal_cleanup_production_latched(
+                was_active=self._o503_terminal_cleanup_latched,
+                active_now=active_now,
+                fleet_count=fleet_count,
+                enemy_army_supply_credited=enemy_supply_credited,
+                credited_corruptors=credited_corruptors,
+            )
+        )
+        return self._o503_terminal_cleanup_latched
 
     def _want_dynamic_expand(self) -> bool:
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
@@ -11584,6 +11657,13 @@ class ProductionManager(Manager):
         借出即从 _gas_stopped_tags 摘除,防 rush 解除的回气循环把建造工
         从建造点拽走)。失败环节由调用方写事件(下轮尸检直接读)。
         """
+        # O503:O337/F2/O380 等所有炮塔入口统一服从终结 latch，避免
+        # 只包住某个调用方后由另一通道在 O403 后重新派工。
+        if (
+            sid == UnitID.PHOTONCANNON
+            and self._terminal_cleanup_production_active()
+        ):
+            return "terminal_cleanup"
         if sid == UnitID.STARGATE:
             _power_sg_have = (
                 len(

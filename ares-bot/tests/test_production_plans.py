@@ -305,6 +305,8 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_active,
     terminal_cleanup_limits,
     terminal_cleanup_profile,
+    terminal_cleanup_production_latched,
+    terminal_cleanup_static_dispatch_plan,
     terminal_cleanup_target_class,
     terminal_cleanup_patrol_order,
     terminal_cleanup_patrol_limit,
@@ -2024,6 +2026,46 @@ class TestTerminalCleanup(unittest.TestCase):
                 enemy_army_supply_credited=24.0,
                 credited_corruptors=3,
             )
+        )
+
+    def test_production_cleanup_latches_across_residual_visibility(self):
+        base = dict(
+            fleet_count=17,
+            enemy_army_supply_credited=22.0,
+            credited_corruptors=0,
+        )
+        self.assertTrue(terminal_cleanup_production_latched(
+            was_active=False, active_now=True, **base,
+        ))
+        self.assertTrue(terminal_cleanup_production_latched(
+            was_active=True, active_now=False, **base,
+        ))
+
+    def test_production_cleanup_rearms_for_material_threat(self):
+        base = dict(was_active=True, active_now=False, fleet_count=17)
+        self.assertFalse(terminal_cleanup_production_latched(
+            **base, enemy_army_supply_credited=24.1, credited_corruptors=0,
+        ))
+        self.assertFalse(terminal_cleanup_production_latched(
+            **base, enemy_army_supply_credited=20.0, credited_corruptors=3,
+        ))
+        self.assertFalse(terminal_cleanup_production_latched(
+            was_active=True, active_now=False, fleet_count=15,
+            enemy_army_supply_credited=20.0, credited_corruptors=0,
+        ))
+
+    def test_terminal_cleanup_clears_static_work(self):
+        self.assertEqual(
+            terminal_cleanup_static_dispatch_plan(
+                cleanup_active=True, cannon_routes=3, cannon_fund_open=True,
+            ),
+            (3, True),
+        )
+        self.assertEqual(
+            terminal_cleanup_static_dispatch_plan(
+                cleanup_active=False, cannon_routes=3, cannon_fund_open=True,
+            ),
+            (0, False),
         )
 
     def test_terran_uses_earlier_cleanup_limits(self):
@@ -6771,12 +6813,13 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 0))
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 1))
         self.assertFalse(new_base_defense_pylon_survival_ok(1, 0))
-        # O498:5根仍命中无电死锁，零塔口径可补到7根。
+        # O498/O503:5根、7根均命中无电死锁，零塔口径可补到9根。
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
         self.assertFalse(local_defense_pylon_capped(5, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(6, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(7, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(7, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(8, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(9, survival_exempt=True))
         self.assertFalse(zerg_macro_cannon_dispatch_capped(
             macro_cap_reached=True, survival_exempt=True,
         ))
@@ -6852,8 +6895,9 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(local_defense_pylon_capped(5))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
         self.assertFalse(local_defense_pylon_capped(5, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(6, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(7, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(7, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(8, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(9, survival_exempt=True))
 
     def test_healthy_mining_sufficient_to_stop_extra(self):
         self.assertTrue(
