@@ -7594,10 +7594,15 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
             **{**rebuild, "voidrays_or_pending": 8}
         ))
-        self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
-            **{**rebuild, "primary_fleet_onfield": 3}
+        self.assertTrue(zerg_macro_voidray_rebuild_fund_active(
+            **{**rebuild, "primary_fleet_onfield": 5}
         ))
-        for spending in ("spawn", "ground", "static", "upgrade", "expand"):
+        self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
+            **{**rebuild, "preemptive_armed": False}
+        ))
+        for spending in (
+            "spawn", "ground", "static", "upgrade", "expand", "probe"
+        ):
             self.assertTrue(
                 zerg_macro_voidray_rebuild_blocks_spending(True, spending)
             )

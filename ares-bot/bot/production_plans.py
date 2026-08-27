@@ -7430,13 +7430,17 @@ def zerg_macro_voidray_rebuild_fund_active(
     primary_collapse: int = 3,
     voidray_floor: int = 8,
 ) -> bool:
-    """O508:主舰灾后为一艘虚空硬留250矿，直到屏障恢复8。"""
+    """O508/O509:预置武装后持续为虚空硬留250矿，直到屏障恢复8。
+
+    O509在主舰仍5、虚空已0的1201-1350s继续补地面，直到主舰跌2才
+    开基金，首虚空1443s才成交。屏障缺口本身就是基金条件，不再等
+    主舰二次崩塌；fleet入参保留兼容诊断调用。
+    """
+    _ = (fleet_peak, primary_fleet_onfield, min_peak, primary_collapse)
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and preemptive_armed
-        and fleet_peak >= min_peak
-        and primary_fleet_onfield < primary_collapse
         and voidrays_or_pending < voidray_floor
     )
 
@@ -7446,7 +7450,7 @@ def zerg_macro_voidray_rebuild_blocks_spending(
 ) -> bool:
     """O508:虚空灾后基金拦普通兵/静态/升级/扩张，不拦供给/Nexus/虚空。"""
     return active and str(spending_class).lower() in {
-        "spawn", "ground", "static", "upgrade", "expand", "support",
+        "spawn", "ground", "static", "upgrade", "expand", "support", "probe",
     }
 
 

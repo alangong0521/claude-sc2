@@ -1016,9 +1016,8 @@ class ProductionManager(Manager):
                     "msg": "O383:Terran首接触,解除早期塔/地面上限",
                 })
 
-        # O508:空军曾成型、主舰跌破3且虚空屏障不足8时，硬留250矿
-        # 给直接VOIDRAY。O508空军清零后150s矿始终0-70、气800，
-        # 同期却补10叉并继续塔/基金，O372五次只能报无钱。
+        # O508/O509:预置武装后虚空含在产不足8即硬留250矿给直接
+        # VOIDRAY；O509证明等主舰跌破3才开基金仍晚了150s。
         _o508_primary_fleet = (
             self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.TEMPEST, include_pending=False
@@ -1048,7 +1047,7 @@ class ProductionManager(Manager):
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
                 "msg": (
-                    "O508:虚空灾后250矿基金"
+                    "O509:虚空屏障250矿基金"
                     f"{'启动' if self._o508_voidray_rebuild_fund_active else '成交'}"
                     f"(峰值={getattr(self, '_o372_fleet_peak', 0)},"
                     f"主舰={_o508_primary_fleet},虚空含在产={_o508_voidrays_total})"
@@ -10375,8 +10374,13 @@ class ProductionManager(Manager):
         # O442:转换必须同时满足“强制注入虚空”和“保留5暴风硬底”。
         if zerg_macro_conversion_suppresses_primary(
             conversion_active=_voidray_conversion_active,
-            tempests_onfield=self.manager_mediator.get_own_unit_count(
-                unit_type_id=UnitID.TEMPEST, include_pending=False
+            # O509:五星门在实场到8前已各排一艘，落地后8→13超调；
+            # 生产抑制看实场+在产，订单已锁定即切虚空，不虚增战力闸。
+            tempests_onfield=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + cy_unit_pending(self.ai, UnitID.TEMPEST)
             ),
             voidrays_onfield=_voidrays_for_conversion,
             corruptor_credit=_visible_corruptors_for_spawn,
@@ -12890,6 +12894,10 @@ class ProductionManager(Manager):
         # 绕过策略刹车，钱/人口/空闲 Nexus 三个物理条件仍必须满足。
         if hard_floor:
             _target = min(40, 22 * max(1, self.ai.townhalls.amount))
+            if zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "probe"
+            ):
+                _target = min(_target, 12)
             if (
                 self.ai.supply_workers < _target
                 and self.ai.can_afford(UnitID.PROBE)
@@ -12897,6 +12905,13 @@ class ProductionManager(Manager):
             ):
                 for nexus in ready_townhalls.idle:
                     nexus.train(UnitID.PROBE)
+            return
+        if (
+            zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "probe"
+            )
+            and self.ai.supply_workers >= 12
+        ):
             return
         # O236(o229 胜局 vs o234 败局对照):二矿时点 ≤400s=胜、≥500s=负。
         # Nexus 钉点期间探机(50 矿/个)是最大抽血源之一,暂停探机把 400 矿
