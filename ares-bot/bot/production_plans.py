@@ -1863,10 +1863,10 @@ def carrier_push_fleet_floor(
     voidrays_onfield: int = 0,
     default_floor: int = 5,
     zerg_macro_floor: int = 16,
-    screened_floor: int = 14,
-    voidray_screen: int = 8,
+    screened_floor: int = 16,
+    voidray_screen: int = 10,
 ) -> int:
-    """O420/O514:Macro裸舰等16；8实场虚空屏障下14主舰即可先手。"""
+    """O420/O515:Macro通用门恒16；14主舰只走独立严格屏障压力窗。"""
     if opp_race == "zerg" and ai_build == "macro":
         return (
             screened_floor
@@ -7340,9 +7340,9 @@ def zerg_macro_voidray_direct_train_needed(
 
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
-    high_air_trigger: int = 8, high_target: int = 8, max_target: int = 12,
+    high_air_trigger: int = 8, high_target: int = 10, max_target: int = 12,
 ) -> int:
-    """O457/O483/O505:预置8虚空；已见大空军按规模扩到最多12。"""
+    """O457/O483/O515:预置10虚空；已见大空军按规模扩到最多12。"""
     if visible_enemy_air >= high_air_trigger:
         return min(max_target, max(high_target, visible_enemy_air))
     return high_target if preemptive else base_target
@@ -7392,12 +7392,12 @@ def zerg_macro_conversion_suppresses_primary(
     voidrays_onfield: int = 99,
     corruptor_credit: int = 0,
     tempest_floor: int = 8,
-    voidray_rebuild_floor: int = 8,
+    voidray_rebuild_floor: int = 10,
 ) -> bool:
     """O442/O472/O505:正常保8暴风；腐化战损后先重建8虚空屏障。
 
     O505 三轮腐化波之间把气优先花回暴风，形成6暴风+4/2虚空后再次
-    团灭。腐化信用仍在且虚空不足8时暂停主舰，屏障恢复后再补暴风。
+    团灭。腐化信用仍在且虚空不足10时暂停主舰，屏障恢复后再补暴风。
     """
     return conversion_active and (
         tempests_onfield >= tempest_floor
@@ -7414,7 +7414,7 @@ def zerg_macro_fleet_rebuild_prefers_voidray(
     ai_build: str,
     preemptive_armed: bool,
     voidrays_onfield: int,
-    voidray_floor: int = 8,
+    voidray_floor: int = 10,
 ) -> bool:
     """O507:Macro断档看门狗在已武装预置下先恢复虚空屏障。"""
     return (
@@ -7435,9 +7435,9 @@ def zerg_macro_voidray_rebuild_fund_active(
     voidrays_or_pending: int,
     min_peak: int = 3,
     primary_collapse: int = 3,
-    voidray_floor: int = 8,
+    voidray_floor: int = 10,
 ) -> bool:
-    """O508/O509:预置武装后持续为虚空硬留250矿，直到屏障恢复8。
+    """O508/O509/O515:预置武装后持续为虚空硬留250矿，直到屏障恢复10。
 
     O509在主舰仍5、虚空已0的1201-1350s继续补地面，直到主舰跌2才
     开基金，首虚空1443s才成交。屏障缺口本身就是基金条件，不再等
@@ -8596,9 +8596,9 @@ def zerg_macro_screened_pressure_window(
     min_time: float = 900.0,
     min_bases: int = 3,
     min_primary: int = 14,
-    min_voidrays: int = 8,
+    min_voidrays: int = 10,
 ) -> bool:
-    """O514:14主舰+8实场虚空的安全窗，先压最外围Zerg经济。"""
+    """O514/O515:14主舰+10实场虚空的安全窗，先压最外围Zerg经济。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
