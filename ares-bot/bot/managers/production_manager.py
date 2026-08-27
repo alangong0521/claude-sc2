@@ -11110,6 +11110,14 @@ class ProductionManager(Manager):
             current_bases=self.ai.townhalls.amount,
             max_bases=max_bases,
             peak_bases=self._peak_townhalls,
+            primary_fleet_onfield=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                )
+            ),
         )
 
     def _want_dynamic_expand(self) -> bool:
@@ -11127,6 +11135,14 @@ class ProductionManager(Manager):
             max_bases=_o510_max_bases,
             minerals=self.ai.minerals,
             peak_bases=self._peak_townhalls,
+            primary_fleet_onfield=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                )
+            ),
             vespene=self.ai.vespene,
         ):
             return True

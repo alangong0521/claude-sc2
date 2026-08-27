@@ -7472,13 +7472,16 @@ def zerg_macro_voidray_fund_expand_due(
     max_bases: int | None,
     minerals: float,
     peak_bases: int = 0,
+    primary_fleet_onfield: int = 99,
     vespene: float = 9999.0,
     reserve: float = 250.0,
     nexus_cost: float = 400.0,
     voidray_gas_cost: float = 150.0,
 ) -> bool:
     """O510/O511:气够时花650余额扩；气枯时400矿直接开新气源。"""
-    recovery_needed = current_bases < peak_bases
+    recovery_needed = (
+        current_bases < peak_bases and primary_fleet_onfield >= 3
+    )
     threshold = (
         nexus_cost
         if recovery_needed or vespene < voidray_gas_cost
@@ -7499,6 +7502,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     current_bases: int,
     max_bases: int | None,
     peak_bases: int = 0,
+    primary_fleet_onfield: int = 99,
     voidray_reserve: float = 250.0,
     nexus_reserve: float = 400.0,
     voidray_gas_cost: float = 150.0,
@@ -7506,7 +7510,13 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     """O511:气枯且还能扩矿时，屏障基金临时改攒400 Nexus。"""
     if (
         fund_active
-        and (current_bases < peak_bases or vespene < voidray_gas_cost)
+        and (
+            (
+                current_bases < peak_bases
+                and primary_fleet_onfield >= 3
+            )
+            or vespene < voidray_gas_cost
+        )
         and max_bases is not None
         and current_bases < max_bases
     ):
