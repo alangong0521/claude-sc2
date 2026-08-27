@@ -253,6 +253,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_rush_economic_strike_window,
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
+    zerg_macro_screened_pressure_window,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_target_index,
@@ -1774,6 +1775,18 @@ class TestCarrierRallyAgainstAA(unittest.TestCase):
 
     def test_zerg_macro_uses_sixteen_fleet_push_floor(self):
         self.assertEqual(carrier_push_fleet_floor("zerg", "macro"), 16)
+        self.assertEqual(
+            carrier_push_fleet_floor(
+                "zerg", "macro", voidrays_onfield=7
+            ),
+            16,
+        )
+        self.assertEqual(
+            carrier_push_fleet_floor(
+                "zerg", "macro", voidrays_onfield=8
+            ),
+            14,
+        )
         self.assertEqual(carrier_push_fleet_floor("zerg", "rush"), 5)
         self.assertEqual(carrier_push_fleet_floor("terran", "macro"), 5)
 
@@ -8568,6 +8581,24 @@ class TestO381Plans(unittest.TestCase):
                 primary_fleet=10,
             )
         )
+        screened = dict(
+            opp_race="zerg", ai_build="macro", now=1500.0,
+            current_bases=4, primary_fleet=14, voidrays_onfield=8,
+            visible_enemy_air=0, visible_hard_aa=0, known_enemy_bases=3,
+        )
+        self.assertTrue(zerg_macro_screened_pressure_window(**screened))
+        self.assertFalse(zerg_macro_screened_pressure_window(
+            **{**screened, "primary_fleet": 13}
+        ))
+        self.assertFalse(zerg_macro_screened_pressure_window(
+            **{**screened, "voidrays_onfield": 7}
+        ))
+        self.assertFalse(zerg_macro_screened_pressure_window(
+            **{**screened, "visible_enemy_air": 1}
+        ))
+        self.assertFalse(zerg_macro_screened_pressure_window(
+            **{**screened, "current_bases": 2}
+        ))
         self.assertEqual(
             economic_strike_air_abort_until(
                 strike_active=True, visible_enemy_air=8,

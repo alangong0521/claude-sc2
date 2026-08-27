@@ -65,6 +65,7 @@ from bot.production_plans import (
     zerg_rush_economic_strike_window,
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
+    zerg_macro_screened_pressure_window,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_target_index,
@@ -794,7 +795,9 @@ class CombatManager(Manager):
                 and _current_ai_build == "macro"
             )
             _push_floor = carrier_push_fleet_floor(
-                _current_opp_race, _current_ai_build
+                _current_opp_race,
+                _current_ai_build,
+                voidrays_onfield=_voidrays_for_economic_strike,
             )
             _push_fleet_need = (
                 6 if _is_zerg_timing else max(8, _push_floor)
@@ -1030,6 +1033,20 @@ class CombatManager(Manager):
                 visible_hard_aa=_hard_aa,
                 primary_fleet=_fleet_total,
             )
+            _screened_pressure_target = None
+            if zerg_macro_screened_pressure_window(
+                opp_race=_current_opp_race,
+                ai_build=_current_ai_build,
+                now=self.ai.time,
+                current_bases=len(self.ai.townhalls),
+                primary_fleet=_fleet_total,
+                voidrays_onfield=_voidrays_for_economic_strike,
+                visible_enemy_air=_visible_enemy_air_combat,
+                visible_hard_aa=_hard_aa,
+                known_enemy_bases=len(_known_economic_bases),
+            ):
+                _screened_pressure_target = _known_economic_bases[-1].position
+                _force_push = True
             # O374-②(o373b g2/o373a g1 尸检):zerg 出发豁免收窄 —
             # 旧「zerg 全局豁免」使出发闸在 zerg lane 形同虚设
             # (o373b g2 顶波团灭、o373a g1 出击 6s 后被抄家);敌可见
@@ -1366,6 +1383,19 @@ class CombatManager(Manager):
                 self._o382_economic_strike_active = True
                 return _economic_strike_target
             self._o382_economic_strike_active = False
+            if _screened_pressure_target is not None:
+                if self.ai.time - getattr(
+                    self, "_o514_screened_pressure_log_ts", 0.0
+                ) > 30.0:
+                    self._o514_screened_pressure_log_ts = self.ai.time
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": (
+                            "O514:八虚空屏障14主舰先手压外围矿"
+                            f"(已知基地={len(_known_economic_bases)})"
+                        ),
+                    })
+                return _screened_pressure_target
 
         # —— 默认逻辑（无命令时）：最近敌建筑 → 轮巡分矿 ——
         if self.ai.enemy_structures:

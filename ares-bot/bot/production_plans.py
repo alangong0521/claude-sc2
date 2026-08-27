@@ -1860,12 +1860,19 @@ def carrier_rally_against_aa(
 def carrier_push_fleet_floor(
     opp_race: str,
     ai_build: str,
+    voidrays_onfield: int = 0,
     default_floor: int = 5,
     zerg_macro_floor: int = 16,
+    screened_floor: int = 14,
+    voidray_screen: int = 8,
 ) -> int:
-    """O420:Zerg Macro所有普通/强推路径统一等16真实舰队。"""
+    """O420/O514:Macro裸舰等16；8实场虚空屏障下14主舰即可先手。"""
     if opp_race == "zerg" and ai_build == "macro":
-        return zerg_macro_floor
+        return (
+            screened_floor
+            if voidrays_onfield >= voidray_screen
+            else zerg_macro_floor
+        )
     return default_floor
 
 
@@ -8572,6 +8579,36 @@ def economic_strike_departure_allowed(
         and visible_enemy_air == 0
         and visible_hard_aa == 0
         and primary_fleet >= min_primary_fleet
+    )
+
+
+def zerg_macro_screened_pressure_window(
+    *,
+    opp_race: str,
+    ai_build: str,
+    now: float,
+    current_bases: int,
+    primary_fleet: int,
+    voidrays_onfield: int,
+    visible_enemy_air: int,
+    visible_hard_aa: int,
+    known_enemy_bases: int,
+    min_time: float = 900.0,
+    min_bases: int = 3,
+    min_primary: int = 14,
+    min_voidrays: int = 8,
+) -> bool:
+    """O514:14主舰+8实场虚空的安全窗，先压最外围Zerg经济。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now >= min_time
+        and current_bases >= min_bases
+        and primary_fleet >= min_primary
+        and voidrays_onfield >= min_voidrays
+        and visible_enemy_air == 0
+        and visible_hard_aa == 0
+        and known_enemy_bases > 0
     )
 
 
