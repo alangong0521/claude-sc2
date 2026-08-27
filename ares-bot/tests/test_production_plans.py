@@ -281,6 +281,8 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_economic_air_support_ready,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_fleet_rebuild_prefers_voidray,
+    zerg_macro_voidray_rebuild_fund_active,
+    zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -7583,6 +7585,26 @@ class TestO381Plans(unittest.TestCase):
             opp_race="zerg", ai_build="macro", preemptive_armed=True,
             voidrays_onfield=8,
         ))
+        rebuild = dict(
+            opp_race="zerg", ai_build="macro", preemptive_armed=True,
+            fleet_peak=13, primary_fleet_onfield=0,
+            voidrays_or_pending=1,
+        )
+        self.assertTrue(zerg_macro_voidray_rebuild_fund_active(**rebuild))
+        self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
+            **{**rebuild, "voidrays_or_pending": 8}
+        ))
+        self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
+            **{**rebuild, "primary_fleet_onfield": 3}
+        ))
+        for spending in ("spawn", "ground", "static", "upgrade", "expand"):
+            self.assertTrue(
+                zerg_macro_voidray_rebuild_blocks_spending(True, spending)
+            )
+        for spending in ("voidray", "nexus", "supply"):
+            self.assertFalse(
+                zerg_macro_voidray_rebuild_blocks_spending(True, spending)
+            )
         self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4

@@ -7418,6 +7418,38 @@ def zerg_macro_fleet_rebuild_prefers_voidray(
     )
 
 
+def zerg_macro_voidray_rebuild_fund_active(
+    *,
+    opp_race: str,
+    ai_build: str,
+    preemptive_armed: bool,
+    fleet_peak: int,
+    primary_fleet_onfield: int,
+    voidrays_or_pending: int,
+    min_peak: int = 3,
+    primary_collapse: int = 3,
+    voidray_floor: int = 8,
+) -> bool:
+    """O508:主舰灾后为一艘虚空硬留250矿，直到屏障恢复8。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and preemptive_armed
+        and fleet_peak >= min_peak
+        and primary_fleet_onfield < primary_collapse
+        and voidrays_or_pending < voidray_floor
+    )
+
+
+def zerg_macro_voidray_rebuild_blocks_spending(
+    active: bool, spending_class: str
+) -> bool:
+    """O508:虚空灾后基金拦普通兵/静态/升级/扩张，不拦供给/Nexus/虚空。"""
+    return active and str(spending_class).lower() in {
+        "spawn", "ground", "static", "upgrade", "expand", "support",
+    }
+
+
 def zerg_macro_ground_screen_needed(
     *,
     opp_race: str,

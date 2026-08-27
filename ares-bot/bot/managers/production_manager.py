@@ -313,6 +313,8 @@ from bot.production_plans import (
     zerg_macro_voidray_gas_reserve_active,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_fleet_rebuild_prefers_voidray,
+    zerg_macro_voidray_rebuild_fund_active,
+    zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -588,6 +590,7 @@ class ProductionManager(Manager):
         self._o443_voidray_direct_active: bool = False
         # O507:500s/3主舰预置一旦武装，后续主舰战损/信用过期不关门。
         self._o507_voidray_preempt_armed: bool = False
+        self._o508_voidray_rebuild_fund_active: bool = False
         self._o443_cannon_cancel_log_ts: float = 0.0
         # O503:完整 O403 安全门首次成立后，生产层跨残余结构/工人视野
         # 抖动保持让位；若主舰或180s敌军/腐化信用重新越线则解除。
@@ -1012,6 +1015,45 @@ class ProductionManager(Manager):
                     "t": round(self.ai.time, 1),
                     "msg": "O383:Terran首接触,解除早期塔/地面上限",
                 })
+
+        # O508:空军曾成型、主舰跌破3且虚空屏障不足8时，硬留250矿
+        # 给直接VOIDRAY。O508空军清零后150s矿始终0-70、气800，
+        # 同期却补10叉并继续塔/基金，O372五次只能报无钱。
+        _o508_primary_fleet = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
+            )
+            + self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            )
+        )
+        _o508_voidrays_total = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
+            )
+            + cy_unit_pending(self.ai, UnitID.VOIDRAY)
+        )
+        _o508_old_fund = self._o508_voidray_rebuild_fund_active
+        self._o508_voidray_rebuild_fund_active = (
+            zerg_macro_voidray_rebuild_fund_active(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                preemptive_armed=self._o507_voidray_preempt_armed,
+                fleet_peak=getattr(self, "_o372_fleet_peak", 0),
+                primary_fleet_onfield=_o508_primary_fleet,
+                voidrays_or_pending=_o508_voidrays_total,
+            )
+        )
+        if self._o508_voidray_rebuild_fund_active != _o508_old_fund:
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O508:虚空灾后250矿基金"
+                    f"{'启动' if self._o508_voidray_rebuild_fund_active else '成交'}"
+                    f"(峰值={getattr(self, '_o372_fleet_peak', 0)},"
+                    f"主舰={_o508_primary_fleet},虚空含在产={_o508_voidrays_total})"
+                ),
+            })
 
         # O503(o503 胜局):战斗层 1187s 已进 O403，生产层却因扫图
         # 重新看见残余工人/结构而翻板，1227/1242/1261s 继续刷
@@ -1558,6 +1600,9 @@ class ProductionManager(Manager):
         if (
             expansion_defense_guard_active(self._opp_race, self._ai_build)
             and not self._terminal_cleanup_production_active()
+            and not zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "static"
+            )
         ):
             for _exp_th in self.ai.townhalls:
                 if _exp_th.position.distance_to(self.ai.start_location) <= 5.0:
@@ -3180,6 +3225,9 @@ class ProductionManager(Manager):
             self._fb_bankrupt
             or self._o380_cannon_fund_active
             or self._o381_nexus_fund_active
+            or zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "upgrade"
+            )
             or terran_post_rebuild_recovery_active(
                 self._opp_race,
                 self.ai.time,
@@ -3360,6 +3408,10 @@ class ProductionManager(Manager):
                 minerals=self.ai.minerals,
             ):
                 _spawn_pause = _spawn_pause or "new_base_cannon_fund"
+        if zerg_macro_voidray_rebuild_blocks_spending(
+            self._o508_voidray_rebuild_fund_active, "spawn"
+        ):
+            _spawn_pause = "voidray_rebuild_fund"
         if terran_precontact_ground_pause(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -4053,6 +4105,9 @@ class ProductionManager(Manager):
             # 把炮塔15→26。整段注册统一服从生产终结latch。
             and terminal_cleanup_static_guard_allowed(
                 self._terminal_cleanup_production_active()
+            )
+            and not zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "static"
             )
             # O321(A 案):ZT opener 执行期 F2 整段噤声 —— 重写后的
             # CarrierOpenerZergTiming 自带完整防御链(forge+双塔+双电池+
@@ -6425,13 +6480,16 @@ class ProductionManager(Manager):
             ]
             if s.is_ready and s.is_idle
         ]
-        if not self._o381_nexus_fund_active and fleet_rebuild_watchdog_needed(
+        if (
+            (not self._o381_nexus_fund_active or self._o508_voidray_rebuild_fund_active)
+            and fleet_rebuild_watchdog_needed(
             fleet_peak=self._o372_fleet_peak,
             fleet_now=_fleet_total_now,
             collapsed_since=self._o372_fleet_collapsed_since,
             now=self.ai.time,
             fb_ready=self._fb_entities_now > 0,
-            idle_ready_sg=len(_o372_idle_sg),
+                idle_ready_sg=len(_o372_idle_sg),
+            )
         ):
             _o507_rebuild_voidray = zerg_macro_fleet_rebuild_prefers_voidray(
                 opp_race=self._opp_race,
@@ -7301,9 +7359,15 @@ class ProductionManager(Manager):
                 ),
             ),
         )
-        if not self._o381_nexus_fund_active and (
+        if (
+            not self._o381_nexus_fund_active
+            and not zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "support"
+            )
+            and (
             _support_observer_needed
             or (_support_immortal_needed and not _voidray_gas_reserve)
+            )
         ):
             for _robo in self.manager_mediator.get_own_structures_dict[
                 UnitID.ROBOTICSFACILITY
@@ -7368,7 +7432,10 @@ class ProductionManager(Manager):
         )
         if (
             self._o443_voidray_direct_active
-            and not self._o381_nexus_fund_active
+            and (
+                not self._o381_nexus_fund_active
+                or self._o508_voidray_rebuild_fund_active
+            )
             and self.ai.can_afford(UnitID.VOIDRAY)
         ):
             for _sg in structures_dict[UnitID.STARGATE]:
@@ -7452,6 +7519,9 @@ class ProductionManager(Manager):
                     break
         if (
             not self._o381_nexus_fund_active
+            and not zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "ground"
+            )
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="STALKER"
             )
@@ -7557,6 +7627,9 @@ class ProductionManager(Manager):
         )
         if (
             not self._o381_nexus_fund_active
+            and not zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "ground"
+            )
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
             )
@@ -7598,6 +7671,9 @@ class ProductionManager(Manager):
                     break
         if (
             not self._o381_nexus_fund_active
+            and not zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "support"
+            )
             and _support_templar_reserve
             and not zerg_macro_ground_buffer_overrides_templar_reserve(
                 early_ground_buffer=_early_ground_buffer,
@@ -10992,6 +11068,10 @@ class ProductionManager(Manager):
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
         E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
         self._zt_pocket_expand_debug()  # O283d:激活判据节流记账(排查期)
+        if zerg_macro_voidray_rebuild_blocks_spending(
+            self._o508_voidray_rebuild_fund_active, "expand"
+        ):
+            return False
         if self._terminal_cleanup_production_active():
             return False
         if terran_rush_fourth_before_contact_blocked(
@@ -11745,6 +11825,13 @@ class ProductionManager(Manager):
             and self._terminal_cleanup_production_active()
         ):
             return "terminal_cleanup"
+        if (
+            sid in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
+            and zerg_macro_voidray_rebuild_blocks_spending(
+                self._o508_voidray_rebuild_fund_active, "static"
+            )
+        ):
+            return "voidray_rebuild_fund"
         if sid == UnitID.PHOTONCANNON and (
             zerg_macro_opening_cannon_dispatch_blocked(
                 opp_race=self._opp_race,
