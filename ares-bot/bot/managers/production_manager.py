@@ -668,6 +668,9 @@ class ProductionManager(Manager):
         self._o380_cannon_funded_bases: set[tuple[int, int]] = set()
         self._o380_cannon_fund_retry_after: dict[tuple[int, int], float] = {}
         self._o380_cannon_fund_active: bool = False
+        # O505:首塔非资金失败退避必须独立于手工锚点次数；后者一旦
+        # 派工成功就会 pop，O505 实证让 O504 退避长期重置回15s。
+        self._o505_cannon_nonmoney_failures: dict[tuple[int, int], int] = {}
         # O365-②(o364b g3 实证):气枯强制复气状态(矿>600/气<125/
         # 航母<2/FB 就绪触发,气≥300 解除恢复停气棘轮)与硬转化
         # 诊断的 30s 节流时刻。__init__ 初始化,不用 getattr 兜底。
@@ -1509,8 +1512,11 @@ class ProductionManager(Manager):
             # O504:同一非资金故障从第3次起15→45→75→105→120s退避。
             # O504 对(130,50)在553-2461s刷了40+轮15s基金/15s重试，
             # 反复冻结全局开销却无法修 placement/power 根因。
+            self._o505_cannon_nonmoney_failures[_nonmoney_key] = (
+                self._o505_cannon_nonmoney_failures.get(_nonmoney_key, 0) + 1
+            )
             _retry_delay = cannon_fund_nonmoney_retry_delay(
-                self._o364_anchor_attempts[_nonmoney_key]
+                self._o505_cannon_nonmoney_failures[_nonmoney_key]
             )
             self._o380_cannon_fund_retry_after[_nonmoney_key] = (
                 self.ai.time + _retry_delay
@@ -1658,6 +1664,7 @@ class ProductionManager(Manager):
                     self._o380_cannon_funded_bases.add(_bk)
                     self._o380_cannon_fund_key = None
                     self._o380_cannon_fund_since = 0.0
+                    self._o505_cannon_nonmoney_failures.pop(_bk, None)
                     self.ai._events.append({
                         "t": round(self.ai.time, 1),
                         "msg": f"O380:新矿首塔基金成交({_bk}),塔已在途/就绪",
@@ -7207,6 +7214,16 @@ class ProductionManager(Manager):
         _support_voidrays_onfield = self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
         )
+        _support_voidray_target = zerg_macro_voidray_target(
+            visible_enemy_air=sum(
+                1 for u in self.ai.enemy_units
+                if u.is_flying and is_combat_type(u.type_id)
+            ),
+            preemptive=zerg_macro_voidray_preemptive_active(
+                now=self.ai.time,
+                fleet_onfield=_support_fleet_onfield,
+            ),
+        )
         _support_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -7214,12 +7231,14 @@ class ProductionManager(Manager):
             voidrays=_support_voidrays_onfield,
             now=self.ai.time,
             fleet_onfield=_support_fleet_onfield,
+            voidray_target=_support_voidray_target,
         )
         _voidray_gas_reserve = zerg_macro_voidray_gas_reserve_active(
             conversion_active=_support_voidray_conversion,
             voidrays_onfield=_support_voidrays_onfield,
             vespene=self.ai.vespene,
             minerals=self.ai.minerals,
+            field_floor=_support_voidray_target,
         )
         _support_immortal_needed = carrier_support_unit_needed(
             active=_carrier_support_active,
@@ -10236,6 +10255,8 @@ class ProductionManager(Manager):
             tempests_onfield=self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.TEMPEST, include_pending=False
             ),
+            voidrays_onfield=_voidrays_for_conversion,
+            corruptor_credit=_visible_corruptors_for_spawn,
         ):
             spawn.pop(UnitID.TEMPEST, None)
             spawn.pop(UnitID.CARRIER, None)

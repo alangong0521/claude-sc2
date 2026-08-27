@@ -7233,16 +7233,15 @@ def zerg_macro_voidray_conversion_active(
     fleet_onfield: int = 0,
     corruptor_trigger: int = 4,
     voidray_target: int = 4,
-    preempt_at: float = 600.0,
-    preempt_fleet: int = 4,
+    preempt_at: float = 500.0,
+    preempt_fleet: int = 3,
 ) -> bool:
     """O433/O434/O441:4艘实际在场虚空成型前暂停新暴风/航母。
 
     ``voidrays`` 必须传实际在场数，不得含在产；在产不等于已能接战，O434
     正是场上2艘+在产2艘时过早恢复暴风，随后两艘虚空被19腐化清空。
-    O493将真正转换门与O482已恢复的600s/4主舰预置目标对齐；
-    旧的650s/5门使O493直到698s才下首个虚空订单，晚于711s腐化+
-    飞龙波。
+    O505将真正转换门前置到500s/3主舰；本局600s/5主舰才启动，首轮
+    771s的15腐化到场时仅6虚空，5暴风在4s内全灭。
     """
     return (
         opp_race == "zerg"
@@ -7286,19 +7285,19 @@ def zerg_macro_voidray_direct_train_needed(
 
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
-    high_air_trigger: int = 8, high_target: int = 8,
+    high_air_trigger: int = 8, high_target: int = 8, max_target: int = 12,
 ) -> int:
-    """O457/O483:敌空军≥8或预置窗目标4→8，形成反腐化屏障。"""
-    return high_target if (
-        preemptive or visible_enemy_air >= high_air_trigger
-    ) else base_target
+    """O457/O483/O505:预置8虚空；已见大空军按规模扩到最多12。"""
+    if visible_enemy_air >= high_air_trigger:
+        return min(max_target, max(high_target, visible_enemy_air))
+    return high_target if preemptive else base_target
 
 
 def zerg_macro_voidray_preemptive_active(
-    *, now: float, fleet_onfield: int, min_time: float = 600.0,
-    min_fleet: int = 4,
+    *, now: float, fleet_onfield: int, min_time: float = 500.0,
+    min_fleet: int = 3,
 ) -> bool:
-    """O461/O482:恢复O464胜局参数，600s已有4主舰启动虚空预置。"""
+    """O461/O482/O505:500s已有3主舰即启动虚空预置。"""
     return now >= min_time and fleet_onfield >= min_fleet
 
 
@@ -7323,10 +7322,26 @@ def zerg_macro_economic_air_support_ready(
 
 
 def zerg_macro_conversion_suppresses_primary(
-    *, conversion_active: bool, tempests_onfield: int, tempest_floor: int = 8
+    *,
+    conversion_active: bool,
+    tempests_onfield: int,
+    voidrays_onfield: int = 99,
+    corruptor_credit: int = 0,
+    tempest_floor: int = 8,
+    voidray_rebuild_floor: int = 8,
 ) -> bool:
-    """O442/O472:转换期保留8暴风硬底，战损低于底线立即恢复主舰。"""
-    return conversion_active and tempests_onfield >= tempest_floor
+    """O442/O472/O505:正常保8暴风；腐化战损后先重建8虚空屏障。
+
+    O505 三轮腐化波之间把气优先花回暴风，形成6暴风+4/2虚空后再次
+    团灭。腐化信用仍在且虚空不足8时暂停主舰，屏障恢复后再补暴风。
+    """
+    return conversion_active and (
+        tempests_onfield >= tempest_floor
+        or (
+            corruptor_credit >= 4
+            and voidrays_onfield < voidray_rebuild_floor
+        )
+    )
 
 
 def zerg_macro_ground_screen_needed(

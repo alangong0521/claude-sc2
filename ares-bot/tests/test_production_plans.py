@@ -7370,19 +7370,19 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
-                corruptor_credit=0, voidrays=0, now=600.0, fleet_onfield=4,
+                corruptor_credit=0, voidrays=0, now=500.0, fleet_onfield=3,
             )
         )
         self.assertFalse(
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
-                corruptor_credit=0, voidrays=0, now=599.9, fleet_onfield=4,
+                corruptor_credit=0, voidrays=0, now=499.9, fleet_onfield=3,
             )
         )
         self.assertFalse(
             zerg_macro_voidray_conversion_active(
                 opp_race="zerg", ai_build="macro",
-                corruptor_credit=0, voidrays=0, now=600.0, fleet_onfield=3,
+                corruptor_credit=0, voidrays=0, now=500.0, fleet_onfield=2,
             )
         )
         self.assertTrue(
@@ -7423,6 +7423,7 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=7), 4)
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 8)
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=15), 12)
         self.assertEqual(
             zerg_macro_voidray_target(
                 visible_enemy_air=0, preemptive=True
@@ -7431,17 +7432,17 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=599.9, fleet_onfield=4
+                now=499.9, fleet_onfield=3
             )
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=600.0, fleet_onfield=3
+                now=500.0, fleet_onfield=2
             )
         )
         self.assertTrue(
             zerg_macro_voidray_preemptive_active(
-                now=600.0, fleet_onfield=4
+                now=500.0, fleet_onfield=3
             )
         )
         self.assertTrue(
@@ -7507,6 +7508,18 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(
             zerg_macro_conversion_suppresses_primary(
                 conversion_active=True, tempests_onfield=7,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_conversion_suppresses_primary(
+                conversion_active=True, tempests_onfield=0,
+                voidrays_onfield=4, corruptor_credit=8,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_conversion_suppresses_primary(
+                conversion_active=True, tempests_onfield=0,
+                voidrays_onfield=8, corruptor_credit=8,
             )
         )
         self.assertTrue(
