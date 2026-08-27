@@ -316,6 +316,7 @@ from bot.production_plans import (
     zerg_macro_voidray_rebuild_fund_active,
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_voidray_fund_expand_due,
+    zerg_macro_voidray_rebuild_mineral_reserve,
     zerg_macro_carrier_suppressed,
     zerg_macro_gas_stop_blocked,
     zerg_macro_upgrade_kept,
@@ -1605,6 +1606,7 @@ class ProductionManager(Manager):
                 "static",
                 minerals=self.ai.minerals,
                 mineral_cost=150.0,
+                reserve=self._voidray_rebuild_mineral_reserve(),
             )
         ):
             for _exp_th in self.ai.townhalls:
@@ -4114,6 +4116,7 @@ class ProductionManager(Manager):
                 "static",
                 minerals=self.ai.minerals,
                 mineral_cost=150.0,
+                reserve=self._voidray_rebuild_mineral_reserve(),
             )
             # O321(A 案):ZT opener 执行期 F2 整段噤声 —— 重写后的
             # CarrierOpenerZergTiming 自带完整防御链(forge+双塔+双电池+
@@ -7638,6 +7641,7 @@ class ProductionManager(Manager):
                 "ground_mineral",
                 minerals=self.ai.minerals,
                 mineral_cost=100.0,
+                reserve=self._voidray_rebuild_mineral_reserve(),
             )
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
@@ -11078,6 +11082,20 @@ class ProductionManager(Manager):
         )
         return self._o503_terminal_cleanup_latched
 
+    def _voidray_rebuild_mineral_reserve(self) -> float:
+        """O511:虚空基金常态留250；气枯且可扩矿时改留400 Nexus。"""
+        max_bases = (
+            self._flow.auto_expand.max_bases
+            if self._flow.auto_expand is not None
+            else None
+        )
+        return zerg_macro_voidray_rebuild_mineral_reserve(
+            fund_active=self._o508_voidray_rebuild_fund_active,
+            vespene=self.ai.vespene,
+            current_bases=self.ai.townhalls.amount,
+            max_bases=max_bases,
+        )
+
     def _want_dynamic_expand(self) -> bool:
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
         E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
@@ -11092,6 +11110,7 @@ class ProductionManager(Manager):
             current_bases=self.ai.townhalls.amount,
             max_bases=_o510_max_bases,
             minerals=self.ai.minerals,
+            vespene=self.ai.vespene,
         ):
             return True
         if zerg_macro_voidray_rebuild_blocks_spending(
@@ -11099,6 +11118,7 @@ class ProductionManager(Manager):
             "expand",
             minerals=self.ai.minerals,
             mineral_cost=400.0,
+            reserve=self._voidray_rebuild_mineral_reserve(),
         ):
             return False
         if self._terminal_cleanup_production_active():
@@ -11861,6 +11881,7 @@ class ProductionManager(Manager):
                 "static",
                 minerals=self.ai.minerals,
                 mineral_cost=self.ai.calculate_cost(sid).minerals,
+                reserve=self._voidray_rebuild_mineral_reserve(),
             )
         ):
             return "voidray_rebuild_fund"
@@ -12927,6 +12948,7 @@ class ProductionManager(Manager):
                 "probe",
                 minerals=self.ai.minerals,
                 mineral_cost=50.0,
+                reserve=self._voidray_rebuild_mineral_reserve(),
             ):
                 _target = min(_target, 12)
             if (
@@ -12943,6 +12965,7 @@ class ProductionManager(Manager):
                 "probe",
                 minerals=self.ai.minerals,
                 mineral_cost=50.0,
+                reserve=self._voidray_rebuild_mineral_reserve(),
             )
             and self.ai.supply_workers >= 12
         ):
