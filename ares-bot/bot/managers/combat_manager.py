@@ -35,6 +35,7 @@ from bot.production_plans import (
     macro_golden_recall_threshold,
     macro_golden_zealot_holds_home,
     fleet_no_recall_threshold,
+    zerg_macro_push_recall_threshold,
     carrier_rally_against_aa,
     defense_anchor_index,
     defensive_rally_point,
@@ -1293,6 +1294,24 @@ class CombatManager(Manager):
             _recall_threshold = fleet_no_recall_threshold(_carriers + _tempests)
             _recall_threshold = macro_golden_recall_threshold(
                 _recall_threshold, _macro_golden_push
+            )
+            # O504:16暴风在外时沿用25门，18地面+仅2地面守军拆掉
+            # 四矿；守军不足6时回落原14门，守军成型仍保O113跑步机修复。
+            _recall_ground_defenders = sum(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=uid, include_pending=False
+                )
+                for uid in (
+                    UnitID.ZEALOT,
+                    UnitID.STALKER,
+                    UnitID.IMMORTAL,
+                    UnitID.ARCHON,
+                )
+            )
+            _recall_threshold = zerg_macro_push_recall_threshold(
+                _recall_threshold,
+                is_zerg_macro=_is_zerg_macro,
+                ground_defenders=_recall_ground_defenders,
             )
             if _economic_strike_target is not None:
                 # O384-②(o383 Terran g2):1064s 斩分矿后，1146s

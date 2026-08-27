@@ -25,7 +25,6 @@ from ares.consts import (
     UnitRole,
 )
 from cython_extensions.general_utils import cy_unit_pending
-from cython_extensions.units_utils import cy_closest_to
 from cython_extensions import cy_pylon_matrix_covers
 from ares.managers.manager import Manager
 from ares.managers.manager_mediator import ManagerMediator
@@ -246,8 +245,10 @@ from bot.production_plans import (
     new_base_cannon_fund_fulfilled,
     new_base_cannon_fund_rearm_needed,
     cannon_fund_nonmoney_release_due,
+    cannon_fund_nonmoney_retry_delay,
     survival_cannon_absolute_capped,
     local_defense_pylon_capped,
+    local_defense_pylon_cap_ledger,
     new_base_defense_pylon_survival_ok,
     healthy_mining_sufficient_to_stop_extra,
     healthy_expand_should_prioritize,
@@ -269,6 +270,7 @@ from bot.production_plans import (
     terminal_cleanup_profile,
     terminal_cleanup_production_latched,
     terminal_cleanup_static_dispatch_plan,
+    least_recent_gas_target_index,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -929,6 +931,9 @@ class ProductionManager(Manager):
         # B4③ 停气台账:rush 期间被拉下气矿的农民 tag(role 归 _GAS_STOP_ROLE),
         # rush 解除后统一归 GATHERING 回气(ares 记账不动,见 _rush_gas_stop)。
         self._gas_stopped_tags: set[int] = set()
+        # O504:每个气口最近派工时刻；双气口按最久未试优先轮转，
+        # 避免落点失败后永远重撞离 Nexus 最近的同一口。
+        self._o504_gas_target_last: dict[tuple[int, int], float] = {}
         # O328:口袋矿选址缓存(townhalls==1 期静态;选址含 24 点环采样,
         # 不缓存则每帧多处调用重复算)
         self._pocket_target_cache = None
@@ -1494,7 +1499,6 @@ class ProductionManager(Manager):
             )
         ):
             _nonmoney_key = self._o380_cannon_fund_key
-            self._o380_cannon_fund_retry_after[_nonmoney_key] = self.ai.time + 15.0
             # O385-①(o385a g1):释放基金后若不认账失败，15s后
             # 仍从同一扇形锚点重试，二矿首塔仍拖到~394s。
             # 非资金失败直接累计该基地锚点重试次数，达3次后
@@ -1502,13 +1506,22 @@ class ProductionManager(Manager):
             self._o364_anchor_attempts[_nonmoney_key] = (
                 self._o364_anchor_attempts.get(_nonmoney_key, 0) + 1
             )
+            # O504:同一非资金故障从第3次起15→45→75→105→120s退避。
+            # O504 对(130,50)在553-2461s刷了40+轮15s基金/15s重试，
+            # 反复冻结全局开销却无法修 placement/power 根因。
+            _retry_delay = cannon_fund_nonmoney_retry_delay(
+                self._o364_anchor_attempts[_nonmoney_key]
+            )
+            self._o380_cannon_fund_retry_after[_nonmoney_key] = (
+                self.ai.time + _retry_delay
+            )
             self._o380_cannon_fund_key = None
             self._o380_cannon_fund_since = 0.0
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
                 "msg": (
                     f"O384:新矿首塔非资金失败({_nonmoney_key}),"
-                    "释放全局基金并15s后重试"
+                    f"释放全局基金并{_retry_delay:.0f}s后重试"
                 ),
             })
         if (
@@ -11710,11 +11723,21 @@ class ProductionManager(Manager):
             and base_location is not None
             and base_location.distance_to(self.ai.start_location) > 5.0
         ):
-            _local_pylons = sum(
+            _local_pylons_12 = sum(
+                1
+                for p in self.manager_mediator.get_own_structures_dict[UnitID.PYLON]
+                if p.position.distance_to(base_location) < 12.0
+            ) + self._in_flight_near(UnitID.PYLON, base_location, radius=12.0)
+            _local_pylons_15 = sum(
                 1
                 for p in self.manager_mediator.get_own_structures_dict[UnitID.PYLON]
                 if p.position.distance_to(base_location) < 15.0
             ) + self._in_flight_near(UnitID.PYLON, base_location, radius=15.0)
+            _local_pylons = local_defense_pylon_cap_ledger(
+                pylons_within_power_radius=_local_pylons_12,
+                pylons_within_dispatch_radius=_local_pylons_15,
+                survival_exempt=survival_exempt,
+            )
             if local_defense_pylon_capped(
                 _local_pylons, survival_exempt=survival_exempt
             ):
@@ -13261,12 +13284,28 @@ class ProductionManager(Manager):
         )
         if not geysers:
             return
+        # O504:旧逻辑永远 cy_closest_to(ref, geysers)，第四矿同一气口
+        # 1921/1939/2381-2435s 反复黄单，另一个气口从未尝试；后段
+        # 气固定35、虚空8→0。按最近尝试时刻轮转双气口。
+        _gas_candidates = list(geysers)
+        _gas_keys = [
+            (round(g.position.x), round(g.position.y))
+            for g in _gas_candidates
+        ]
+        _gas_idx = least_recent_gas_target_index([
+            self._o504_gas_target_last.get(k, -9999.0)
+            for k in _gas_keys
+        ])
+        if _gas_idx is None:
+            return
+        _gas_target = _gas_candidates[_gas_idx]
         if worker := self.ai.mediator.select_worker(target_position=ref):
             self.ai.mediator.build_with_specific_worker(
                 worker=worker,
                 structure_type=UnitID.ASSIMILATOR,
-                pos=cy_closest_to(ref, geysers),
+                pos=_gas_target,
             )
+            self._o504_gas_target_last[_gas_keys[_gas_idx]] = self.ai.time
             self.ai.mediator.assign_role(tag=worker.tag, role=UnitRole.BUILDING)
 
     def _ensure_expansion_gas(self) -> None:

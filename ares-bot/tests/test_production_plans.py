@@ -13,6 +13,7 @@ from sc2.position import Point2  # noqa: E402
 
 from bot.production_plans import (  # noqa: E402
     assimilator_attempt_stuck,
+    least_recent_gas_target_index,
     base_rebuild_active,
     base_defense_anchor,
     bank_production_target,
@@ -234,7 +235,9 @@ from bot.production_plans import (  # noqa: E402
     new_base_cannon_fund_fulfilled,
     new_base_cannon_fund_rearm_needed,
     cannon_fund_nonmoney_release_due,
+    cannon_fund_nonmoney_retry_delay,
     local_defense_pylon_capped,
+    local_defense_pylon_cap_ledger,
     new_base_defense_pylon_survival_ok,
     healthy_mining_sufficient_to_stop_extra,
     healthy_expand_should_prioritize,
@@ -421,6 +424,7 @@ from bot.production_plans import (  # noqa: E402
     fleet_expansion_reserve,
     fleet_gas_starved,
     fleet_no_recall_threshold,
+    zerg_macro_push_recall_threshold,
     fleet_rebuild_cannon_cap,
     fleet_rebuild_window,
     fleet_stargate_reserve,
@@ -1015,6 +1019,11 @@ class TestBuilderReleaseRules(unittest.TestCase):
         # O13:在建气矿 >45s 没落地 → 判卡死重派
         self.assertTrue(assimilator_attempt_stuck(100.0, 50.0))
         self.assertFalse(assimilator_attempt_stuck(100.0, 80.0))
+
+    def test_gas_retry_rotates_to_least_recent_target(self):
+        self.assertIsNone(least_recent_gas_target_index([]))
+        self.assertEqual(least_recent_gas_target_index([-9999.0, 100.0]), 0)
+        self.assertEqual(least_recent_gas_target_index([120.0, 100.0]), 1)
 
     def test_defense_syncs_with_nexus(self):
         # E3l:有 Nexus 在建或已多基地 → 分矿塔防立即启动
@@ -3202,6 +3211,17 @@ class TestO113SlotAnchorAndRecall(unittest.TestCase):
         self.assertEqual(fleet_no_recall_threshold(29), 25)
         self.assertEqual(fleet_no_recall_threshold(11), 14)
         self.assertEqual(fleet_no_recall_threshold(0), 14)
+
+    def test_zerg_macro_exposed_base_restores_recall_threshold(self):
+        self.assertEqual(zerg_macro_push_recall_threshold(
+            25, is_zerg_macro=True, ground_defenders=2,
+        ), 14)
+        self.assertEqual(zerg_macro_push_recall_threshold(
+            25, is_zerg_macro=True, ground_defenders=6,
+        ), 25)
+        self.assertEqual(zerg_macro_push_recall_threshold(
+            25, is_zerg_macro=False, ground_defenders=2,
+        ), 25)
 
 
 class TestO114PoweredSlots(unittest.TestCase):
@@ -6813,13 +6833,12 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 0))
         self.assertTrue(new_base_defense_pylon_survival_ok(0, 1))
         self.assertFalse(new_base_defense_pylon_survival_ok(1, 0))
-        # O498/O503:5根、7根均命中无电死锁，零塔口径可补到9根。
+        # O498:5根仍命中无电死锁，零塔口径可补到7根。
         self.assertTrue(local_defense_pylon_capped(3))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
         self.assertFalse(local_defense_pylon_capped(5, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(7, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(8, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(9, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(6, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(7, survival_exempt=True))
         self.assertFalse(zerg_macro_cannon_dispatch_capped(
             macro_cap_reached=True, survival_exempt=True,
         ))
@@ -6882,6 +6901,13 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(cannon_fund_nonmoney_release_due(30.0, False, False))
         self.assertFalse(cannon_fund_nonmoney_release_due(30.0, True, True))
 
+    def test_cannon_fund_nonmoney_retry_backs_off(self):
+        self.assertEqual(cannon_fund_nonmoney_retry_delay(1), 15.0)
+        self.assertEqual(cannon_fund_nonmoney_retry_delay(2), 15.0)
+        self.assertEqual(cannon_fund_nonmoney_retry_delay(3), 45.0)
+        self.assertEqual(cannon_fund_nonmoney_retry_delay(5), 105.0)
+        self.assertEqual(cannon_fund_nonmoney_retry_delay(99), 120.0)
+
     def test_cannon_fund_requires_physical_entity(self):
         self.assertFalse(new_base_cannon_fund_fulfilled(0))
         self.assertTrue(new_base_cannon_fund_fulfilled(1))
@@ -6895,9 +6921,20 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(local_defense_pylon_capped(5))
         self.assertFalse(local_defense_pylon_capped(3, survival_exempt=True))
         self.assertFalse(local_defense_pylon_capped(5, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(7, survival_exempt=True))
-        self.assertFalse(local_defense_pylon_capped(8, survival_exempt=True))
-        self.assertTrue(local_defense_pylon_capped(9, survival_exempt=True))
+        self.assertFalse(local_defense_pylon_capped(6, survival_exempt=True))
+        self.assertTrue(local_defense_pylon_capped(7, survival_exempt=True))
+
+    def test_zero_tower_pylon_cap_uses_power_radius_ledger(self):
+        self.assertEqual(local_defense_pylon_cap_ledger(
+            pylons_within_power_radius=0,
+            pylons_within_dispatch_radius=9,
+            survival_exempt=True,
+        ), 0)
+        self.assertEqual(local_defense_pylon_cap_ledger(
+            pylons_within_power_radius=0,
+            pylons_within_dispatch_radius=9,
+            survival_exempt=False,
+        ), 9)
 
     def test_healthy_mining_sufficient_to_stop_extra(self):
         self.assertTrue(

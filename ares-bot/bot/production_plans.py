@@ -747,6 +747,13 @@ def assimilator_attempt_stuck(
     return now - commenced > timeout
 
 
+def least_recent_gas_target_index(last_attempted_at: list[float]) -> int | None:
+    """O504:气矿重试轮转到最久未尝试的气口，避免永撞同一坏点。"""
+    if not last_attempted_at:
+        return None
+    return min(range(len(last_attempted_at)), key=last_attempted_at.__getitem__)
+
+
 def nexus_rebuild_active(townhalls: int) -> bool:
     """O15：是否需要一切让位重建 Nexus（基地清零 → 没经济一切免谈）。纯逻辑。"""
     return townhalls == 0
@@ -5036,6 +5043,25 @@ def fleet_no_recall_threshold(
     return overwhelming if fleet_count >= fleet_gate else base
 
 
+def zerg_macro_push_recall_threshold(
+    normal_threshold: int,
+    *,
+    is_zerg_macro: bool,
+    ground_defenders: int,
+    min_ground_defenders: int = 6,
+    exposed_threshold: int = 14,
+) -> int:
+    """O504:Zerg Macro 家中地面守军不足时撤销25威胁的压倒性召回门。
+
+    O504 在舰队16时按25门忽略18地面抄矿；四矿3塔但仅2地面守军，
+    1850s被压穿并在1707/2077/2298s反复掉矿。地面守军达到6仍保留
+    O113的25门，只有裸防区回落到原14门。
+    """
+    if is_zerg_macro and ground_defenders < min_ground_defenders:
+        return min(normal_threshold, exposed_threshold)
+    return normal_threshold
+
+
 def f2_dispatch_guard_bypassed(defense_urgent: bool, cannons_ready: int) -> bool:
     """O114-③(o113 局3/局4 实证):防御紧急且 0 塔时,F2 注册跳过
     dispatch_viable 资金预估守卫。纯逻辑,可单测。
@@ -6769,20 +6795,48 @@ def cannon_fund_nonmoney_release_due(
     )
 
 
+def cannon_fund_nonmoney_retry_delay(
+    failed_attempts: int,
+    base_delay: float = 15.0,
+    step: float = 30.0,
+    max_delay: float = 120.0,
+) -> float:
+    """O504:首塔非资金失败重复时退避，避免15s基金/15s重试永循环。"""
+    extra_rounds = max(0, failed_attempts - 2)
+    return min(max_delay, base_delay + extra_rounds * step)
+
+
 def local_defense_pylon_capped(
     pylons_near_base: int,
     cap: int = 3,
     survival_exempt: bool = False,
-    survival_cap: int = 9,
+    survival_cap: int = 7,
 ) -> bool:
-    """O385/O487/O498/O503:常态局部3水晶；零塔分矿最多9根破死锁。
+    """O385/O487/O498:常态局部3水晶；零塔分矿最多7根破死锁。
 
     O498 三矿在零塔豁免下持续命中 ``pylon_local_cap``，证明 5 根仍
-    未产生可用 2x2 带电槽。O503 同一矿在 7 根上仍从 449s 空转至
-    终局；仅给零物理塔基地再开放两个候选锚点，首塔实体出现即恢复3。
+    未产生可用 2x2 带电槽。仅给零物理塔基地再开放两个候选锚点。
     """
     effective_cap = survival_cap if survival_exempt else cap
     return pylons_near_base >= effective_cap
+
+
+def local_defense_pylon_cap_ledger(
+    *, pylons_within_power_radius: int,
+    pylons_within_dispatch_radius: int,
+    survival_exempt: bool,
+) -> int:
+    """O504:零塔生存链只让真正覆盖12格防区的水晶占局部帽。
+
+    O503/O504 的F2快照分别显示零塔基地12格内仅4/0水晶，却仍命中
+    按15格统计的7/9根局部帽；外围水晶不能供内圈落塔，不得封死补电。
+    常态基地维持旧15格投资口径。
+    """
+    return (
+        pylons_within_power_radius
+        if survival_exempt
+        else pylons_within_dispatch_radius
+    )
 
 
 def new_base_defense_pylon_survival_ok(
