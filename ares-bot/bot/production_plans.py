@@ -3202,6 +3202,19 @@ def terminal_cleanup_combat_active(
     return active_now or production_latched
 
 
+def terminal_cleanup_intel_confirmed(
+    *, known_townhalls: int, visible_known_townhalls: int
+) -> bool:
+    """O529:已知多矿或唯一基地仍在迷雾时，不把“当前不可见”当清场。"""
+    return (
+        known_townhalls == 0
+        or (
+            known_townhalls == 1
+            and visible_known_townhalls >= 1
+        )
+    )
+
+
 def terminal_cleanup_limits(opp_race: str) -> tuple[int, int]:
     """O412:Terran残敌重建快，结构/工人阈值放宽以更早进入终结。"""
     return (15, 20) if opp_race == "terran" else (10, 12)

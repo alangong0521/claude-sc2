@@ -330,6 +330,7 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_static_dispatch_plan,
     terminal_cleanup_static_guard_allowed,
     terminal_cleanup_combat_active,
+    terminal_cleanup_intel_confirmed,
     terminal_cleanup_target_class,
     terminal_cleanup_patrol_order,
     terminal_cleanup_patrol_limit,
@@ -2135,6 +2136,18 @@ class TestTerminalCleanup(unittest.TestCase):
         ))
         self.assertFalse(terminal_cleanup_combat_active(
             active_now=False, production_latched=False,
+        ))
+        self.assertTrue(terminal_cleanup_intel_confirmed(
+            known_townhalls=0, visible_known_townhalls=0,
+        ))
+        self.assertTrue(terminal_cleanup_intel_confirmed(
+            known_townhalls=1, visible_known_townhalls=1,
+        ))
+        self.assertFalse(terminal_cleanup_intel_confirmed(
+            known_townhalls=1, visible_known_townhalls=0,
+        ))
+        self.assertFalse(terminal_cleanup_intel_confirmed(
+            known_townhalls=2, visible_known_townhalls=1,
         ))
 
     def test_terran_uses_earlier_cleanup_limits(self):

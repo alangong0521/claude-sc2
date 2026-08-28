@@ -87,6 +87,7 @@ from bot.production_plans import (
     zt_golden_window_push,
     terminal_cleanup_active,
     terminal_cleanup_combat_active,
+    terminal_cleanup_intel_confirmed,
     terminal_cleanup_limits,
     terminal_cleanup_profile,
     terminal_cleanup_target_class,
@@ -534,6 +535,11 @@ class CombatManager(Manager):
             for s in self.ai.enemy_structures
             if self.ai.is_visible(s.position)
         )
+        _known_townhalls = self._known_enemy_townhalls()
+        _visible_known_townhalls = sum(
+            1 for th in _known_townhalls
+            if self.ai.is_visible(th.position)
+        )
         active = terminal_cleanup_active(
             now=getattr(self.ai, "time", 0.0),
             fleet_count=fleet,
@@ -552,6 +558,9 @@ class CombatManager(Manager):
             max_workers=_cleanup_worker_cap,
             max_combat=_cleanup_combat_cap,
             min_time=_cleanup_min_time,
+        ) and terminal_cleanup_intel_confirmed(
+            known_townhalls=_known_townhalls.amount,
+            visible_known_townhalls=_visible_known_townhalls,
         )
         _production_latched = bool(
             getattr(_pm, "_o503_terminal_cleanup_latched", False)
@@ -572,6 +581,8 @@ class CombatManager(Manager):
                         f"可见结构={_visible_enemy_structures},"
                         f"敌军信用={_credited_enemy_supply:.0f},"
                         f"腐化信用={_credited_corruptors},"
+                        f"已知基地={_known_townhalls.amount}/"
+                        f"可见={_visible_known_townhalls},"
                         f"生产latch={int(_production_latched)})"
                     ),
                 })

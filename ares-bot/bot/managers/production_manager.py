@@ -268,6 +268,7 @@ from bot.production_plans import (
     terran_early_air_local_defense_targets,
     timing_carrier_transition_allowed,
     terminal_cleanup_active,
+    terminal_cleanup_intel_confirmed,
     terminal_cleanup_profile,
     terminal_cleanup_production_latched,
     terminal_cleanup_static_dispatch_plan,
@@ -11186,6 +11187,23 @@ class ProductionManager(Manager):
         )
         enemy_supply_credited = self._enemy_army_supply_credited()
         credited_corruptors = self._corruptors_credited()
+        _townhall_types = {
+            UnitID.NEXUS,
+            UnitID.COMMANDCENTER,
+            UnitID.ORBITALCOMMAND,
+            UnitID.PLANETARYFORTRESS,
+            UnitID.HATCHERY,
+            UnitID.LAIR,
+            UnitID.HIVE,
+        }
+        _known_townhalls = [
+            s for s in self.ai.enemy_structures
+            if s.type_id in _townhall_types
+        ]
+        _visible_known_townhalls = sum(
+            1 for th in _known_townhalls
+            if self.ai.is_visible(th.position)
+        )
         active_now = terminal_cleanup_active(
             now=self.ai.time,
             fleet_count=fleet_count,
@@ -11210,6 +11228,9 @@ class ProductionManager(Manager):
             max_structures=structure_cap,
             max_workers=worker_cap,
             max_combat=combat_cap,
+        ) and terminal_cleanup_intel_confirmed(
+            known_townhalls=len(_known_townhalls),
+            visible_known_townhalls=_visible_known_townhalls,
         )
         self._o503_terminal_cleanup_latched = (
             terminal_cleanup_production_latched(
