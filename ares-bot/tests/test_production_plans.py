@@ -8778,7 +8778,7 @@ class TestO381Plans(unittest.TestCase):
         )
         screened = dict(
             opp_race="zerg", ai_build="macro", now=1500.0,
-            current_bases=4, primary_fleet=14, voidrays_onfield=10,
+            current_bases=4, primary_fleet=14, voidrays_onfield=12,
             visible_enemy_air=0, visible_hard_aa=0, known_enemy_bases=3,
         )
         self.assertTrue(zerg_macro_screened_pressure_window(**screened))
@@ -8786,7 +8786,7 @@ class TestO381Plans(unittest.TestCase):
             **{**screened, "primary_fleet": 13}
         ))
         self.assertFalse(zerg_macro_screened_pressure_window(
-            **{**screened, "voidrays_onfield": 9}
+            **{**screened, "voidrays_onfield": 11}
         ))
         self.assertFalse(zerg_macro_screened_pressure_window(
             **{**screened, "visible_enemy_air": 1}
@@ -8796,6 +8796,12 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_screened_pressure_window(
             **{**screened, "known_enemy_bases": 0}
+        ))
+        self.assertTrue(zerg_macro_screened_pressure_window(
+            **{
+                **screened, "now": 699.9, "min_time": 0.0,
+                "voidrays_onfield": 10,
+            }
         ))
         self.assertTrue(zerg_macro_screened_pressure_uses_theoretical(
             known_enemy_bases=1, theoretical_candidates=6,

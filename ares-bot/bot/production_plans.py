@@ -8757,15 +8757,20 @@ def zerg_macro_screened_pressure_window(
     min_bases: int = 3,
     min_primary: int = 14,
     min_voidrays: int = 10,
+    late_screen_at: float = 700.0,
+    late_min_voidrays: int = 12,
 ) -> bool:
-    """O514/O515:14主舰+10实场虚空的安全窗，先压最外围Zerg经济。"""
+    """O514/O515/O533:14主舰+实场屏障的外围压力窗。"""
+    effective_voidray_floor = (
+        late_min_voidrays if now >= late_screen_at else min_voidrays
+    )
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
         and current_bases >= min_bases
         and primary_fleet >= min_primary
-        and voidrays_onfield >= min_voidrays
+        and voidrays_onfield >= effective_voidray_floor
         and visible_enemy_air == 0
         and visible_hard_aa == 0
         and known_enemy_bases > 0
