@@ -7488,6 +7488,47 @@ def zerg_macro_voidray_rebuild_blocks_spending(
     return True
 
 
+def zerg_macro_primary_rebuild_fund_active(
+    *,
+    opp_race: str,
+    ai_build: str,
+    preemptive_armed: bool,
+    voidrays_onfield: int,
+    primary_or_pending: int,
+    healthy_voidray_floor: int = 10,
+    primary_floor: int = 8,
+) -> bool:
+    """O523:屏障实场补满后，硬恢复8主舰再交回普通开销。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and preemptive_armed
+        and voidrays_onfield >= healthy_voidray_floor
+        and primary_or_pending < primary_floor
+    )
+
+
+def zerg_macro_primary_rebuild_blocks_spending(
+    active: bool, spending_class: str
+) -> bool:
+    """O523:主舰恢复期冻结会抢走300矿风暴窗的链外开销。"""
+    return active and str(spending_class).lower() in {
+        "spawn", "ground", "ground_mineral", "static", "upgrade",
+        "expand", "support", "probe",
+    }
+
+
+def zerg_macro_primary_rebuild_direct_train_needed(
+    *, fund_active: bool, nexus_fund_active: bool, voidray_direct_active: bool
+) -> bool:
+    """O523:Nexus与动态虚空补单优先，其余基金帧直产暴风。"""
+    return (
+        fund_active
+        and not nexus_fund_active
+        and not voidray_direct_active
+    )
+
+
 def zerg_macro_voidray_fund_expand_due(
     *,
     fund_active: bool,

@@ -285,6 +285,9 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_fleet_rebuild_prefers_voidray,
     zerg_macro_voidray_rebuild_fund_active,
     zerg_macro_voidray_rebuild_blocks_spending,
+    zerg_macro_primary_rebuild_fund_active,
+    zerg_macro_primary_rebuild_blocks_spending,
+    zerg_macro_primary_rebuild_direct_train_needed,
     zerg_macro_voidray_fund_expand_due,
     zerg_macro_voidray_fund_expand_target,
     zerg_macro_voidray_rebuild_mineral_reserve,
@@ -7631,6 +7634,45 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
             **{**rebuild, "preemptive_armed": False}
+        ))
+        primary_rebuild = dict(
+            opp_race="zerg", ai_build="macro", preemptive_armed=True,
+            voidrays_onfield=10, primary_or_pending=4,
+        )
+        self.assertTrue(zerg_macro_primary_rebuild_fund_active(
+            **primary_rebuild
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "voidrays_onfield": 9}
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "primary_or_pending": 8}
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "preemptive_armed": False}
+        ))
+        for spending in (
+            "spawn", "ground", "static", "upgrade", "expand", "support",
+            "probe",
+        ):
+            self.assertTrue(zerg_macro_primary_rebuild_blocks_spending(
+                True, spending
+            ))
+        for spending in ("supply", "nexus", "tempest", "voidray"):
+            self.assertFalse(zerg_macro_primary_rebuild_blocks_spending(
+                True, spending
+            ))
+        self.assertTrue(zerg_macro_primary_rebuild_direct_train_needed(
+            fund_active=True, nexus_fund_active=False,
+            voidray_direct_active=False,
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_direct_train_needed(
+            fund_active=True, nexus_fund_active=True,
+            voidray_direct_active=False,
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_direct_train_needed(
+            fund_active=True, nexus_fund_active=False,
+            voidray_direct_active=True,
         ))
         for spending in (
             "spawn", "ground", "static", "upgrade", "expand", "probe"
