@@ -3350,6 +3350,13 @@ def terminal_cleanup_parallel_targets(
     return result
 
 
+def terminal_cleanup_focus_priority_target(
+    *, known_townhalls: int, visible_structures: int
+) -> bool:
+    """O531:已知基地/可见结构存在时集火，清空后才并行巡逻。"""
+    return known_townhalls > 0 or visible_structures > 0
+
+
 def terminal_cleanup_parallel_dispatch_allowed(
     *,
     target_count: int,
@@ -3357,12 +3364,15 @@ def terminal_cleanup_parallel_dispatch_allowed(
     economic_recall_active: bool,
     air_abort_active: bool,
     air_recall_active: bool,
+    priority_target_available: bool = False,
 ) -> bool:
     """O460:终局并行lane不能盖过舰队经济/空袭/基地召回。"""
     if target_count <= 0:
         return False
     if not is_fleet_air:
         return True
+    if priority_target_available:
+        return False
     return not (
         economic_recall_active
         or air_abort_active

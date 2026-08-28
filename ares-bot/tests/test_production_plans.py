@@ -341,6 +341,7 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
     terminal_cleanup_parallel_dispatch_allowed,
+    terminal_cleanup_focus_priority_target,
     terran_timing_third_before_immortals_blocked,
     terran_timing_fourth_before_fleet_blocked,
     terran_timing_gateway_capped,
@@ -2250,6 +2251,9 @@ class TestTerminalCleanup(unittest.TestCase):
             air_recall_active=False,
         )
         self.assertTrue(terminal_cleanup_parallel_dispatch_allowed(**base))
+        self.assertFalse(terminal_cleanup_parallel_dispatch_allowed(
+            **{**base, "priority_target_available": True}
+        ))
         for recall in (
             "economic_recall_active",
             "air_abort_active",
@@ -2274,6 +2278,15 @@ class TestTerminalCleanup(unittest.TestCase):
                 **{**base, "target_count": 0}
             )
         )
+        self.assertTrue(terminal_cleanup_focus_priority_target(
+            known_townhalls=1, visible_structures=0,
+        ))
+        self.assertTrue(terminal_cleanup_focus_priority_target(
+            known_townhalls=0, visible_structures=1,
+        ))
+        self.assertFalse(terminal_cleanup_focus_priority_target(
+            known_townhalls=0, visible_structures=0,
+        ))
 
     def test_cleanup_patrols_enemy_side_first(self):
         points = [(100.0, 100.0), (10.0, 10.0), (80.0, 80.0), (70.0, 70.0)]

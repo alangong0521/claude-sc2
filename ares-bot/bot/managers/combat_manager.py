@@ -100,6 +100,7 @@ from bot.production_plans import (
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
     terminal_cleanup_parallel_dispatch_allowed,
+    terminal_cleanup_focus_priority_target,
     q5_last_stand_active,
     terran_timing_force_push_allowed,
 )
@@ -1801,6 +1802,7 @@ class CombatManager(Manager):
                 })
         self._o386_strike_split_active = _strike_split
         _cleanup_parallel_points: list[Point2] = []
+        _cleanup_focus_priority = False
         if _terminal_cleanup:
             _cleanup_patrol_xy = terminal_cleanup_patrol_order(
                 [(p.x, p.y) for p in self.ai.expansion_locations_list],
@@ -1813,16 +1815,24 @@ class CombatManager(Manager):
                     getattr(_pm, "_ai_build", ""),
                 ),
             )
+            _cleanup_known_townhalls = self._known_enemy_townhalls()
+            _cleanup_visible_structures = [
+                s for s in self.ai.enemy_structures
+                if self.ai.is_visible(s.position)
+            ]
+            _cleanup_focus_priority = terminal_cleanup_focus_priority_target(
+                known_townhalls=_cleanup_known_townhalls.amount,
+                visible_structures=len(_cleanup_visible_structures),
+            )
             _cleanup_parallel_points = [
                 Point2(p) for p in terminal_cleanup_parallel_targets(
                     known_townhalls=[
                         (u.position.x, u.position.y)
-                        for u in self._known_enemy_townhalls()
+                        for u in _cleanup_known_townhalls
                     ],
                     visible_structures=[
                         (s.position.x, s.position.y)
-                        for s in self.ai.enemy_structures
-                        if self.ai.is_visible(s.position)
+                        for s in _cleanup_visible_structures
                     ],
                     visible_units=[
                         (u.position.x, u.position.y) for u in self.ai.enemy_units
@@ -1866,6 +1876,7 @@ class CombatManager(Manager):
                     economic_recall_active=self._o447_economic_collapse_recall,
                     air_abort_active=_economic_air_abort,
                     air_recall_active=_air_recall is not None,
+                    priority_target_available=_cleanup_focus_priority,
                 ):
                     _unit_attack_target = _cleanup_parallel_points[
                         terminal_cleanup_patrol_lane(
@@ -1901,6 +1912,7 @@ class CombatManager(Manager):
                     terminal_cleanup_air_split_count(unit_id.name, len(units))
                     if _terminal_cleanup and _is_fleet_air
                     and len(_cleanup_parallel_points) > 1
+                    and not _cleanup_focus_priority
                     else 1
                 )
                 if _cleanup_splits > 1:
