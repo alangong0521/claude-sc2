@@ -7666,7 +7666,7 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(zerg_macro_voidray_direct_purchase_allowed(
             fund_active=True, minerals=649.9, mineral_reserve=400.0,
         ))
-        self.assertTrue(zerg_macro_voidray_direct_purchase_allowed(
+        self.assertFalse(zerg_macro_voidray_direct_purchase_allowed(
             fund_active=True, minerals=650.0, mineral_reserve=400.0,
         ))
         self.assertTrue(zerg_macro_voidray_direct_purchase_allowed(
@@ -7700,6 +7700,14 @@ class TestO381Plans(unittest.TestCase):
             peak_bases=3, primary_fleet_onfield=10,
             voidrays_onfield=7, max_bases=4,
         ), 250.0)
+        self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
+            fund_active=True, vespene=100.0, current_bases=3,
+            max_bases=4, nexus_pending=True,
+        ), 250.0)
+        self.assertFalse(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=3, max_bases=4,
+            minerals=1000.0, vespene=100.0, nexus_pending=True,
+        ))
         self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4
