@@ -1033,6 +1033,41 @@ class CombatManager(Manager):
                 visible_hard_aa=_hard_aa,
                 primary_fleet=_fleet_total,
             )
+            _screened_pressure_points = [
+                u.position for u in _known_economic_bases
+            ]
+            if not _screened_pressure_points:
+                _screened_focus_fn = getattr(
+                    self.ai, "focused_enemy_start", None
+                )
+                if callable(_screened_focus_fn):
+                    _screened_enemy_start = _screened_focus_fn()
+                else:
+                    _enemy_starts = getattr(
+                        self.ai, "enemy_start_locations", []
+                    )
+                    _screened_enemy_start = (
+                        _enemy_starts[0]
+                        if _enemy_starts
+                        else self.ai.start_location
+                    )
+                _screened_pressure_points = [
+                    Point2(p)
+                    for p in terminal_cleanup_patrol_order(
+                        [
+                            (p.x, p.y)
+                            for p in getattr(
+                                self.ai, "expansion_locations_list", []
+                            )
+                        ],
+                        (
+                            _screened_enemy_start.x,
+                            _screened_enemy_start.y,
+                        ),
+                        limit=6,
+                    )
+                    if not self.ai.is_visible(Point2(p))
+                ]
             _screened_pressure_target = None
             if zerg_macro_screened_pressure_window(
                 opp_race=_current_opp_race,
@@ -1043,9 +1078,19 @@ class CombatManager(Manager):
                 voidrays_onfield=_voidrays_for_economic_strike,
                 visible_enemy_air=_visible_enemy_air_combat,
                 visible_hard_aa=_hard_aa,
-                known_enemy_bases=len(_known_economic_bases),
+                known_enemy_bases=len(_screened_pressure_points),
             ):
-                _screened_pressure_target = _known_economic_bases[-1].position
+                if _known_economic_bases:
+                    _screened_pressure_target = _screened_pressure_points[-1]
+                else:
+                    _screened_idx = economic_strike_target_index(
+                        target_count=len(_screened_pressure_points),
+                        now=self.ai.time,
+                    )
+                    if _screened_idx is not None:
+                        _screened_pressure_target = _screened_pressure_points[
+                            _screened_idx
+                        ]
                 _force_push = True
             # O374-②(o373b g2/o373a g1 尸检):zerg 出发豁免收窄 —
             # 旧「zerg 全局豁免」使出发闸在 zerg lane 形同虚设
@@ -1391,8 +1436,9 @@ class CombatManager(Manager):
                     self.ai._events.append({
                         "t": round(self.ai.time, 1),
                         "msg": (
-                            "O514:八虚空屏障14主舰先手压外围矿"
-                            f"(已知基地={len(_known_economic_bases)})"
+                            "O519:十虚空屏障14主舰先手压外围矿"
+                            f"(候选点={len(_screened_pressure_points)},"
+                            f"已知基地={len(_known_economic_bases)})"
                         ),
                     })
                 return _screened_pressure_target

@@ -8637,6 +8637,9 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(zerg_macro_screened_pressure_window(
             **{**screened, "current_bases": 2}
         ))
+        self.assertFalse(zerg_macro_screened_pressure_window(
+            **{**screened, "known_enemy_bases": 0}
+        ))
         self.assertEqual(
             economic_strike_air_abort_until(
                 strike_active=True, visible_enemy_air=8,
