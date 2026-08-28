@@ -13964,6 +13964,10 @@ class ProductionManager(Manager):
             self._o383_post_rebuild_until,
         ):
             return
+        if zerg_macro_voidray_rebuild_blocks_spending(
+            self._o508_voidray_rebuild_fund_active, "production"
+        ):
+            return
         if zerg_macro_primary_rebuild_blocks_spending(
             self._o523_primary_rebuild_fund_active, "production"
         ):

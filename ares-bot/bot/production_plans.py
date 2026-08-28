@@ -7479,7 +7479,7 @@ def zerg_macro_voidray_rebuild_blocks_spending(
     """O508/O510:基金保留250矿；明确成本的矿物消费只花超额余额。"""
     blocked_class = str(spending_class).lower() in {
         "spawn", "ground", "ground_mineral", "static", "upgrade",
-        "expand", "support", "probe",
+        "expand", "support", "probe", "production",
     }
     if not (active and blocked_class):
         return False
@@ -7557,6 +7557,7 @@ def zerg_macro_voidray_fund_expand_due(
     nexus_cost: float = 400.0,
     voidray_gas_cost: float = 150.0,
     healthy_voidray_floor: int = 10,
+    recovery_cap: int = 4,
 ) -> bool:
     """O510/O511/O522:屏障健康才以400恢复矿；气枯始终例外。"""
     recovery_needed = (
@@ -7573,7 +7574,7 @@ def zerg_macro_voidray_fund_expand_due(
         fund_active
         and not nexus_pending
         and max_bases is not None
-        and current_bases < max_bases
+        and current_bases < min(max_bases, recovery_cap)
         and minerals >= threshold
     )
 
@@ -7591,7 +7592,11 @@ def zerg_macro_voidray_fund_expand_target(
     """O520/O521:常态只current+1；气仍枯时可再补一矿但硬封4。"""
     if not fund_active:
         return None
-    if current_target is None and expand_due:
+    if (
+        current_target is None
+        and expand_due
+        and current_bases < recovery_cap
+    ):
         return current_bases + 1
     if (
         current_target is not None
@@ -7618,6 +7623,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     nexus_reserve: float = 400.0,
     voidray_gas_cost: float = 150.0,
     healthy_voidray_floor: int = 10,
+    recovery_cap: int = 4,
 ) -> float:
     """O511:气枯且还能扩矿时，屏障基金临时改攒400 Nexus。"""
     if (
@@ -7632,7 +7638,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
             or vespene < voidray_gas_cost
         )
         and max_bases is not None
-        and current_bases < max_bases
+        and current_bases < min(max_bases, recovery_cap)
     ):
         return nexus_reserve
     return voidray_reserve
@@ -8714,6 +8720,24 @@ def zerg_macro_screened_pressure_window(
         and visible_hard_aa == 0
         and known_enemy_bases > 0
     )
+
+
+def zerg_macro_screened_pressure_uses_theoretical(
+    *, known_enemy_bases: int, theoretical_candidates: int,
+    max_known_bases: int = 1,
+) -> bool:
+    """O525:只记得主矿时扫理论外围矿，不直撞敌方出生点。"""
+    return (
+        known_enemy_bases <= max_known_bases
+        and theoretical_candidates > 0
+    )
+
+
+def zerg_macro_screened_pressure_preferred(
+    *, screened_target_available: bool, economic_strike_departure: bool
+) -> bool:
+    """O525:14主舰走严格外围压力；16主舰才交给O390。"""
+    return screened_target_available and not economic_strike_departure
 
 
 def economic_strike_air_abort_until(

@@ -66,6 +66,8 @@ from bot.production_plans import (
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
     zerg_macro_screened_pressure_window,
+    zerg_macro_screened_pressure_uses_theoretical,
+    zerg_macro_screened_pressure_preferred,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_target_index,
@@ -1036,38 +1038,49 @@ class CombatManager(Manager):
             _screened_pressure_points = [
                 u.position for u in _known_economic_bases
             ]
-            if not _screened_pressure_points:
-                _screened_focus_fn = getattr(
-                    self.ai, "focused_enemy_start", None
+            _screened_focus_fn = getattr(
+                self.ai, "focused_enemy_start", None
+            )
+            if callable(_screened_focus_fn):
+                _screened_enemy_start = _screened_focus_fn()
+            else:
+                _enemy_starts = getattr(
+                    self.ai, "enemy_start_locations", []
                 )
-                if callable(_screened_focus_fn):
-                    _screened_enemy_start = _screened_focus_fn()
-                else:
-                    _enemy_starts = getattr(
-                        self.ai, "enemy_start_locations", []
+                _screened_enemy_start = (
+                    _enemy_starts[0]
+                    if _enemy_starts
+                    else self.ai.start_location
+                )
+            _screened_theoretical_points = [
+                Point2(p)
+                for p in terminal_cleanup_patrol_order(
+                    [
+                        (p.x, p.y)
+                        for p in getattr(
+                            self.ai, "expansion_locations_list", []
+                        )
+                    ],
+                    (
+                        _screened_enemy_start.x,
+                        _screened_enemy_start.y,
+                    ),
+                    limit=8,
+                )
+                if (
+                    not self.ai.is_visible(Point2(p))
+                    and Point2(p).distance_to(_screened_enemy_start) > 5.0
+                    and all(
+                        Point2(p).distance_to(u.position) > 5.0
+                        for u in _known_economic_bases
                     )
-                    _screened_enemy_start = (
-                        _enemy_starts[0]
-                        if _enemy_starts
-                        else self.ai.start_location
-                    )
-                _screened_pressure_points = [
-                    Point2(p)
-                    for p in terminal_cleanup_patrol_order(
-                        [
-                            (p.x, p.y)
-                            for p in getattr(
-                                self.ai, "expansion_locations_list", []
-                            )
-                        ],
-                        (
-                            _screened_enemy_start.x,
-                            _screened_enemy_start.y,
-                        ),
-                        limit=6,
-                    )
-                    if not self.ai.is_visible(Point2(p))
-                ]
+                )
+            ][:6]
+            if zerg_macro_screened_pressure_uses_theoretical(
+                known_enemy_bases=len(_known_economic_bases),
+                theoretical_candidates=len(_screened_theoretical_points),
+            ):
+                _screened_pressure_points = _screened_theoretical_points
             _screened_pressure_target = None
             if zerg_macro_screened_pressure_window(
                 opp_race=_current_opp_race,
@@ -1092,6 +1105,14 @@ class CombatManager(Manager):
                             _screened_idx
                         ]
                 _force_push = True
+            _screened_pressure_preferred = (
+                zerg_macro_screened_pressure_preferred(
+                    screened_target_available=(
+                        _screened_pressure_target is not None
+                    ),
+                    economic_strike_departure=_economic_strike_departure,
+                )
+            )
             # O374-②(o373b g2/o373a g1 尸检):zerg 出发豁免收窄 —
             # 旧「zerg 全局豁免」使出发闸在 zerg lane 形同虚设
             # (o373b g2 顶波团灭、o373a g1 出击 6s 后被抄家);敌可见
@@ -1375,7 +1396,10 @@ class CombatManager(Manager):
                 is_zerg_macro=_is_zerg_macro,
                 ground_defenders=_recall_ground_defenders,
             )
-            if _economic_strike_target is not None:
+            if (
+                _economic_strike_target is not None
+                and not _screened_pressure_preferred
+            ):
                 # O384-②(o383 Terran g2):1064s 斩分矿后，1146s
                 # 10地面抄矿因正常舰队11的召回门14而被忽略，1202s
                 # 升到15才回头已连掉经济。经济打击不是决死 all-in，
@@ -1410,7 +1434,10 @@ class CombatManager(Manager):
                         ),
                     })
             self._push_committed = True
-            if _economic_strike_target is not None:
+            if (
+                _economic_strike_target is not None
+                and not _screened_pressure_preferred
+            ):
                 if not getattr(self, "_o382_economic_strike_active", False):
                     _evs = getattr(self.ai, "_events", None)
                     if _evs is not None:

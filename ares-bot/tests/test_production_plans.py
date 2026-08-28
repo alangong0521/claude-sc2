@@ -255,6 +255,8 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_ground_holds_home,
     economic_strike_departure_allowed,
     zerg_macro_screened_pressure_window,
+    zerg_macro_screened_pressure_uses_theoretical,
+    zerg_macro_screened_pressure_preferred,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
     economic_strike_target_index,
@@ -7681,7 +7683,8 @@ class TestO381Plans(unittest.TestCase):
             voidray_direct_active=True,
         ))
         for spending in (
-            "spawn", "ground", "static", "upgrade", "expand", "probe"
+            "spawn", "ground", "static", "upgrade", "expand", "probe",
+            "production",
         ):
             self.assertTrue(
                 zerg_macro_voidray_rebuild_blocks_spending(True, spending)
@@ -7802,6 +7805,18 @@ class TestO381Plans(unittest.TestCase):
             fund_active=True, current_bases=3,
             current_target=3, expand_due=True, vespene=20.0,
         ), 4)
+        self.assertIsNone(zerg_macro_voidray_fund_expand_target(
+            fund_active=True, current_bases=4,
+            current_target=None, expand_due=True, vespene=20.0,
+        ))
+        self.assertFalse(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=4, max_bases=6,
+            minerals=1000.0, vespene=20.0,
+        ))
+        self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
+            fund_active=True, vespene=20.0, current_bases=4,
+            max_bases=6,
+        ), 250.0)
         self.assertEqual(zerg_macro_voidray_fund_expand_target(
             fund_active=True, current_bases=4,
             current_target=4, expand_due=True, vespene=20.0,
@@ -8726,6 +8741,20 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_screened_pressure_window(
             **{**screened, "known_enemy_bases": 0}
+        ))
+        self.assertTrue(zerg_macro_screened_pressure_uses_theoretical(
+            known_enemy_bases=1, theoretical_candidates=6,
+        ))
+        self.assertFalse(zerg_macro_screened_pressure_uses_theoretical(
+            known_enemy_bases=2, theoretical_candidates=6,
+        ))
+        self.assertTrue(zerg_macro_screened_pressure_preferred(
+            screened_target_available=True,
+            economic_strike_departure=False,
+        ))
+        self.assertFalse(zerg_macro_screened_pressure_preferred(
+            screened_target_available=True,
+            economic_strike_departure=True,
         ))
         self.assertEqual(
             economic_strike_air_abort_until(
