@@ -15052,3 +15052,26 @@ Terran Macro：
    **965 passed, 1 skipped**；py_compile、production/combat/main import smoke
    与diff check通过。下一局验收：14主舰+10虚空安全帧出现O519事件并向敌侧
    理论矿移动；发现真实Hatchery后切真实外围矿。
+
+## O520 Zerg Macro 第一百零七轮（Defeat 2492.4s；基金override连续扩到六矿）
+
+- 正式有效 **Defeat 2492.4s**，无运行错误；autopsy与录像时间线完成。我方
+  二/三/四/五/六矿148.7/389.7/1133.0/1285.7/1402.2s；终局0基地、0农、
+  仅观察者。最近5局O516-O520 **0胜5负**。
+- O517最终层通路继续有效，但产生过度扩张：同一屏障基金周期中，override在
+  基地3→4后立刻以4→5、5→6重新武装；1283s与1390s分别出现O517事件，最终
+  三个额外Nexus+40水晶占用大量矿，1406s舰队只剩5主舰，经济优势未转成战力。
+- 六矿一度维持到2100s，但电脑波次逐步磨掉舰队；后段又反复恢复矿，最终清零。
+  归类：**机制bug（一次恢复需求被连续解释为补满flow上限）**。
+
+### O520 已落地（有效败局的3项优化）
+
+1. **一次基金周期只武装current+1目标**：首次`fund_expand_due`成立时记录
+   `target_bases=current+1`；达到后保持目标，不再以新current继续递增。
+2. **达标后基金期禁止后续动态扩张**：目标已达到时`_want_dynamic_expand`
+   直接False；若同周期又掉回目标以下，仍可恢复到原目标。
+3. **基金结束才重新武装**：屏障基金翻False时清target；下一次独立基金周期才
+   可设置新的current+1。O517事件追加目标基地数，便于实局核对。
+4. 定向`production_plans + push_gate` **647 passed**；完整
+   **965 passed, 1 skipped**；py_compile、production/main import smoke与diff
+   check通过。下一局验收：单次基金最多新增1个Nexus，不再4→5→6连开。

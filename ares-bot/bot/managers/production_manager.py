@@ -317,6 +317,7 @@ from bot.production_plans import (
     zerg_macro_voidray_rebuild_fund_active,
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_voidray_fund_expand_due,
+    zerg_macro_voidray_fund_expand_target,
     zerg_macro_voidray_rebuild_mineral_reserve,
     zerg_macro_voidray_direct_purchase_allowed,
     zerg_macro_carrier_suppressed,
@@ -596,6 +597,7 @@ class ProductionManager(Manager):
         self._o507_voidray_preempt_armed: bool = False
         self._o508_voidray_rebuild_fund_active: bool = False
         self._o517_voidray_fund_expand_override: bool = False
+        self._o520_voidray_fund_expand_target_bases: int | None = None
         self._o443_cannon_cancel_log_ts: float = 0.0
         # O503:完整 O403 安全门首次成立后，生产层跨残余结构/工人视野
         # 抖动保持让位；若主舰或180s敌军/腐化信用重新越线则解除。
@@ -11173,8 +11175,7 @@ class ProductionManager(Manager):
             if self._flow.auto_expand is not None
             else None
         )
-        self._o517_voidray_fund_expand_override = (
-            zerg_macro_voidray_fund_expand_due(
+        _o520_expand_due = zerg_macro_voidray_fund_expand_due(
                 fund_active=self._o508_voidray_rebuild_fund_active,
                 current_bases=self.ai.townhalls.amount,
                 max_bases=_o510_max_bases,
@@ -11198,6 +11199,18 @@ class ProductionManager(Manager):
                 ),
                 vespene=self.ai.vespene,
             )
+        self._o520_voidray_fund_expand_target_bases = (
+            zerg_macro_voidray_fund_expand_target(
+                fund_active=self._o508_voidray_rebuild_fund_active,
+                current_bases=self.ai.townhalls.amount,
+                current_target=self._o520_voidray_fund_expand_target_bases,
+                expand_due=_o520_expand_due,
+            )
+        )
+        self._o517_voidray_fund_expand_override = (
+            self._o520_voidray_fund_expand_target_bases is not None
+            and self.ai.townhalls.amount
+            < self._o520_voidray_fund_expand_target_bases
         )
         if self._o517_voidray_fund_expand_override:
             if event_throttle_ok(
@@ -11211,10 +11224,15 @@ class ProductionManager(Manager):
                     "msg": (
                         "O517:虚空基金恢复矿绕过舰队基地帽"
                         f"(基地={self.ai.townhalls.amount},"
+                        f"目标={self._o520_voidray_fund_expand_target_bases},"
                         f"矿={self.ai.minerals:.0f},气={self.ai.vespene:.0f})"
                     ),
                 })
             return True
+        if self._o520_voidray_fund_expand_target_bases is not None:
+            # O520:同一基金周期已达到current+1，只维持该目标；基金
+            # 结束前禁止继续开第五/第六矿，掉回目标以下仍可恢复。
+            return False
         if zerg_macro_voidray_rebuild_blocks_spending(
             self._o508_voidray_rebuild_fund_active,
             "expand",

@@ -7523,6 +7523,21 @@ def zerg_macro_voidray_fund_expand_due(
     )
 
 
+def zerg_macro_voidray_fund_expand_target(
+    *,
+    fund_active: bool,
+    current_bases: int,
+    current_target: int | None,
+    expand_due: bool,
+) -> int | None:
+    """O520:一次基金周期只武装current+1；达标后保持到基金结束。"""
+    if not fund_active:
+        return None
+    if current_target is None and expand_due:
+        return current_bases + 1
+    return current_target
+
+
 def zerg_macro_voidray_rebuild_mineral_reserve(
     *,
     fund_active: bool,
