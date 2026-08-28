@@ -14997,3 +14997,31 @@ Terran Macro：
    **964 passed, 1 skipped**；py_compile、production/voidray/tempest/
    combat/main import smoke与diff check通过。下一局验收：基金期气枯/丢矿银行达门
    后出现O517事件，并看到Nexus实体从3→4或2→3成交。
+
+## O518 Zerg Macro 第一百零五轮（Defeat 1346.9s；override兑现但EC巨额银行不成交）
+
+- 正式有效 **Defeat 1346.9s**，无运行错误；autopsy与录像基地时间线完成。
+  我方二/三/四矿172.8/389.7/566.5s；电脑101.6/405.3/644.8/803.8/
+  1007.1/1093.9/1181.8/1278.7s持续扩张。终局0基地、0农、零军队；最近5局
+  O514-O518 **0胜5负**，当前连败12。
+- O517最终层override完整兑现：518.2s出现事件（基地3、矿400、气46），566.5s
+  四矿实体落成，证明舰队基地帽与prioritize链均已打通。
+- 新问题是掉矿后EC不成交：719s四矿被拆后，731/761/792/822/852/882s持续
+  `rebuild_nexus`暂停，银行185→915→1920→2900→3840→4495，仍没有Nexus；
+  直到883s又掉一矿，892s才由另一扩张路径重建三矿。后段同型复现，矿峰6095，
+  但基地3→2→1反复，银行无法转成恢复经济。
+- 归类：**机制bug（ExpansionController执行/placement链静默不成交）**；上游资金、
+  cap、prioritize均已证实正确。
+
+### O518 已落地（有效败局的3项优化）
+
+1. **足额银行掉矿直接critical重钉**：当前基地<历史峰值、矿≥400且无Nexus
+   实体/在途时，不再只等EC，直接调用`_o365_repin_nexus(force=True)`。
+2. **绕过钉点保险丝与全局taken**：重钉前清Nexus repin cooldown/block，force
+   通道用max_on_route=99；足额银行下工人到点即开工。
+3. **失败自动换矿点并记录O518**：复用O374 last-target轮换，连续失败在多个空闲
+   矿点间切换；15s事件记录基地峰值、银行和派工rc，下一局可直接验收。
+4. 定向`production_plans + push_gate` **647 passed**；完整
+   **965 passed, 1 skipped**；py_compile、production/voidray/tempest/
+   combat/main import smoke与diff check通过。下一局验收：掉矿银行≥400后15s内出现
+   O518 dispatched与Nexus实体，银行不再上千空转。

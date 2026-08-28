@@ -273,6 +273,7 @@ from bot.production_plans import (
     terminal_cleanup_static_dispatch_plan,
     terminal_cleanup_static_guard_allowed,
     least_recent_gas_target_index,
+    bank_rich_lost_base_repin_needed,
     zerg_macro_opening_cannon_routes,
     zerg_macro_opening_cannon_dispatch_blocked,
     terran_timing_third_before_immortals_blocked,
@@ -1111,6 +1112,36 @@ class ProductionManager(Manager):
         # 同帧先花钱后才发现应该攒基地。townhalls 含在建 Nexus，因此
         # Nexus 一开工基金自动成交关闭；0 基地仍交既有 Q4 路径。
         self._peak_townhalls = max(self._peak_townhalls, self.ai.townhalls.amount)
+        _o518_nexus_pending = (
+            any(not th.is_ready for th in self.ai.townhalls)
+            or self.ai.not_started_but_in_building_tracker(UnitID.NEXUS) > 0
+            or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
+        )
+        if bank_rich_lost_base_repin_needed(
+            current_bases=self.ai.townhalls.amount,
+            peak_bases=self._peak_townhalls,
+            minerals=self.ai.minerals,
+            nexus_pending=_o518_nexus_pending,
+        ):
+            # O518:EC 在掉矿银行915→4495期间长期零成交。足额银行下
+            # 清钉点冷却，直接走已验证的critical/换矿点重钉通道。
+            self._o362_repin_cd.pop(UnitID.NEXUS, None)
+            self._o363_repin_block_until.pop(UnitID.NEXUS, None)
+            _o518_rc = self._o365_repin_nexus(force=True)
+            if event_throttle_ok(
+                self.ai.time,
+                getattr(self, "_o518_repin_log_ts", -9999.0),
+                15.0,
+            ):
+                self._o518_repin_log_ts = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O518:掉矿足额银行critical重钉Nexus"
+                        f"(基地={self.ai.townhalls.amount}/峰{self._peak_townhalls},"
+                        f"矿={self.ai.minerals:.0f},派工={_o518_rc})"
+                    ),
+                })
         _target_bases = self._flow.auto_expand.max_bases if (
             self._flow.auto_expand and self._flow.auto_expand.max_bases
         ) else None

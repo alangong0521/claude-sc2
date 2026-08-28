@@ -14,6 +14,7 @@ from sc2.position import Point2  # noqa: E402
 from bot.production_plans import (  # noqa: E402
     assimilator_attempt_stuck,
     least_recent_gas_target_index,
+    bank_rich_lost_base_repin_needed,
     base_rebuild_active,
     base_defense_anchor,
     bank_production_target,
@@ -1071,6 +1072,20 @@ class TestNexusRebuild(unittest.TestCase):
         # E4 实证:0 基地 = 零收入(采了交不了),存款 <400 是死局 → 不豁免 Q5
         self.assertFalse(nexus_rebuild_viable(10, 1500, 45))
         self.assertTrue(nexus_rebuild_viable(10, 1500, 400))
+
+    def test_bank_rich_lost_base_forces_direct_repin(self):
+        self.assertTrue(bank_rich_lost_base_repin_needed(
+            current_bases=3, peak_bases=4, minerals=400.0,
+            nexus_pending=False,
+        ))
+        self.assertFalse(bank_rich_lost_base_repin_needed(
+            current_bases=3, peak_bases=4, minerals=399.9,
+            nexus_pending=False,
+        ))
+        self.assertFalse(bank_rich_lost_base_repin_needed(
+            current_bases=3, peak_bases=4, minerals=1000.0,
+            nexus_pending=True,
+        ))
 
     def test_large_fleet_gets_timed_last_stand(self):
         deadline = q5_last_stand_deadline(now=1000.0, fleet_count=12)

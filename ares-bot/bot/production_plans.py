@@ -759,6 +759,22 @@ def nexus_rebuild_active(townhalls: int) -> bool:
     return townhalls == 0
 
 
+def bank_rich_lost_base_repin_needed(
+    *,
+    current_bases: int,
+    peak_bases: int,
+    minerals: float,
+    nexus_pending: bool,
+    nexus_cost: float = 400.0,
+) -> bool:
+    """O518:掉矿且银行足额、无Nexus在途时绕过EC直接critical重钉。"""
+    return (
+        current_bases < peak_bases
+        and minerals >= nexus_cost
+        and not nexus_pending
+    )
+
+
 def nexus_rebuild_viable(
     workers: int, minerals_left: int, bank: int = 0, nexus_cost: int = 400
 ) -> bool:
