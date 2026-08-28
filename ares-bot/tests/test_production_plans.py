@@ -291,6 +291,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_primary_rebuild_fund_completed,
     zerg_macro_primary_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_direct_train_needed,
+    zerg_macro_voidray_screen_orders_committed,
     zerg_macro_voidray_fund_expand_due,
     zerg_macro_voidray_fund_expand_target,
     zerg_macro_voidray_rebuild_mineral_reserve,
@@ -7626,11 +7627,11 @@ class TestO381Plans(unittest.TestCase):
         rebuild = dict(
             opp_race="zerg", ai_build="macro", preemptive_armed=True,
             fleet_peak=13, primary_fleet_onfield=0,
-            voidrays_or_pending=1,
+            voidrays_onfield=1,
         )
         self.assertTrue(zerg_macro_voidray_rebuild_fund_active(**rebuild))
         self.assertFalse(zerg_macro_voidray_rebuild_fund_active(
-            **{**rebuild, "voidrays_or_pending": 10}
+            **{**rebuild, "voidrays_onfield": 10}
         ))
         self.assertTrue(zerg_macro_voidray_rebuild_fund_active(
             **{**rebuild, "primary_fleet_onfield": 5}
@@ -7640,13 +7641,13 @@ class TestO381Plans(unittest.TestCase):
         ))
         primary_rebuild = dict(
             opp_race="zerg", ai_build="macro", preemptive_armed=True,
-            voidrays_onfield=10, primary_or_pending=4,
+            voidrays_or_pending=10, primary_or_pending=4,
         )
         self.assertTrue(zerg_macro_primary_rebuild_fund_active(
             **primary_rebuild
         ))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
-            **{**primary_rebuild, "voidrays_onfield": 9}
+            **{**primary_rebuild, "voidrays_or_pending": 9}
         ))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
             **{**primary_rebuild, "primary_or_pending": 14}
@@ -7659,6 +7660,8 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
             **{**primary_rebuild, "preemptive_armed": False}
         ))
+        self.assertTrue(zerg_macro_voidray_screen_orders_committed(10))
+        self.assertFalse(zerg_macro_voidray_screen_orders_committed(9))
         for spending in (
             "spawn", "ground", "static", "upgrade", "expand", "support",
             "probe", "production",

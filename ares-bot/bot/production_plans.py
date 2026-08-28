@@ -7448,12 +7448,12 @@ def zerg_macro_voidray_rebuild_fund_active(
     preemptive_armed: bool,
     fleet_peak: int,
     primary_fleet_onfield: int,
-    voidrays_or_pending: int,
+    voidrays_onfield: int,
     min_peak: int = 3,
     primary_collapse: int = 3,
     voidray_floor: int = 10,
 ) -> bool:
-    """O508/O509/O515:预置武装后持续为虚空硬留250矿，直到屏障恢复10。
+    """O508/O509/O515/O526:硬留250矿到10虚空实场，在产不提前成交。
 
     O509在主舰仍5、虚空已0的1201-1350s继续补地面，直到主舰跌2才
     开基金，首虚空1443s才成交。屏障缺口本身就是基金条件，不再等
@@ -7464,7 +7464,7 @@ def zerg_macro_voidray_rebuild_fund_active(
         opp_race == "zerg"
         and ai_build == "macro"
         and preemptive_armed
-        and voidrays_or_pending < voidray_floor
+        and voidrays_onfield < voidray_floor
     )
 
 
@@ -7491,6 +7491,13 @@ def zerg_macro_voidray_rebuild_blocks_spending(
 _ZERG_MACRO_PRIMARY_REBUILD_FLOOR = 14
 
 
+def zerg_macro_voidray_screen_orders_committed(
+    voidrays_or_pending: int, screen_floor: int = 10
+) -> bool:
+    """O526:虚空实场未满前，10个已锁订单即可开始主舰接力。"""
+    return voidrays_or_pending >= screen_floor
+
+
 def zerg_macro_primary_rebuild_fund_completed(
     primary_or_pending: int,
     primary_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
@@ -7504,17 +7511,19 @@ def zerg_macro_primary_rebuild_fund_active(
     opp_race: str,
     ai_build: str,
     preemptive_armed: bool,
-    voidrays_onfield: int,
+    voidrays_or_pending: int,
     primary_or_pending: int,
     healthy_voidray_floor: int = 10,
     primary_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
 ) -> bool:
-    """O523/O524:屏障实场补满后，硬恢复14主舰再交回开销。"""
+    """O523/O524/O526:屏障订单锁满后，硬恢复14主舰。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and preemptive_armed
-        and voidrays_onfield >= healthy_voidray_floor
+        and zerg_macro_voidray_screen_orders_committed(
+            voidrays_or_pending, healthy_voidray_floor
+        )
         and not zerg_macro_primary_rebuild_fund_completed(
             primary_or_pending, primary_floor
         )

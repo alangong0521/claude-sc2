@@ -1028,8 +1028,9 @@ class ProductionManager(Manager):
                     "msg": "O383:Terran首接触,解除早期塔/地面上限",
                 })
 
-        # O508/O509/O515:预置武装后虚空含在产不足10即硬留250矿给直接
-        # VOIDRAY；O509证明等主舰跌破3才开基金仍晚了150s。
+        # O508/O509/O515/O526:预置武装后虚空实场不足10即硬留
+        # 250矿给直接VOIDRAY；含在产达10只启动主舰接力，
+        # 不提前释放其他开销。
         _o508_primary_fleet = (
             self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.TEMPEST, include_pending=False
@@ -1038,10 +1039,11 @@ class ProductionManager(Manager):
                 unit_type_id=UnitID.CARRIER, include_pending=False
             )
         )
+        _o508_voidrays_onfield = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
         _o508_voidrays_total = (
-            self.manager_mediator.get_own_unit_count(
-                unit_type_id=UnitID.VOIDRAY, include_pending=False
-            )
+            _o508_voidrays_onfield
             + cy_unit_pending(self.ai, UnitID.VOIDRAY)
         )
         _o508_old_fund = self._o508_voidray_rebuild_fund_active
@@ -1052,7 +1054,7 @@ class ProductionManager(Manager):
                 preemptive_armed=self._o507_voidray_preempt_armed,
                 fleet_peak=getattr(self, "_o372_fleet_peak", 0),
                 primary_fleet_onfield=_o508_primary_fleet,
-                voidrays_or_pending=_o508_voidrays_total,
+                voidrays_onfield=_o508_voidrays_onfield,
             )
         )
         if self._o508_voidray_rebuild_fund_active != _o508_old_fund:
@@ -1062,7 +1064,8 @@ class ProductionManager(Manager):
                     "O509:虚空屏障250矿基金"
                     f"{'启动' if self._o508_voidray_rebuild_fund_active else '成交'}"
                     f"(峰值={getattr(self, '_o372_fleet_peak', 0)},"
-                    f"主舰={_o508_primary_fleet},虚空含在产={_o508_voidrays_total})"
+                    f"主舰={_o508_primary_fleet},虚空实场="
+                    f"{_o508_voidrays_onfield},含在产={_o508_voidrays_total})"
                 ),
             })
 
@@ -1077,9 +1080,7 @@ class ProductionManager(Manager):
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
                 preemptive_armed=self._o507_voidray_preempt_armed,
-                voidrays_onfield=self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.VOIDRAY, include_pending=False
-                ),
+                voidrays_or_pending=_o508_voidrays_total,
                 primary_or_pending=_o523_primary_total,
             )
         )
@@ -1093,7 +1094,8 @@ class ProductionManager(Manager):
                             _o523_primary_total
                         ) else '让位屏障'
                     )}"
-                    f"(主舰含在产={_o523_primary_total})"
+                    f"(主舰含在产={_o523_primary_total},"
+                    f"屏障订单={_o508_voidrays_total})"
                 ),
             })
 
