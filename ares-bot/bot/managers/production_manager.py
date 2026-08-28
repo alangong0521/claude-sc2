@@ -299,6 +299,7 @@ from bot.production_plans import (
     zerg_macro_third_fund_probe_yield,
     zerg_macro_third_fund_blocks_static,
     new_base_cannon_fund_pauses_spawn,
+    new_base_first_cannon_route_blocks_spending,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     zerg_rush_late_stalker_escort_needed,
@@ -3316,6 +3317,7 @@ class ProductionManager(Manager):
             or zerg_macro_primary_rebuild_blocks_spending(
                 self._o523_primary_rebuild_fund_active, "upgrade"
             )
+            or self._first_cannon_route_wait_active()
             or terran_post_rebuild_recovery_active(
                 self._opp_race,
                 self.ai.time,
@@ -3504,6 +3506,8 @@ class ProductionManager(Manager):
             self._o523_primary_rebuild_fund_active, "spawn"
         ):
             _spawn_pause = "primary_rebuild_fund"
+        if self._first_cannon_route_wait_active():
+            _spawn_pause = "first_cannon_route_wait"
         if terran_precontact_ground_pause(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -7475,6 +7479,7 @@ class ProductionManager(Manager):
             and not zerg_macro_primary_rebuild_blocks_spending(
                 self._o523_primary_rebuild_fund_active, "support"
             )
+            and not self._first_cannon_route_wait_active()
             and (
             _support_observer_needed
             or (_support_immortal_needed and not _voidray_gas_reserve)
@@ -7657,6 +7662,7 @@ class ProductionManager(Manager):
             and not zerg_macro_primary_rebuild_blocks_spending(
                 self._o523_primary_rebuild_fund_active, "ground"
             )
+            and not self._first_cannon_route_wait_active()
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="STALKER"
             )
@@ -7772,6 +7778,7 @@ class ProductionManager(Manager):
             and not zerg_macro_primary_rebuild_blocks_spending(
                 self._o523_primary_rebuild_fund_active, "ground_mineral"
             )
+            and not self._first_cannon_route_wait_active()
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
             )
@@ -7819,6 +7826,7 @@ class ProductionManager(Manager):
             and not zerg_macro_primary_rebuild_blocks_spending(
                 self._o523_primary_rebuild_fund_active, "support"
             )
+            and not self._first_cannon_route_wait_active()
             and _support_templar_reserve
             and not zerg_macro_ground_buffer_overrides_templar_reserve(
                 early_ground_buffer=_early_ground_buffer,
@@ -11245,6 +11253,27 @@ class ProductionManager(Manager):
             ),
         )
 
+    def _first_cannon_route_wait_active(self) -> bool:
+        """O527:首塔工人已在途/驻点，无塔基地保留150矿到开工。"""
+        _tracker = getattr(
+            self.ai, "not_started_but_in_building_tracker", None
+        )
+        _routes = int(_tracker(UnitID.PHOTONCANNON)) if callable(_tracker) else 0
+        _physical_cannons = [
+            s for s in self.ai.structures
+            if s.type_id == UnitID.PHOTONCANNON
+        ]
+        _defenseless = sum(
+            1 for th in self.ai.ready_townhalls
+            if not any(
+                s.position.distance_to(th.position) < 12
+                for s in _physical_cannons
+            )
+        )
+        return new_base_first_cannon_route_blocks_spending(
+            cannon_routes=_routes, defenseless_bases=_defenseless
+        )
+
     def _want_dynamic_expand(self) -> bool:
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
         E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
@@ -13192,6 +13221,11 @@ class ProductionManager(Manager):
             and self.ai.supply_workers >= 40
         ):
             return
+        if (
+            self._first_cannon_route_wait_active()
+            and self.ai.supply_workers >= 40
+        ):
+            return
         # O236(o229 胜局 vs o234 败局对照):二矿时点 ≤400s=胜、≥500s=负。
         # Nexus 钉点期间探机(50 矿/个)是最大抽血源之一,暂停探机把 400 矿
         # 资金窗让给 Nexus;18+ 农民已够当前矿线, pinning 解除自动恢复。
@@ -13973,6 +14007,8 @@ class ProductionManager(Manager):
         if zerg_macro_primary_rebuild_blocks_spending(
             self._o523_primary_rebuild_fund_active, "production"
         ):
+            return
+        if self._first_cannon_route_wait_active():
             return
         # O134-①(o133 局2 实证):非过渡地面保底的兵营产能位 —— 局2 单 GW
         # 拖到 ~350 才落地(核心链被塔/水晶/研究挤),floor 有配方无产能,

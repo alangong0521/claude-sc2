@@ -362,6 +362,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_third_fund_probe_yield,
     zerg_macro_third_fund_blocks_static,
     new_base_cannon_fund_pauses_spawn,
+    new_base_first_cannon_route_blocks_spending,
     terran_macro_fourth_blocked,
     terran_macro_sg_recovery_needed,
     pick_safest_rebuild_expansion,
@@ -8421,6 +8422,15 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(new_base_cannon_fund_pauses_spawn(
             fund_active=True, ground_defenders=12, minerals=150.0
+        ))
+        self.assertTrue(new_base_first_cannon_route_blocks_spending(
+            cannon_routes=1, defenseless_bases=2,
+        ))
+        self.assertFalse(new_base_first_cannon_route_blocks_spending(
+            cannon_routes=0, defenseless_bases=2,
+        ))
+        self.assertFalse(new_base_first_cannon_route_blocks_spending(
+            cannon_routes=1, defenseless_bases=0,
         ))
         self.assertEqual(
             zerg_macro_expansion_cap(

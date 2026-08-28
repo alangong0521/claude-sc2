@@ -8542,6 +8542,13 @@ def new_base_cannon_fund_pauses_spawn(
     )
 
 
+def new_base_first_cannon_route_blocks_spending(
+    *, cannon_routes: int, defenseless_bases: int
+) -> bool:
+    """O527:无塔基地的首塔工人已驻点时，其他开销等它开工。"""
+    return cannon_routes > 0 and defenseless_bases > 0
+
+
 def zerg_macro_expansion_blocked(
     *,
     opp_race: str,
