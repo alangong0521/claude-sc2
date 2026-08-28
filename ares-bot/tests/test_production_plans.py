@@ -7740,6 +7740,18 @@ class TestO381Plans(unittest.TestCase):
             fund_active=False, current_bases=4,
             current_target=4, expand_due=False,
         ))
+        self.assertEqual(zerg_macro_voidray_fund_expand_target(
+            fund_active=True, current_bases=3,
+            current_target=3, expand_due=True, vespene=20.0,
+        ), 4)
+        self.assertEqual(zerg_macro_voidray_fund_expand_target(
+            fund_active=True, current_bases=4,
+            current_target=4, expand_due=True, vespene=20.0,
+        ), 4)
+        self.assertEqual(zerg_macro_voidray_fund_expand_target(
+            fund_active=True, current_bases=3,
+            current_target=3, expand_due=True, vespene=150.0,
+        ), 3)
         self.assertTrue(
             zerg_macro_carrier_suppressed(
                 opp_race="zerg", ai_build="macro", visible_corruptors=4

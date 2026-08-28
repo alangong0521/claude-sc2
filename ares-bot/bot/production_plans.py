@@ -7529,12 +7529,23 @@ def zerg_macro_voidray_fund_expand_target(
     current_bases: int,
     current_target: int | None,
     expand_due: bool,
+    vespene: float = 9999.0,
+    gas_floor: float = 150.0,
+    recovery_cap: int = 4,
 ) -> int | None:
-    """O520:一次基金周期只武装current+1；达标后保持到基金结束。"""
+    """O520/O521:常态只current+1；气仍枯时可再补一矿但硬封4。"""
     if not fund_active:
         return None
     if current_target is None and expand_due:
         return current_bases + 1
+    if (
+        current_target is not None
+        and current_bases >= current_target
+        and vespene < gas_floor
+        and current_target < recovery_cap
+        and expand_due
+    ):
+        return current_target + 1
     return current_target
 
 

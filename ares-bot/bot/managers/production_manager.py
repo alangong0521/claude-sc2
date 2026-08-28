@@ -11205,6 +11205,7 @@ class ProductionManager(Manager):
                 current_bases=self.ai.townhalls.amount,
                 current_target=self._o520_voidray_fund_expand_target_bases,
                 expand_due=_o520_expand_due,
+                vespene=self.ai.vespene,
             )
         )
         self._o517_voidray_fund_expand_override = (
