@@ -7502,12 +7502,13 @@ def zerg_macro_voidray_fund_expand_due(
     reserve: float = 250.0,
     nexus_cost: float = 400.0,
     voidray_gas_cost: float = 150.0,
+    healthy_voidray_floor: int = 10,
 ) -> bool:
-    """O510/O511:气够时花650余额扩；气枯时400矿直接开新气源。"""
+    """O510/O511/O522:屏障健康才以400恢复矿；气枯始终例外。"""
     recovery_needed = (
         current_bases < peak_bases
         and primary_fleet_onfield >= 3
-        and voidrays_onfield >= 8
+        and voidrays_onfield >= healthy_voidray_floor
     )
     threshold = (
         nexus_cost
@@ -7562,6 +7563,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     voidray_reserve: float = 250.0,
     nexus_reserve: float = 400.0,
     voidray_gas_cost: float = 150.0,
+    healthy_voidray_floor: int = 10,
 ) -> float:
     """O511:气枯且还能扩矿时，屏障基金临时改攒400 Nexus。"""
     if (
@@ -7571,7 +7573,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
             (
                 current_bases < peak_bases
                 and primary_fleet_onfield >= 3
-                and voidrays_onfield >= 8
+                and voidrays_onfield >= healthy_voidray_floor
             )
             or vespene < voidray_gas_cost
         )

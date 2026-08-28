@@ -15099,3 +15099,26 @@ Terran Macro：
 4. 定向`production_plans + push_gate` **647 passed**；完整
    **965 passed, 1 skipped**；py_compile、production/main import smoke与diff
    check通过。下一局验收：两矿→三矿后气仍<150时只再开到四矿，不超过4。
+
+## O522 Zerg Macro 第一百零九轮（Defeat 1636.9s；旧的8虚空恢复线抢走屏障基金）
+
+- 正式有效 **Defeat 1636.9s**，无运行错误；autopsy、关键state与录像核对完成。
+  我方二/三矿172.8/385.7s，整局未开四矿；终局0基地、1农，仅5暴风。
+- 1045s左右为两矿、8暴风+8虚空。O515已把灾后屏障目标统一为10，但
+  Nexus恢复仲裁的两个纯函数仍用旧的`voidrays_onfield >= 8`，误把8虚空
+  判为健康屏障，基金由250虚空优先切到400 Nexus优先。
+- 后续屏障未先补满10，经济与农民逐步崩塌；O521的气枯二级恢复机制没有获得
+  可验收的四矿窗口。归类：**机制bug（屏障阈值漏同步）**，不扩大恢复机制作用域。
+
+### O522 已落地（有效败局的3项优化）
+
+1. **恢复健康线统一为10**：`fund_expand_due`与`rebuild_mineral_reserve`共用
+   同名`healthy_voidray_floor=10`默认参数，不再分别硬编码旧的8口径。
+2. **9虚空仍保留250屏障优先**：有气且掉矿时，9虚空不再以400矿触发Nexus，
+   也不把基金预留抬到400；先补第10虚空，避免恢复矿等待窗内屏障继续缩水。
+3. **10虚空才恢复400 Nexus，气枯例外保持**：屏障达10后两条仲裁同时恢复
+   Nexus优先；气<150时即使0虚空仍可以400矿开新气源，不破坏O511/O521的气枯自救路径。
+4. 定向`production_plans + push_gate` **647 passed**；完整
+   **965 passed, 1 skipped**；py_compile、production/combat/main import smoke与diff
+   check通过。下一局验收：9虚空掉矿窗仍先补屏障，到10虚空才切400 Nexus；
+   气枯时仍可直接恢复新气源矿。
