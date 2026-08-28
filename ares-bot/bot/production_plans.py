@@ -7387,10 +7387,10 @@ def zerg_macro_voidray_direct_train_needed(
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
     now: float = 0.0, high_air_trigger: int = 8, high_target: int = 10,
-    late_preempt_at: float = 800.0, late_target: int = 12,
+    late_preempt_at: float = 700.0, late_target: int = 12,
     max_target: int = 12,
 ) -> int:
-    """O457/O483/O515/O530:预置10，800s后提前补到12虚空。"""
+    """O457/O483/O515/O530/O532:预置10，700s后提前补到12虚空。"""
     if visible_enemy_air >= high_air_trigger:
         return min(max_target, max(high_target, visible_enemy_air))
     if preemptive and now >= late_preempt_at:

@@ -7541,10 +7541,10 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 10)
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=15), 12)
         self.assertEqual(zerg_macro_voidray_target(
-            visible_enemy_air=0, preemptive=True, now=799.9,
+            visible_enemy_air=0, preemptive=True, now=699.9,
         ), 10)
         self.assertEqual(zerg_macro_voidray_target(
-            visible_enemy_air=0, preemptive=True, now=800.0,
+            visible_enemy_air=0, preemptive=True, now=700.0,
         ), 12)
         self.assertEqual(
             zerg_macro_voidray_target(
