@@ -594,6 +594,7 @@ class ProductionManager(Manager):
         # O507:500s/3主舰预置一旦武装，后续主舰战损/信用过期不关门。
         self._o507_voidray_preempt_armed: bool = False
         self._o508_voidray_rebuild_fund_active: bool = False
+        self._o517_voidray_fund_expand_override: bool = False
         self._o443_cannon_cancel_log_ts: float = 0.0
         # O503:完整 O403 安全门首次成立后，生产层跨残余结构/工人视野
         # 抖动保持让位；若主舰或180s敌军/腐化信用重新越线则解除。
@@ -2991,7 +2992,10 @@ class ProductionManager(Manager):
                     )
                 ),
             )
-            if _zerg_macro_expansion_cap is not None:
+            if (
+                _zerg_macro_expansion_cap is not None
+                and not self._o517_voidray_fund_expand_override
+            ):
                 _expansion_to = min(
                     _expansion_to, _zerg_macro_expansion_cap
                 )
@@ -3009,6 +3013,7 @@ class ProductionManager(Manager):
                             expansion_to=_expansion_to,
                             current_bases=self.ai.townhalls.amount,
                         )
+                        or self._o517_voidray_fund_expand_override
                         or self._o189_forced_expand
                         or (
                             self._o381_nexus_fund_active
@@ -11121,6 +11126,11 @@ class ProductionManager(Manager):
             voidrays_onfield=self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.VOIDRAY, include_pending=False
             ),
+            nexus_pending=(
+                any(not th.is_ready for th in self.ai.townhalls)
+                or self.ai.not_started_but_in_building_tracker(UnitID.NEXUS) > 0
+                or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
+            ),
         )
 
     def _want_dynamic_expand(self) -> bool:
@@ -11132,25 +11142,47 @@ class ProductionManager(Manager):
             if self._flow.auto_expand is not None
             else None
         )
-        if zerg_macro_voidray_fund_expand_due(
-            fund_active=self._o508_voidray_rebuild_fund_active,
-            current_bases=self.ai.townhalls.amount,
-            max_bases=_o510_max_bases,
-            minerals=self.ai.minerals,
-            peak_bases=self._peak_townhalls,
-            primary_fleet_onfield=(
-                self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.TEMPEST, include_pending=False
-                )
-                + self.manager_mediator.get_own_unit_count(
-                    unit_type_id=UnitID.CARRIER, include_pending=False
-                )
-            ),
-            voidrays_onfield=self.manager_mediator.get_own_unit_count(
-                unit_type_id=UnitID.VOIDRAY, include_pending=False
-            ),
-            vespene=self.ai.vespene,
-        ):
+        self._o517_voidray_fund_expand_override = (
+            zerg_macro_voidray_fund_expand_due(
+                fund_active=self._o508_voidray_rebuild_fund_active,
+                current_bases=self.ai.townhalls.amount,
+                max_bases=_o510_max_bases,
+                minerals=self.ai.minerals,
+                peak_bases=self._peak_townhalls,
+                primary_fleet_onfield=(
+                    self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.TEMPEST, include_pending=False
+                    )
+                    + self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.CARRIER, include_pending=False
+                    )
+                ),
+                voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                ),
+                nexus_pending=(
+                    any(not th.is_ready for th in self.ai.townhalls)
+                    or self.ai.not_started_but_in_building_tracker(UnitID.NEXUS) > 0
+                    or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
+                ),
+                vespene=self.ai.vespene,
+            )
+        )
+        if self._o517_voidray_fund_expand_override:
+            if event_throttle_ok(
+                self.ai.time,
+                getattr(self, "_o517_fund_expand_log_ts", -9999.0),
+                30.0,
+            ):
+                self._o517_fund_expand_log_ts = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O517:虚空基金恢复矿绕过舰队基地帽"
+                        f"(基地={self.ai.townhalls.amount},"
+                        f"矿={self.ai.minerals:.0f},气={self.ai.vespene:.0f})"
+                    ),
+                })
             return True
         if zerg_macro_voidray_rebuild_blocks_spending(
             self._o508_voidray_rebuild_fund_active,

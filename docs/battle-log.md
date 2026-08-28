@@ -14969,3 +14969,31 @@ Terran Macro：
    **964 passed, 1 skipped**；py_compile、production/voidray/tempest/
    combat/main import smoke与diff check通过。下一局验收：Nexus恢复窗中虚空10→7
    时出现屏障补单，回8后才继续Nexus成交。
+
+## O517 Zerg Macro 第一百零四轮（Defeat 1480.7s；恢复扩张被最终舰队帽重新否决）
+
+- 正式有效 **Defeat 1480.7s**，无运行错误；autopsy与录像基地时间线完成。
+  我方二/三矿152.7/397.8s，整局未开四矿；电脑104.0/413.4/565.9/646.2/
+  1050.1/1148.1/1237.4s持续扩张。终局0基地、14农、仅观察者；最近5局
+  O513-O517 **0胜5负**，当前连败11。
+- O516动态仲裁部分兑现：早期10虚空屏障形成；恢复窗口中虚空跌破健康线时
+  持续补单，没有继续死守400 Nexus。
+- 关键断点在最终注册层：743s基金活跃、气11、矿740、三矿，
+  `zerg_macro_voidray_fund_expand_due=True`本应开四矿；但随后
+  `zerg_macro_expansion_cap`按主舰6把总基地数硬钳3，ExpansionController
+  从未注册。到1109s仍三矿，反而已花气形成13虚空；恢复扩张被下游二次否决。
+- 这是典型“上游判True、最终层重钳False”机制bug，与O511/O512资金判据本身
+  无关。
+
+### O517 已落地（有效败局的3项优化）
+
+1. **基金恢复矿绕过Zerg Macro舰队基地帽**：`fund_expand_due`成立时，最终
+   `_zerg_macro_expansion_cap`不再把current+1钳回3；只豁免本次恢复扩张。
+2. **恢复ExpansionController强制prioritize**：override直接并入prioritize链，
+   欠费也先派工走位，400到账立即开工，不被同帧普通消费抢走。
+3. **保持单矿步进并增加O517事件**：仍只注册`current_bases+1`、max_pending=1，
+   不会连开多矿；事件记录基地/矿/气，下一局可直接确认最终层已放行。
+4. 定向`production_plans + push_gate` **646 passed**；完整
+   **964 passed, 1 skipped**；py_compile、production/voidray/tempest/
+   combat/main import smoke与diff check通过。下一局验收：基金期气枯/丢矿银行达门
+   后出现O517事件，并看到Nexus实体从3→4或2→3成交。
