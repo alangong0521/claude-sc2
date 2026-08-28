@@ -317,6 +317,7 @@ from bot.production_plans import (
     zerg_macro_voidray_rebuild_fund_active,
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_fund_active,
+    zerg_macro_primary_rebuild_fund_completed,
     zerg_macro_primary_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_direct_train_needed,
     zerg_macro_voidray_fund_expand_due,
@@ -1087,7 +1088,11 @@ class ProductionManager(Manager):
                 "t": round(self.ai.time, 1),
                 "msg": (
                     "O523:屏障后主舰300矿恢复基金"
-                    f"{'启动' if self._o523_primary_rebuild_fund_active else '成交'}"
+                    f"{'启动' if self._o523_primary_rebuild_fund_active else (
+                        '成交' if zerg_macro_primary_rebuild_fund_completed(
+                            _o523_primary_total
+                        ) else '让位屏障'
+                    )}"
                     f"(主舰含在产={_o523_primary_total})"
                 ),
             })
@@ -13957,6 +13962,10 @@ class ProductionManager(Manager):
             self._opp_race,
             self.ai.time,
             self._o383_post_rebuild_until,
+        ):
+            return
+        if zerg_macro_primary_rebuild_blocks_spending(
+            self._o523_primary_rebuild_fund_active, "production"
         ):
             return
         # O134-①(o133 局2 实证):非过渡地面保底的兵营产能位 —— 局2 单 GW

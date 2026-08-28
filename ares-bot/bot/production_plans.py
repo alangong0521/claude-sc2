@@ -7488,6 +7488,17 @@ def zerg_macro_voidray_rebuild_blocks_spending(
     return True
 
 
+_ZERG_MACRO_PRIMARY_REBUILD_FLOOR = 14
+
+
+def zerg_macro_primary_rebuild_fund_completed(
+    primary_or_pending: int,
+    primary_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
+) -> bool:
+    """O524:主舰基金与14+10严格压力窗使用同一成交线。"""
+    return primary_or_pending >= primary_floor
+
+
 def zerg_macro_primary_rebuild_fund_active(
     *,
     opp_race: str,
@@ -7496,15 +7507,17 @@ def zerg_macro_primary_rebuild_fund_active(
     voidrays_onfield: int,
     primary_or_pending: int,
     healthy_voidray_floor: int = 10,
-    primary_floor: int = 8,
+    primary_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
 ) -> bool:
-    """O523:屏障实场补满后，硬恢复8主舰再交回普通开销。"""
+    """O523/O524:屏障实场补满后，硬恢复14主舰再交回开销。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and preemptive_armed
         and voidrays_onfield >= healthy_voidray_floor
-        and primary_or_pending < primary_floor
+        and not zerg_macro_primary_rebuild_fund_completed(
+            primary_or_pending, primary_floor
+        )
     )
 
 
@@ -7514,7 +7527,7 @@ def zerg_macro_primary_rebuild_blocks_spending(
     """O523:主舰恢复期冻结会抢走300矿风暴窗的链外开销。"""
     return active and str(spending_class).lower() in {
         "spawn", "ground", "ground_mineral", "static", "upgrade",
-        "expand", "support", "probe",
+        "expand", "support", "probe", "production",
     }
 
 

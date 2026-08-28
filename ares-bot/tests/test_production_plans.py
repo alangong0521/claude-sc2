@@ -286,6 +286,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_rebuild_fund_active,
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_fund_active,
+    zerg_macro_primary_rebuild_fund_completed,
     zerg_macro_primary_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_direct_train_needed,
     zerg_macro_voidray_fund_expand_due,
@@ -7646,14 +7647,19 @@ class TestO381Plans(unittest.TestCase):
             **{**primary_rebuild, "voidrays_onfield": 9}
         ))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
-            **{**primary_rebuild, "primary_or_pending": 8}
+            **{**primary_rebuild, "primary_or_pending": 14}
         ))
+        self.assertTrue(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "primary_or_pending": 13}
+        ))
+        self.assertTrue(zerg_macro_primary_rebuild_fund_completed(14))
+        self.assertFalse(zerg_macro_primary_rebuild_fund_completed(13))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
             **{**primary_rebuild, "preemptive_armed": False}
         ))
         for spending in (
             "spawn", "ground", "static", "upgrade", "expand", "support",
-            "probe",
+            "probe", "production",
         ):
             self.assertTrue(zerg_macro_primary_rebuild_blocks_spending(
                 True, spending
