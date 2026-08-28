@@ -3195,6 +3195,13 @@ def terminal_cleanup_static_guard_allowed(cleanup_active: bool) -> bool:
     return not cleanup_active
 
 
+def terminal_cleanup_combat_active(
+    *, active_now: bool, production_latched: bool
+) -> bool:
+    """O528:战斗层继承O503终结latch，不因残余工人/结构显形回板。"""
+    return active_now or production_latched
+
+
 def terminal_cleanup_limits(opp_race: str) -> tuple[int, int]:
     """O412:Terran残敌重建快，结构/工人阈值放宽以更早进入终结。"""
     return (15, 20) if opp_race == "terran" else (10, 12)

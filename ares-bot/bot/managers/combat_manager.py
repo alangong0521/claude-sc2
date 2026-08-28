@@ -86,6 +86,7 @@ from bot.production_plans import (
     main_defense_first,
     zt_golden_window_push,
     terminal_cleanup_active,
+    terminal_cleanup_combat_active,
     terminal_cleanup_limits,
     terminal_cleanup_profile,
     terminal_cleanup_target_class,
@@ -552,6 +553,13 @@ class CombatManager(Manager):
             max_combat=_cleanup_combat_cap,
             min_time=_cleanup_min_time,
         )
+        _production_latched = bool(
+            getattr(_pm, "_o503_terminal_cleanup_latched", False)
+        )
+        active = terminal_cleanup_combat_active(
+            active_now=active,
+            production_latched=_production_latched,
+        )
         if active and self.ai.time - self._o403_cleanup_log_ts >= 30.0:
             self._o403_cleanup_logged = True
             self._o403_cleanup_log_ts = self.ai.time
@@ -563,7 +571,8 @@ class CombatManager(Manager):
                         f"O403:残敌终结模式(fleet={fleet},"
                         f"可见结构={_visible_enemy_structures},"
                         f"敌军信用={_credited_enemy_supply:.0f},"
-                        f"腐化信用={_credited_corruptors})"
+                        f"腐化信用={_credited_corruptors},"
+                        f"生产latch={int(_production_latched)})"
                     ),
                 })
         return active
@@ -572,6 +581,11 @@ class CombatManager(Manager):
         """O403/O425:先断重建经济，再清结构/农民/残兵。"""
         focus = self.ai.focused_enemy_start()
         known_townhalls = self._known_enemy_townhalls()
+        visible_townhalls = known_townhalls.filter(
+            lambda s: self.ai.is_visible(s.position)
+        )
+        if visible_townhalls:
+            return visible_townhalls.closest_to(focus).position
         visible_structures = self.ai.enemy_structures.filter(
             lambda s: self.ai.is_visible(s.position)
         )
@@ -682,6 +696,7 @@ class CombatManager(Manager):
             return self._terminal_cleanup_target()
         _cleanup_check = getattr(self, "_terminal_cleanup_active", None)
         if _cleanup_check is not None and _cleanup_check():
+            self._o382_economic_strike_active = False
             self._push_committed = True
             return self._terminal_cleanup_target()
         if getattr(self.ai.production_manager, "_rush_active", False):

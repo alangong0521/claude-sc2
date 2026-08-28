@@ -15263,3 +15263,31 @@ Terran Macro：
    **965 passed, 1 skipped**；py_compile、production/combat/main import smoke与diff
    check通过。下一局验收：首塔idle_builder出现后无O426/O435/O422/探机抽水，150矿
    首先转成炮塔实体；四矿上限与O509/O523重叠接力继续保持。
+
+## O528 Zerg Macro 第一百一十五轮（Victory 1345.4s；首塔持有与外围压力首次合流取胜）
+
+- 正式有效 **Victory 1345.4s**，无运行错误；autopsy、关键state与录像时间线完成。
+  当前连胜1。我方二/三/四/五矿152.7/389.7/542.4/1028.6s；第五矿来自常态健康矿区
+  扩张，不是O508基金越过四矿。终局五矿、56农、19暴风+10虚空+9狂热，零主舰战损。
+- O527首塔资金持有兑现：182/212/246s及739/769s出现`first_cannon_route_wait`，
+  等待期普通spawn和直产抽水停下；炮塔由759s的8座恢复到896s的14座，并维持至终局。
+  742/750s分矿受袭后未再出现O527后段“炮塔归零+4地面拆矿”的经济崩塌。
+- O526接力继续兑现：646s屏障订单10即启主舰基金，678s虚空实场10后O509成交，
+  737.6s主舰含在产14成交。O525外围路由首次完整验收：1022.4s仅知1矿时选择4个理论
+  外围候选，1052.4s已知3矿后切真实外围；全局零O390主矿抢先。
+- 舰队863s起持续O302，900s为18暴风、14塔，956s为19暴风；1135s进入O403后敌方
+  只剩Hive/少量工人。但残余显形使combat清扫判据短暂回板，1197–1317s仍出现O519，
+  可见Hive约210s后才被终结。归类：**胜局工程债（战斗终结态未继承生产latch）**。
+
+### O528 已落地（有效胜局的3项优化）
+
+1. **combat继承生产O503终结latch**：新增`terminal_cleanup_combat_active`，即时判据
+   或生产latch任一成立即保持O403；残余工人/结构重新显形不再切回普通推进。
+2. **终结入口清除经济打击状态**：attack_target进入O403时主动关闭O382/O390活动标记，
+   同时保持push committed，避免旧经济目标与O519在下一帧重新覆盖清扫目标。
+3. **当前可见敌基地最高优先**：`_terminal_cleanup_target`先选可见townhall/Hive，再处理
+   remembered基地、可见结构和巡逻；O528末段可见Hive不再被理论外围点拖延。
+4. 定向`production_plans + push_gate` **647 passed**；完整
+   **965 passed, 1 skipped**；py_compile、production/combat/main import smoke与diff
+   check通过。下一局验收：首次O403后不再出现O519/O390，直接持续攻击可见Hive/基地并
+   缩短终结时间；首塔持有、基金接力和外围压力保持。
