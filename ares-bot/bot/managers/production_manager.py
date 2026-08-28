@@ -7439,6 +7439,7 @@ class ProductionManager(Manager):
                 if u.is_flying and is_combat_type(u.type_id)
             ),
             preemptive=self._o507_voidray_preempt_armed,
+            now=self.ai.time,
         )
         _support_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -7521,6 +7522,7 @@ class ProductionManager(Manager):
                 if u.is_flying and is_combat_type(u.type_id)
             ),
             preemptive=self._o507_voidray_preempt_armed,
+            now=self.ai.time,
         )
         _direct_voidray_conversion = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
@@ -10418,6 +10420,7 @@ class ProductionManager(Manager):
                 if u.is_flying and is_combat_type(u.type_id)
             ),
             preemptive=self._o507_voidray_preempt_armed,
+            now=self.ai.time,
         )
         _voidray_conversion_active = zerg_macro_voidray_conversion_active(
             opp_race=self._opp_race,
