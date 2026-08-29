@@ -61,6 +61,9 @@ from bot.production_plans import (
     carrier_support_cannon_batch_capped,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
+    mining_base_defense_weight,
+    weighted_cannon_ledger,
+    dynamic_cannon_budget,
     carrier_support_cannon_survival_reserve,
     carrier_support_cannon_capped,
     carrier_support_cannon_dispatch_capped,
@@ -3150,19 +3153,7 @@ class ProductionManager(Manager):
             _carrier_support_cannon_cap_active
             and not self._terminal_cleanup_production_active()
         ):
-            _carrier_support_cannon_limit = carrier_support_cannon_limit(
-                opp_race=self._opp_race,
-                ai_build=self._ai_build,
-                current_bases=self.ai.townhalls.amount,
-                fleet_onfield=(
-                    self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.TEMPEST, include_pending=False
-                    )
-                    + self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.CARRIER, include_pending=False
-                    )
-                ),
-            )
+            _carrier_support_cannon_limit = self._dynamic_cannon_budget()
             _all_cannons = [
                 s for s in self.ai.structures
                 if s.type_id == UnitID.PHOTONCANNON
@@ -3187,12 +3178,16 @@ class ProductionManager(Manager):
                 base_cap=_carrier_support_cannon_limit,
                 zero_tower_bases=_zero_tower_bases,
             )
-            _cancel_routes, _cancel_structures = cannon_surplus_cancel_plan(
-                entities=len(_all_cannons),
-                unfinished_entities=len(_unfinished_cannons),
-                workers_en_route=len(_cannon_routes),
-                cap=_cannon_cleanup_cap,
-            )
+            if self._opp_race == "zerg" and self._ai_build == "macro":
+                # O537:价值帽不主动拆沉没防御；只限制后续有效投资。
+                _cancel_routes, _cancel_structures = 0, 0
+            else:
+                _cancel_routes, _cancel_structures = cannon_surplus_cancel_plan(
+                    entities=len(_all_cannons),
+                    unfinished_entities=len(_unfinished_cannons),
+                    workers_en_route=len(_cannon_routes),
+                    cap=_cannon_cleanup_cap,
+                )
             for _tag, _info in _cannon_routes[:_cancel_routes]:
                 self.manager_mediator.get_building_counter[
                     UnitID.PHOTONCANNON
@@ -4899,7 +4894,7 @@ class ProductionManager(Manager):
             # 21 超顶被钳。硬顶同时关 main_siege 加强通道(下方)。
             # O391(o390双胜尸检):只数ready会让同帧在途批量越顶，
             # o390a/o390b塔峰仍达26/35；改为实体+tracker在途硬账。
-            _o377_cn_total = cannon_entity_ledger(
+            _o377_physical_total = cannon_entity_ledger(
                 entities=sum(
                     1 for s in self.ai.structures
                     if s.type_id == UnitID.PHOTONCANNON
@@ -4908,18 +4903,55 @@ class ProductionManager(Manager):
                     UnitID.PHOTONCANNON
                 ],
             )
+            _o377_cn_total = (
+                self._effective_cannon_ledger()
+                if (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                )
+                else _o377_physical_total
+            )
+            _o537_dynamic_cap = self._dynamic_cannon_budget()
+            if (
+                self._opp_race == "zerg"
+                and self._ai_build == "macro"
+                and event_throttle_ok(
+                    self.ai.time,
+                    getattr(self, "_o537_cannon_budget_log_ts", -9999.0),
+                    30.0,
+                )
+            ):
+                self._o537_cannon_budget_log_ts = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O537:动态有效塔账"
+                        f"(物理={_o377_physical_total},"
+                        f"有效={_o377_cn_total:.1f},"
+                        f"预算={_o537_dynamic_cap},"
+                        f"健康分矿等价="
+                        f"{self._healthy_expansion_equivalents():.1f},"
+                        f"我方人口={self.ai.supply_used:.0f},"
+                        f"敌军信用="
+                        f"{self._enemy_army_supply_credited():.0f})"
+                    ),
+                })
             _o377_hard_capped = (
-                cannon_hard_cap_active(_o377_cn_total)
+                cannon_hard_cap_active(
+                    _o377_cn_total, hard_cap=_o537_dynamic_cap
+                )
                 or carrier_support_cannon_capped(
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
-                    cap=13,
+                    cap=_o537_dynamic_cap,
                 )
                 or carrier_support_cannon_batch_capped(
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
-                    registration_paths=max(10, self.ai.townhalls.ready.amount),
-                    cap=13,
+                    registration_paths=max(
+                        1, self.ai.townhalls.ready.amount
+                    ),
+                    cap=_o537_dynamic_cap,
                 )
             )
             cannons, _cannons_expansion = f2_global_cannon_cap(
@@ -4929,6 +4961,7 @@ class ProductionManager(Manager):
                 fb_done=self._fb_completed_at is not None,
                 threat_active=(self._threat_active or self._rush_active)
                 and not _o377_hard_capped,
+                total_cap=_o537_dynamic_cap,
             )
             # O439:carrier支援塔硬账/批量预算一旦触顶，PSD最终目标必须归零。
             # 只关闭threat豁免仍会让局部少塔基地按to_count继续派工，重演总量越顶。
@@ -4939,8 +4972,17 @@ class ProductionManager(Manager):
                 main_target=cannons,
                 expansion_target=_cannons_expansion,
             )
-            if zerg_macro_cannon_capped(
-                opp_race=self._opp_race,
+            if (
+                self._opp_race == "zerg"
+                and self._ai_build == "macro"
+                and _o377_cn_total >= _o537_dynamic_cap
+            ) or zerg_macro_cannon_capped(
+                opp_race=(
+                    "" if (
+                        self._opp_race == "zerg"
+                        and self._ai_build == "macro"
+                    ) else self._opp_race
+                ),
                 ai_build=self._ai_build,
                 fleet_onfield=(
                     self.manager_mediator.get_own_unit_count(
@@ -11322,6 +11364,85 @@ class ProductionManager(Manager):
             cannon_routes=_routes, defenseless_bases=_defenseless
         )
 
+    def _mining_defense_weight_at(self, position) -> float:
+        """O537:主基生产区全价；分矿按周围剩余矿物加权。"""
+        if position.distance_to(self.ai.start_location) < 25.0:
+            return 1.0
+        _expansions = [
+            th for th in self.ai.ready_townhalls
+            if th.position.distance_to(self.ai.start_location) > 5.0
+        ]
+        if not _expansions:
+            return 0.0
+        _nearest = min(
+            _expansions, key=lambda th: th.position.distance_to(position)
+        )
+        if _nearest.position.distance_to(position) >= 12.0:
+            return 0.0
+        _remaining = sum(
+            max(0.0, float(getattr(mf, "mineral_contents", 0.0)))
+            for mf in self.ai.mineral_field
+            if mf.position.distance_to(_nearest.position) < 12.0
+        )
+        return mining_base_defense_weight(_remaining)
+
+    def _effective_cannon_ledger(self) -> float:
+        """O537:就绪/在建/在途塔统一换算为有效防御价值。"""
+        _main = 0.0
+        _groups: list[tuple[float, float]] = []
+        for cannon in self.ai.structures:
+            if cannon.type_id != UnitID.PHOTONCANNON:
+                continue
+            _weight = self._mining_defense_weight_at(cannon.position)
+            if cannon.position.distance_to(self.ai.start_location) < 25.0:
+                _main += 1.0
+            else:
+                _groups.append((1.0, _weight))
+        for info in self.manager_mediator.get_building_tracker_dict.values():
+            if info[TRACKER_ID] != UnitID.PHOTONCANNON or not info.get(TARGET):
+                continue
+            _target = Point2(info[TARGET])
+            _weight = self._mining_defense_weight_at(_target)
+            if _target.distance_to(self.ai.start_location) < 25.0:
+                _main += 1.0
+            else:
+                _groups.append((1.0, _weight))
+        return weighted_cannon_ledger(
+            main_cannons=_main,
+            expansion_groups=_groups,
+        )
+
+    def _healthy_expansion_equivalents(self) -> float:
+        return sum(
+            self._mining_defense_weight_at(th.position)
+            for th in self.ai.ready_townhalls
+            if th.position.distance_to(self.ai.start_location) > 5.0
+        )
+
+    def _dynamic_cannon_budget(self) -> int:
+        """O537:人口/敌军信用/健康矿区共同决定当前有效塔预算。"""
+        if not (self._opp_race == "zerg" and self._ai_build == "macro"):
+            return carrier_support_cannon_limit(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                current_bases=self.ai.townhalls.amount,
+                fleet_onfield=(
+                    self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.TEMPEST, include_pending=False
+                    )
+                    + self.manager_mediator.get_own_unit_count(
+                        unit_type_id=UnitID.CARRIER, include_pending=False
+                    )
+                ),
+            )
+        return dynamic_cannon_budget(
+            own_supply=float(self.ai.supply_used),
+            enemy_supply_credited=float(self._enemy_army_supply_credited()),
+            healthy_expansion_equivalents=(
+                self._healthy_expansion_equivalents()
+            ),
+        )
+
     def _want_dynamic_expand(self) -> bool:
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
         E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
@@ -12254,7 +12375,7 @@ class ProductionManager(Manager):
             ):
                 return "pylon_local_cap"
         if sid == UnitID.PHOTONCANNON:
-            _macro_cannons_now = cannon_entity_ledger(
+            _macro_physical_cannons = cannon_entity_ledger(
                 entities=sum(
                     1 for s in self.ai.structures
                     if s.type_id == UnitID.PHOTONCANNON
@@ -12263,6 +12384,15 @@ class ProductionManager(Manager):
                     UnitID.PHOTONCANNON
                 ],
             )
+            _macro_cannons_now = (
+                self._effective_cannon_ledger()
+                if (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                )
+                else _macro_physical_cannons
+            )
+            _o537_dispatch_cap = self._dynamic_cannon_budget()
             if carrier_support_cannon_dispatch_capped(
                 active=carrier_support_cannon_cap_active(
                     flow_name=self._flow.name,
@@ -12272,19 +12402,7 @@ class ProductionManager(Manager):
                 ),
                 cannon_entities_and_tracker=_macro_cannons_now,
                 survival_exempt=survival_exempt,
-                cap=carrier_support_cannon_limit(
-                    opp_race=self._opp_race,
-                    ai_build=self._ai_build,
-                    current_bases=self.ai.townhalls.amount,
-                    fleet_onfield=(
-                        self.manager_mediator.get_own_unit_count(
-                            unit_type_id=UnitID.TEMPEST, include_pending=False
-                        )
-                        + self.manager_mediator.get_own_unit_count(
-                            unit_type_id=UnitID.CARRIER, include_pending=False
-                        )
-                    ),
-                ),
+                cap=_o537_dispatch_cap,
                 survival_reserve=carrier_support_cannon_survival_reserve(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
@@ -12321,18 +12439,27 @@ class ProductionManager(Manager):
             ):
                 return "carrier_support_cannon_cap"
             if zerg_macro_cannon_dispatch_capped(
-                macro_cap_reached=zerg_macro_cannon_capped(
-                    opp_race=self._opp_race,
-                    ai_build=self._ai_build,
-                    fleet_onfield=(
-                        self.manager_mediator.get_own_unit_count(
-                            unit_type_id=UnitID.TEMPEST, include_pending=False
-                        )
-                        + self.manager_mediator.get_own_unit_count(
-                            unit_type_id=UnitID.CARRIER, include_pending=False
-                        )
-                    ),
-                    cannons=_macro_cannons_now,
+                macro_cap_reached=(
+                    _macro_cannons_now >= _o537_dispatch_cap
+                    if (
+                        self._opp_race == "zerg"
+                        and self._ai_build == "macro"
+                    )
+                    else zerg_macro_cannon_capped(
+                        opp_race=self._opp_race,
+                        ai_build=self._ai_build,
+                        fleet_onfield=(
+                            self.manager_mediator.get_own_unit_count(
+                                unit_type_id=UnitID.TEMPEST,
+                                include_pending=False,
+                            )
+                            + self.manager_mediator.get_own_unit_count(
+                                unit_type_id=UnitID.CARRIER,
+                                include_pending=False,
+                            )
+                        ),
+                        cannons=_macro_cannons_now,
+                    )
                 ),
                 survival_exempt=survival_exempt,
             ):
@@ -12373,7 +12500,13 @@ class ProductionManager(Manager):
                     UnitID.PHOTONCANNON
                 ]
             )
-            if survival_cannon_absolute_capped(_survival_cannons_now):
+            if (
+                not (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                )
+                and survival_cannon_absolute_capped(_survival_cannons_now)
+            ):
                 return "capped"
         if sid == UnitID.PHOTONCANNON and not survival_exempt:
             # O367-⑤a:survival_exempt(新落成基地首座保命塔)豁免下方
@@ -12382,7 +12515,7 @@ class ProductionManager(Manager):
             # 落成新矿首塔被基金/钳制闸拦死裸奔(o366b g2 二矿 412s
             # 被 5 蟑螂拔裸矿实证);仅零塔基地首塔走本豁免(判据
             # new_base_survival_cannon_ok),第 2 座起回归常规纪律。
-            _cannons_now = (
+            _physical_cannons_now = (
                 len(
                     self.manager_mediator.get_own_structures_dict[
                         UnitID.PHOTONCANNON
@@ -12391,6 +12524,14 @@ class ProductionManager(Manager):
                 + self.manager_mediator.get_building_counter[
                     UnitID.PHOTONCANNON
                 ]
+            )
+            _cannons_now = (
+                self._effective_cannon_ledger()
+                if (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                )
+                else _physical_cannons_now
             )
             _o399_second_base_pinned = (
                 any(
@@ -12436,9 +12577,24 @@ class ProductionManager(Manager):
             # O382-⑤(o381b g1 塔峰25):慢性 threat/rush latch 不再
             # 让全局塔无上限增长。本块已由 not survival_exempt 包住，
             # 新矿零塔的首座保命塔仍可突破 18 座绝对顶。
-            if cannon_absolute_capped(_cannons_now):
+            if (
+                self._opp_race == "zerg"
+                and self._ai_build == "macro"
+                and _cannons_now >= self._dynamic_cannon_budget()
+            ):
                 return "capped"
-            if cannon_capped(
+            if (
+                not (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                )
+                and cannon_absolute_capped(_cannons_now)
+            ):
+                return "capped"
+            if not (
+                self._opp_race == "zerg"
+                and self._ai_build == "macro"
+            ) and cannon_capped(
                 now=self.ai.time,
                 fleet_count=(
                     self.manager_mediator.get_own_unit_count(

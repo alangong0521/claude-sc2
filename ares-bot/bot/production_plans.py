@@ -170,6 +170,57 @@ def carrier_support_cannon_limit(
     return default_cap
 
 
+def mining_base_defense_weight(
+    remaining_minerals: float,
+    full_value_minerals: float = 9000.0,
+) -> float:
+    """O537:分矿塔按剩余矿物加权；采空为0，健康矿为1。"""
+    if full_value_minerals <= 0:
+        return 0.0
+    return max(0.0, min(1.0, remaining_minerals / full_value_minerals))
+
+
+def weighted_cannon_ledger(
+    *, main_cannons: float,
+    expansion_groups: list[tuple[float, float]],
+) -> float:
+    """O537:主基生产区全价；分矿塔乘当地矿物权重。"""
+    return max(0.0, main_cannons) + sum(
+        max(0.0, cannons) * max(0.0, min(1.0, weight))
+        for cannons, weight in expansion_groups
+    )
+
+
+def dynamic_cannon_budget(
+    *, own_supply: float, enemy_supply_credited: float,
+    healthy_expansion_equivalents: float,
+    main_budget: int = 4, per_expansion_budget: float = 3.0,
+    own_supply_step: float = 80.0, enemy_supply_step: float = 40.0,
+    min_budget: int = 10, max_budget: int = 30,
+) -> int:
+    """O537:塔预算随人口、敌军信用和健康矿区动态扩展。"""
+    import math
+
+    own_bonus = (
+        math.ceil(max(0.0, own_supply) / own_supply_step)
+        if own_supply_step > 0 else 0
+    )
+    enemy_bonus = (
+        math.ceil(max(0.0, enemy_supply_credited) / enemy_supply_step)
+        if enemy_supply_step > 0 else 0
+    )
+    raw = (
+        max(0, main_budget)
+        + math.ceil(
+            max(0.0, healthy_expansion_equivalents)
+            * max(0.0, per_expansion_budget)
+        )
+        + own_bonus
+        + enemy_bonus
+    )
+    return max(min_budget, min(max_budget, raw))
+
+
 def carrier_support_cannon_survival_reserve(
     *, opp_race: str, ai_build: str, fleet_onfield: int,
     current_bases: int = 2, default_reserve: int = 1,

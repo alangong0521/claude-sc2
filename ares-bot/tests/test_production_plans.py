@@ -27,6 +27,9 @@ from bot.production_plans import (  # noqa: E402
     carrier_quota_spawn,
     carrier_support_cannon_cap_active,
     carrier_support_cannon_limit,
+    mining_base_defense_weight,
+    weighted_cannon_ledger,
+    dynamic_cannon_budget,
     carrier_support_cannon_survival_reserve,
     carrier_support_cannon_dispatch_capped,
     cannon_survival_rebalance_cap,
@@ -7220,6 +7223,25 @@ class TestO381Plans(unittest.TestCase):
             opp_race="zerg", ai_build="macro", fleet_onfield=15,
             current_bases=3,
         ), 10)
+        self.assertEqual(mining_base_defense_weight(0.0), 0.0)
+        self.assertEqual(mining_base_defense_weight(4500.0), 0.5)
+        self.assertEqual(mining_base_defense_weight(12000.0), 1.0)
+        self.assertEqual(weighted_cannon_ledger(
+            main_cannons=4.0,
+            expansion_groups=[(3.0, 1.0), (4.0, 0.0), (2.0, 0.5)],
+        ), 8.0)
+        self.assertEqual(dynamic_cannon_budget(
+            own_supply=200.0, enemy_supply_credited=120.0,
+            healthy_expansion_equivalents=4.0,
+        ), 22)
+        self.assertEqual(dynamic_cannon_budget(
+            own_supply=80.0, enemy_supply_credited=0.0,
+            healthy_expansion_equivalents=1.0,
+        ), 10)
+        self.assertEqual(dynamic_cannon_budget(
+            own_supply=200.0, enemy_supply_credited=200.0,
+            healthy_expansion_equivalents=4.0,
+        ), 24)
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=15
         ), 0)
