@@ -67,6 +67,7 @@ from bot.production_plans import (
     economic_strike_departure_allowed,
     zerg_macro_screened_pressure_window,
     zerg_macro_screened_pressure_uses_theoretical,
+    zerg_macro_last_known_base_priority,
     zerg_macro_screened_pressure_preferred,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
@@ -1104,9 +1105,16 @@ class CombatManager(Manager):
                     )
                 )
             ][:6]
-            if zerg_macro_screened_pressure_uses_theoretical(
+            _last_known_base_priority = zerg_macro_last_known_base_priority(
                 known_enemy_bases=len(_known_economic_bases),
-                theoretical_candidates=len(_screened_theoretical_points),
+                credited_enemy_supply=_enemy_vis,
+            )
+            if (
+                zerg_macro_screened_pressure_uses_theoretical(
+                    known_enemy_bases=len(_known_economic_bases),
+                    theoretical_candidates=len(_screened_theoretical_points),
+                )
+                and not _last_known_base_priority
             ):
                 _screened_pressure_points = _screened_theoretical_points
             _screened_pressure_target = None
@@ -1486,7 +1494,22 @@ class CombatManager(Manager):
                 return _economic_strike_target
             self._o382_economic_strike_active = False
             if _screened_pressure_target is not None:
-                if self.ai.time - getattr(
+                if (
+                    _last_known_base_priority
+                    and self.ai.time - getattr(
+                        self, "_o556_last_base_log_ts", 0.0
+                    ) > 30.0
+                ):
+                    self._o556_last_base_log_ts = self.ai.time
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": (
+                            "O556:敌军信用清零优先拆最后真实基地"
+                            f"(已知基地={len(_known_economic_bases)},"
+                            f"理论点={len(_screened_theoretical_points)})"
+                        ),
+                    })
+                elif self.ai.time - getattr(
                     self, "_o514_screened_pressure_log_ts", 0.0
                 ) > 30.0:
                     self._o514_screened_pressure_log_ts = self.ai.time

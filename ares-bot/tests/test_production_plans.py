@@ -268,6 +268,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_departure_allowed,
     zerg_macro_screened_pressure_window,
     zerg_macro_screened_pressure_uses_theoretical,
+    zerg_macro_last_known_base_priority,
     zerg_macro_screened_pressure_preferred,
     economic_strike_fleet_count,
     economic_strike_air_abort_until,
@@ -9045,6 +9046,18 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_screened_pressure_uses_theoretical(
             known_enemy_bases=2, theoretical_candidates=6,
+        ))
+        self.assertTrue(zerg_macro_last_known_base_priority(
+            known_enemy_bases=1, credited_enemy_supply=0,
+        ))
+        self.assertFalse(zerg_macro_last_known_base_priority(
+            known_enemy_bases=1, credited_enemy_supply=1,
+        ))
+        self.assertFalse(zerg_macro_last_known_base_priority(
+            known_enemy_bases=0, credited_enemy_supply=0,
+        ))
+        self.assertFalse(zerg_macro_last_known_base_priority(
+            known_enemy_bases=2, credited_enemy_supply=0,
         ))
         self.assertTrue(zerg_macro_screened_pressure_preferred(
             screened_target_available=True,

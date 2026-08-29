@@ -9034,6 +9034,19 @@ def zerg_macro_screened_pressure_uses_theoretical(
     )
 
 
+def zerg_macro_last_known_base_priority(
+    *, known_enemy_bases: int, credited_enemy_supply: int,
+) -> bool:
+    """O556:敌军信用清零后优先拆最后一座真实已知基地。
+
+    O556 敌方只剩 Hive/Greater Spire 后，O519 仍因“已知1基地”改扫
+    理论外围点；点离开视野后重新进入候选，舰队循环了 3000+ 游戏秒。
+    敌军信用仍大于零时保留 O525 的理论外围搜索，信用清零且只剩一座
+    真实已知基地时，先拆这座确定目标，让 O403 能自然接管残余清场。
+    """
+    return known_enemy_bases == 1 and credited_enemy_supply <= 0
+
+
 def zerg_macro_screened_pressure_preferred(
     *, screened_target_available: bool, economic_strike_departure: bool
 ) -> bool:
