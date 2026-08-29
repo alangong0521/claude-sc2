@@ -192,6 +192,29 @@ def weighted_cannon_ledger(
     )
 
 
+def main_production_cannon_ledger(
+    *, physical_main: int, tracked_main: int, unassigned_routes: int = 0,
+) -> int:
+    """O546:主基25格生产区实体、已定位在途和未知路线的承诺硬账。"""
+    return (
+        max(0, physical_main)
+        + max(0, tracked_main)
+        + max(0, unassigned_routes)
+    )
+
+
+def zerg_macro_main_cannon_target(
+    *, opp_race: str, ai_build: str, target: int,
+    main_committed: int, cap: int = 4,
+) -> int:
+    """O546:主基预算4变成真实分区帽，不再吞掉健康分矿额度。"""
+    if opp_race == "zerg" and ai_build == "macro":
+        if main_committed >= max(0, cap):
+            return 0
+        return min(max(0, target), max(0, cap))
+    return target
+
+
 def dynamic_cannon_budget(
     *, own_supply: float, enemy_supply_credited: float,
     expansion_equivalents: float,
@@ -220,6 +243,23 @@ def dynamic_cannon_budget(
         + enemy_bonus
     )
     return max(min_budget, min(max_budget, raw))
+
+
+def dynamic_main_cannon_budget(
+    *, own_supply: float, enemy_supply_credited: float,
+    main_budget: int = 4, own_supply_step: float = 80.0,
+    enemy_supply_step: float = 40.0,
+) -> int:
+    """O546:主基生产区额度也随双方人口增长，但不征用分矿基础额度。"""
+    own_bonus = (
+        math.ceil(max(0.0, own_supply) / own_supply_step)
+        if own_supply_step > 0 else 0
+    )
+    enemy_bonus = (
+        math.ceil(max(0.0, enemy_supply_credited) / enemy_supply_step)
+        if enemy_supply_step > 0 else 0
+    )
+    return max(0, main_budget) + own_bonus + enemy_bonus
 
 
 def carrier_support_cannon_survival_reserve(

@@ -29,7 +29,10 @@ from bot.production_plans import (  # noqa: E402
     carrier_support_cannon_limit,
     mining_base_defense_weight,
     weighted_cannon_ledger,
+    main_production_cannon_ledger,
+    zerg_macro_main_cannon_target,
     dynamic_cannon_budget,
+    dynamic_main_cannon_budget,
     carrier_support_cannon_survival_reserve,
     carrier_support_cannon_dispatch_capped,
     cannon_survival_rebalance_cap,
@@ -7289,6 +7292,27 @@ class TestO381Plans(unittest.TestCase):
             expansion_groups=[(3.0, 1.0), (4.0, 0.0), (2.0, 0.5)],
             unassigned_routes=2.0,
         ), 10.0)
+        self.assertEqual(main_production_cannon_ledger(
+            physical_main=4, tracked_main=2, unassigned_routes=1,
+        ), 7)
+        self.assertEqual(zerg_macro_main_cannon_target(
+            opp_race="zerg", ai_build="macro", target=6,
+            main_committed=3,
+        ), 4)
+        self.assertEqual(zerg_macro_main_cannon_target(
+            opp_race="zerg", ai_build="macro", target=6,
+            main_committed=4,
+        ), 0)
+        self.assertEqual(zerg_macro_main_cannon_target(
+            opp_race="terran", ai_build="macro", target=6,
+            main_committed=99,
+        ), 6)
+        self.assertEqual(dynamic_main_cannon_budget(
+            own_supply=86.0, enemy_supply_credited=1.0,
+        ), 7)
+        self.assertEqual(dynamic_main_cannon_budget(
+            own_supply=200.0, enemy_supply_credited=120.0,
+        ), 10)
         self.assertEqual(dynamic_cannon_budget(
             own_supply=200.0, enemy_supply_credited=120.0,
             expansion_equivalents=4.0,

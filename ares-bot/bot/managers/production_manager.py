@@ -63,7 +63,10 @@ from bot.production_plans import (
     carrier_support_cannon_limit,
     mining_base_defense_weight,
     weighted_cannon_ledger,
+    main_production_cannon_ledger,
+    zerg_macro_main_cannon_target,
     dynamic_cannon_budget,
+    dynamic_main_cannon_budget,
     carrier_support_cannon_survival_reserve,
     carrier_support_cannon_capped,
     carrier_support_cannon_dispatch_capped,
@@ -4964,6 +4967,8 @@ class ProductionManager(Manager):
                         f"(物理={_o377_physical_total},"
                         f"有效={_o377_effective_total:.1f},"
                         f"承诺={_o377_cn_total:.1f},"
+                        f"主基承诺={self._main_production_cannon_ledger()}/"
+                        f"{self._dynamic_main_cannon_budget()},"
                         f"预算={_o537_dynamic_cap},"
                         f"健康分矿等价="
                         f"{self._healthy_expansion_equivalents():.1f},"
@@ -5122,6 +5127,13 @@ class ProductionManager(Manager):
                 )
             )
             _batt_psd = 0 if self._flow.transition is not None else batt
+            cannons = zerg_macro_main_cannon_target(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                target=cannons,
+                main_committed=self._main_production_cannon_ledger(),
+                cap=self._dynamic_main_cannon_budget(),
+            )
             # O79b:持有期建造槽翻倍 —— max_on_route 是全图共享计数,主分矿
             # 并发抢 2 槽时主基(先注册/离工人近)恒赢;4 槽让分矿也起得了塔。
             # O207:非紧急状态下把 mor 压到 1，避免 PSD 一次派多个工人等钱
@@ -11534,6 +11546,34 @@ class ProductionManager(Manager):
         """O537:只按当前就绪矿区计算实时防御价值。"""
         return self._cannon_ledger(include_unready_bases=False)
 
+    def _main_production_cannon_ledger(self) -> int:
+        """O546:距出生点25格内的主基塔承诺独立计账，未知路线保守归主基。"""
+        _physical_main = sum(
+            1 for cannon in self.ai.structures
+            if cannon.type_id == UnitID.PHOTONCANNON
+            and cannon.position.distance_to(self.ai.start_location) < 25.0
+        )
+        _tracked = 0
+        _tracked_main = 0
+        for info in self.manager_mediator.get_building_tracker_dict.values():
+            if info[TRACKER_ID] != UnitID.PHOTONCANNON:
+                continue
+            _tracked += 1
+            if not info.get(TARGET):
+                continue
+            if Point2(info[TARGET]).distance_to(self.ai.start_location) < 25.0:
+                _tracked_main += 1
+        _unassigned = max(
+            0,
+            int(self.manager_mediator.get_building_counter[UnitID.PHOTONCANNON])
+            - _tracked,
+        )
+        return main_production_cannon_ledger(
+            physical_main=_physical_main,
+            tracked_main=_tracked_main,
+            unassigned_routes=_unassigned,
+        )
+
     def _committed_cannon_ledger(self) -> float:
         """O541:在建Nexus周围塔按未来健康矿预占投资预算。"""
         return self._cannon_ledger(include_unready_bases=True)
@@ -11578,6 +11618,15 @@ class ProductionManager(Manager):
             expansion_equivalents=(
                 self._committed_expansion_equivalents()
             ),
+        )
+
+    def _dynamic_main_cannon_budget(self) -> int:
+        """O546:主基4基础额度叠加双方人口奖金，不吞分矿每矿3的额度。"""
+        if not (self._opp_race == "zerg" and self._ai_build == "macro"):
+            return 4
+        return dynamic_main_cannon_budget(
+            own_supply=float(self.ai.supply_used),
+            enemy_supply_credited=float(self._enemy_army_supply_credited()),
         )
 
     def _want_dynamic_expand(self) -> bool:
@@ -12413,6 +12462,20 @@ class ProductionManager(Manager):
             and self._terminal_cleanup_production_active()
         ):
             return "terminal_cleanup"
+        if (
+            sid == UnitID.PHOTONCANNON
+            and self._opp_race == "zerg"
+            and self._ai_build == "macro"
+            and base_location.distance_to(self.ai.start_location) < 25.0
+            and zerg_macro_main_cannon_target(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                target=1,
+                main_committed=self._main_production_cannon_ledger(),
+                cap=self._dynamic_main_cannon_budget(),
+            ) == 0
+        ):
+            return "main_dynamic_cap"
         if (
             sid in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
             and zerg_macro_voidray_rebuild_blocks_spending(
