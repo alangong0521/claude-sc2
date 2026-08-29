@@ -193,14 +193,10 @@ def weighted_cannon_ledger(
 
 
 def main_production_cannon_ledger(
-    *, physical_main: int, tracked_main: int, unassigned_routes: int = 0,
+    *, physical_main: int, tracked_main: int,
 ) -> int:
-    """O546:主基25格生产区实体、已定位在途和未知路线的承诺硬账。"""
-    return (
-        max(0, physical_main)
-        + max(0, tracked_main)
-        + max(0, unassigned_routes)
-    )
+    """O546/O549:主基子账只认实体和已定位主基路线；未知路线留全局账。"""
+    return max(0, physical_main) + max(0, tracked_main)
 
 
 def zerg_macro_main_cannon_target(

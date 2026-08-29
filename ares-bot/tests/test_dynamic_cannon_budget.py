@@ -4,6 +4,7 @@ import math
 import os
 import sys
 import unittest
+from collections import defaultdict
 from types import SimpleNamespace
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +18,7 @@ sys.path[:0] = [
 
 from bot.managers.production_manager import ProductionManager  # noqa: E402
 from bot.production_plans import dynamic_cannon_budget  # noqa: E402
+from sc2.ids.unit_typeid import UnitTypeId as UnitID  # noqa: E402
 
 
 class _Position:
@@ -40,8 +42,8 @@ def _mineral_patch(x: float, remaining: float) -> SimpleNamespace:
 
 def _manager(*, future_minerals: float = 9000.0) -> ProductionManager:
     main = _townhall(0.0, ready=True)
-    natural = _townhall(40.0, ready=True)
-    future = _townhall(80.0, ready=False)
+    natural = _townhall(32.0, ready=True)
+    future = _townhall(64.0, ready=False)
     pm = ProductionManager.__new__(ProductionManager)
     pm._opp_race = "zerg"
     pm._ai_build = "macro"
@@ -50,10 +52,15 @@ def _manager(*, future_minerals: float = 9000.0) -> ProductionManager:
         ready_townhalls=[main, natural],
         townhalls=[main, natural, future],
         mineral_field=[
-            _mineral_patch(40.0, 9000.0),
-            _mineral_patch(80.0, future_minerals),
+            _mineral_patch(32.0, 9000.0),
+            _mineral_patch(64.0, future_minerals),
         ],
+        structures=[],
         supply_used=57.0,
+    )
+    pm.manager_mediator = SimpleNamespace(
+        get_building_tracker_dict={},
+        get_building_counter=defaultdict(int),
     )
     pm._enemy_army_supply_credited = lambda: 1.0
     return pm
@@ -83,6 +90,18 @@ class TestDynamicCannonBudgetWiring(unittest.TestCase):
         pm = _manager(future_minerals=4500.0)
         self.assertEqual(pm._committed_expansion_equivalents(), 1.5)
         self.assertEqual(pm._dynamic_cannon_budget(), 11)
+
+    def test_healthy_expansion_overlap_and_unknown_routes_stay_out_of_main(self):
+        pm = _manager()
+        overlap = _Position(22.0, 0.0)
+        main_only = _Position(5.0, 0.0)
+        self.assertEqual(pm._expansion_defense_weight_at(overlap), 1.0)
+        pm.ai.structures = [
+            SimpleNamespace(type_id=UnitID.PHOTONCANNON, position=overlap),
+            SimpleNamespace(type_id=UnitID.PHOTONCANNON, position=main_only),
+        ]
+        pm.manager_mediator.get_building_counter[UnitID.PHOTONCANNON] = 2
+        self.assertEqual(pm._main_production_cannon_ledger(), 1)
 
 
 if __name__ == "__main__":

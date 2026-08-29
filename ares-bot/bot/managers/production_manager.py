@@ -11514,6 +11514,14 @@ class ProductionManager(Manager):
         """O537:主基生产区全价；分矿按周围剩余矿物加权。"""
         if position.distance_to(self.ai.start_location) < 25.0:
             return 1.0
+        return self._expansion_defense_weight_at(
+            position, include_unready_bases=include_unready_bases
+        )
+
+    def _expansion_defense_weight_at(
+        self, position, *, include_unready_bases: bool = False
+    ) -> float:
+        """O549:只回答位置是否属于有价值分矿，不套主基25格例外。"""
         _townhalls = (
             self.ai.townhalls
             if include_unready_bases
@@ -11586,31 +11594,32 @@ class ProductionManager(Manager):
         return self._cannon_ledger(include_unready_bases=False)
 
     def _main_production_cannon_ledger(self) -> int:
-        """O546:距出生点25格内的主基塔承诺独立计账，未知路线保守归主基。"""
+        """O546/O549:主基独占区实体+定位路线；健康分矿重叠区优先归分矿。"""
         _physical_main = sum(
             1 for cannon in self.ai.structures
             if cannon.type_id == UnitID.PHOTONCANNON
             and cannon.position.distance_to(self.ai.start_location) < 25.0
+            and self._expansion_defense_weight_at(
+                cannon.position, include_unready_bases=True
+            ) <= 0.0
         )
-        _tracked = 0
         _tracked_main = 0
         for info in self.manager_mediator.get_building_tracker_dict.values():
             if info[TRACKER_ID] != UnitID.PHOTONCANNON:
                 continue
-            _tracked += 1
             if not info.get(TARGET):
                 continue
-            if Point2(info[TARGET]).distance_to(self.ai.start_location) < 25.0:
+            _target = Point2(info[TARGET])
+            if (
+                _target.distance_to(self.ai.start_location) < 25.0
+                and self._expansion_defense_weight_at(
+                    _target, include_unready_bases=True
+                ) <= 0.0
+            ):
                 _tracked_main += 1
-        _unassigned = max(
-            0,
-            int(self.manager_mediator.get_building_counter[UnitID.PHOTONCANNON])
-            - _tracked,
-        )
         return main_production_cannon_ledger(
             physical_main=_physical_main,
             tracked_main=_tracked_main,
-            unassigned_routes=_unassigned,
         )
 
     def _committed_cannon_ledger(self) -> float:

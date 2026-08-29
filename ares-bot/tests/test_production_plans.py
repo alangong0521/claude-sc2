@@ -7296,8 +7296,8 @@ class TestO381Plans(unittest.TestCase):
             unassigned_routes=2.0,
         ), 10.0)
         self.assertEqual(main_production_cannon_ledger(
-            physical_main=4, tracked_main=2, unassigned_routes=1,
-        ), 7)
+            physical_main=4, tracked_main=2,
+        ), 6)
         self.assertEqual(zerg_macro_main_cannon_target(
             opp_race="zerg", ai_build="macro", target=6,
             main_committed=3, registration_paths=1,
