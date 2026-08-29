@@ -7452,6 +7452,11 @@ class TestO381Plans(unittest.TestCase):
             active=True, cannon_entities_and_tracker=11,
             survival_exempt=True, cap=10, survival_overflow=2,
         ))
+        self.assertFalse(carrier_support_cannon_dispatch_capped(
+            active=True, cannon_entities_and_tracker=11,
+            survival_exempt=False, rebalance_exempt=True,
+            cap=10, survival_overflow=2,
+        ))
         self.assertTrue(carrier_support_cannon_dispatch_capped(
             active=True, cannon_entities_and_tracker=12,
             survival_exempt=True, cap=10, survival_overflow=2,
@@ -7468,6 +7473,10 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=2, expansion_deficit=6,
         ), 16)
+        self.assertEqual(cannon_survival_rebalance_cap(
+            base_cap=10, zero_tower_bases=1, expansion_deficit=2,
+            existing_overage=3,
+        ), 15)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16

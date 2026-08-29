@@ -1,3 +1,4 @@
+import math
 import os
 from typing import TYPE_CHECKING
 
@@ -1916,6 +1917,16 @@ class ProductionManager(Manager):
                 _surv_exempt = new_base_survival_cannon_ok(
                     _exp_th.is_ready, _cn_near, _cn_if
                 )
+                _rebalance_exempt = (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                    and weighted_expansion_cannon_deficit(
+                        defense_weight=self._expansion_defense_weight_at(
+                            _exp_th.position, include_unready_bases=True
+                        ),
+                        cannons_ready_or_pending=_cn_near + _cn_if,
+                    ) > 0
+                )
                 # O368-④c(o367 双 lane 尸检):新基地 60s 无塔健康告警
                 # —— o367a g3 二矿落成 28s 被拆、o367b g2 二矿 450s
                 # 无塔掉落/g3 三矿全程无塔实证;30s 节流只节流言,强钉
@@ -1966,6 +1977,7 @@ class ProductionManager(Manager):
                             _exp_th.is_ready, _cn_near, _cn_if
                         ),
                         survival_exempt=_surv_exempt,
+                        rebalance_exempt=_rebalance_exempt,
                     )
                     # O373-①a(o372a g3 尸检):首塔(survival 豁免)派工
                     # no_placement 连击 —— 让位死锁熔断判据 b(≥3 次判
@@ -12591,6 +12603,7 @@ class ProductionManager(Manager):
         critical: bool = False,
         fb_fund_exempt: bool = False,
         survival_exempt: bool = False,
+        rebalance_exempt: bool = False,
     ) -> str:
         """O116-①(o115 局3/局5 实证):BuildStructure 的手动取证版 ——
         落位→选工→下单三段拆开,返回失败环节字符串;成功返回 "dispatched"。
@@ -12604,6 +12617,7 @@ class ProductionManager(Manager):
         借出即从 _gas_stopped_tags 摘除,防 rush 解除的回气循环把建造工
         从建造点拽走)。失败环节由调用方写事件(下轮尸检直接读)。
         """
+        _budget_exempt = survival_exempt or rebalance_exempt
         # O503:O337/F2/O380 等所有炮塔入口统一服从终结 latch，避免
         # 只包住某个调用方后由另一通道在 O403 后重新派工。
         if (
@@ -12754,6 +12768,7 @@ class ProductionManager(Manager):
                 ),
                 cannon_entities_and_tracker=_macro_cannons_now,
                 survival_exempt=survival_exempt,
+                rebalance_exempt=rebalance_exempt,
                 cap=_o537_dispatch_cap,
                 survival_reserve=carrier_support_cannon_survival_reserve(
                     opp_race=self._opp_race,
@@ -12789,6 +12804,10 @@ class ProductionManager(Manager):
                         expansion_deficit=(
                             self._committed_expansion_cannon_deficit()
                         ),
+                        existing_overage=math.ceil(max(
+                            0.0,
+                            _macro_cannons_now - _o537_dispatch_cap,
+                        )),
                     )
                     if (
                         self._opp_race == "zerg"
@@ -12821,7 +12840,7 @@ class ProductionManager(Manager):
                         cannons=_macro_cannons_now,
                     )
                 ),
-                survival_exempt=survival_exempt,
+                survival_exempt=_budget_exempt,
             ):
                 return "zerg_macro_capped"
         # O383-③(o382d g1):Nexus 成交后的120s先重建核心产能。
@@ -12834,7 +12853,7 @@ class ProductionManager(Manager):
                 self._o383_post_rebuild_until,
             )
             and sid in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
-            and not survival_exempt
+            and not _budget_exempt
         ):
             return "post_rebuild_recovery"
         # O373-③b(o372b g3 实证):仲裁判让位期堵 FB 非 latch 通道
@@ -12849,7 +12868,7 @@ class ProductionManager(Manager):
         # (TEMPEST+CARRIER)≥4 且全局塔 ≥8 → 不再新钉塔(返回 "capped");
         # rush/threat 激活豁免(被骑脸时该补还得补)。集中在本入口,
         # 覆盖 O337 分矿守卫/预置塔链/F2 手动钉点全部塔派工路径。
-        if sid == UnitID.PHOTONCANNON and survival_exempt:
+        if sid == UnitID.PHOTONCANNON and _budget_exempt:
             _survival_cannons_now = (
                 len(
                     self.manager_mediator.get_own_structures_dict[
@@ -12868,7 +12887,7 @@ class ProductionManager(Manager):
                 and survival_cannon_absolute_capped(_survival_cannons_now)
             ):
                 return "capped"
-        if sid == UnitID.PHOTONCANNON and not survival_exempt:
+        if sid == UnitID.PHOTONCANNON and not _budget_exempt:
             # O367-⑤a:survival_exempt(新落成基地首座保命塔)豁免下方
             # cannon_capped/cannon_global_capped/fb_fund 三道闸 ——
             # o366 三局丢矿共同死因:F2 target=0(fb_missing 穷局),

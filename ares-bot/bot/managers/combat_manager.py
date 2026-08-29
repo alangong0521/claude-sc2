@@ -593,6 +593,24 @@ class CombatManager(Manager):
             active_now=active,
             production_latched=_production_latched,
         )
+        if (
+            active
+            and not getattr(self, "_o560_terminal_last_base_logged", False)
+            and zerg_macro_last_known_base_priority(
+                known_enemy_bases=_known_townhalls.amount,
+                credited_enemy_supply=_credited_enemy_supply,
+            )
+        ):
+            self._o560_terminal_last_base_logged = True
+            events = getattr(self.ai, "_events", None)
+            if events is not None:
+                events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O556:敌军信用清零优先拆最后真实基地"
+                        "(O403终结入口)"
+                    ),
+                })
         if active and self.ai.time - self._o403_cleanup_log_ts >= 30.0:
             self._o403_cleanup_logged = True
             self._o403_cleanup_log_ts = self.ai.time

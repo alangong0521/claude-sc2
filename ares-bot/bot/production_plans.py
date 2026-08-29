@@ -341,6 +341,7 @@ def carrier_support_cannon_dispatch_capped(
     active: bool,
     cannon_entities_and_tracker: int,
     survival_exempt: bool,
+    rebalance_exempt: bool = False,
     cap: int = 14,
     survival_reserve: int = 1,
     survival_overflow: int = 0,
@@ -348,7 +349,8 @@ def carrier_support_cannon_dispatch_capped(
     """O439/O487:零塔首塔可临时超硬账，常规塔仍受reserve钳制。"""
     limit = (
         cap + max(0, survival_overflow)
-        if survival_exempt else max(0, cap - survival_reserve)
+        if survival_exempt or rebalance_exempt
+        else max(0, cap - survival_reserve)
     )
     return active and cannon_entities_and_tracker >= limit
 
@@ -357,6 +359,7 @@ def cannon_survival_rebalance_cap(
     *, base_cap: int, zero_tower_bases: int,
     per_zero_tower: int = 1, max_zero_bases: int = 2,
     expansion_deficit: int = 0,
+    existing_overage: int = 0,
 ) -> int:
     """O487/O543:每个物理零塔基地只保留首塔所需的1个临时名额。
 
@@ -367,7 +370,7 @@ def cannon_survival_rebalance_cap(
     zero_base_allowance = min(
         max(0, zero_tower_bases), max(0, max_zero_bases)
     ) * max(0, per_zero_tower)
-    return max(0, base_cap) + max(
+    return max(0, base_cap) + max(0, existing_overage) + max(
         zero_base_allowance, max(0, expansion_deficit)
     )
 
