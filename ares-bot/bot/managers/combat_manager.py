@@ -38,6 +38,7 @@ from bot.production_plans import (
     zerg_macro_push_recall_threshold,
     carrier_rally_against_aa,
     defense_anchor_index,
+    air_retreat_anchor_index,
     defensive_rally_point,
     fleet_recall_target,
     floor_army_defends_home,
@@ -259,6 +260,25 @@ class CombatManager(Manager):
             for t in ths
         ]
         return ths[defense_anchor_index(counts)].position
+
+    def _air_retreat_anchor(self) -> Point2:
+        """O557:舰队遇硬对空撤向炮塔/电池最多处，不替裸分矿接决战。"""
+        ai = self.ai
+        ths = sorted(
+            ai.ready_townhalls,
+            key=lambda t: t.position.distance_to(ai.start_location),
+        )
+        if not ths:
+            return ai.start_location
+        counts = [
+            sum(
+                1 for s in ai.structures.ready
+                if s.type_id in self._STATIC_DEFENCE | {UnitID.SHIELDBATTERY}
+                and s.position.distance_to(t.position) < 12
+            )
+            for t in ths
+        ]
+        return ths[air_retreat_anchor_index(counts)].position
 
     def _ramp_hold_point(self) -> Point2 | None:
         """O148-①:主坡口内侧卡位点(坡顶朝基地反方向 4 格,sharpy
@@ -1340,9 +1360,21 @@ class CombatManager(Manager):
                         ),
                     )
                 if self._o372_aa_retreat:
-                    if (hot := self._hot_base_anchor()) is not None:
-                        return hot
-                    return self._defend_anchor()
+                    _air_cover = self._air_retreat_anchor()
+                    if (
+                        self.ai.time
+                        - getattr(self, "_o557_air_retreat_log_at", -9999.0)
+                        > 30.0
+                    ):
+                        self._o557_air_retreat_log_at = self.ai.time
+                        self.ai._events.append({
+                            "t": round(self.ai.time, 1),
+                            "msg": (
+                                "O557:硬对空撤往最强静态掩护"
+                                f"({round(_air_cover.x)},{round(_air_cover.y)})"
+                            ),
+                        })
+                    return _air_cover
             if not (
                 (
                     _economic_strike_departure
@@ -1896,7 +1928,7 @@ class CombatManager(Manager):
                     _unit_attack_target = (
                         _air_recall
                         if _air_recall is not None
-                        else self._defend_anchor()
+                        else self._air_retreat_anchor()
                     )
                 elif _air_recall is not None and _is_fleet_air:
                     _unit_attack_target = _air_recall

@@ -84,6 +84,7 @@ class TestCarrierPushGate(unittest.TestCase):
             supply_cap=200,
             time=480.0,  # 默认 8 分钟 → O164 强制推进不触发(旧断言不受影响)
             minerals=0,  # 默认无存款 → O70 全攻不触发(旧断言不受影响)
+            _events=[],
             production_manager=SimpleNamespace(
                 _rush_active=False,
                 _primary_unit_id=lambda: UnitID.CARRIER,
@@ -102,6 +103,7 @@ class TestCarrierPushGate(unittest.TestCase):
             ai=ai,
             _flow=SimpleNamespace(name="carrier", pre_fleet=None),
             _defend_anchor=lambda: MAIN,
+            _air_retreat_anchor=lambda: MAIN,
             _hot_base_anchor=lambda min_threat=6: None,  # O63:单基地默认无热点
             _HARD_AA=CombatManager._HARD_AA,
             # O372-⑤:commit 期 AA 重评簿记(30s 重评时刻+撤蹲旗标)

@@ -902,13 +902,16 @@ def bank_rich_lost_base_repin_needed(
     peak_bases: int,
     minerals: float,
     nexus_pending: bool,
+    own_army_supply: float,
+    credited_enemy_supply: float,
     nexus_cost: float = 400.0,
 ) -> bool:
-    """O518:掉矿且银行足额、无Nexus在途时绕过EC直接critical重钉。"""
+    """O518/O557:掉矿足额时重钉；敌军信用占优时暂停送第二座 Nexus。"""
     return (
         current_bases < peak_bases
         and minerals >= nexus_cost
         and not nexus_pending
+        and credited_enemy_supply <= own_army_supply
     )
 
 
@@ -3162,6 +3165,13 @@ def defense_anchor_index(cannons_per_base: list[int], min_main_cannons: int = 2)
     if len(cannons_per_base) <= 1 or cannons_per_base[0] < min_main_cannons:
         return 0
     return min(range(1, len(cannons_per_base)), key=lambda i: cannons_per_base[i])
+
+
+def air_retreat_anchor_index(defenses_per_base: list[int]) -> int:
+    """O557:反对空撤退落到静态掩护最强的基地，并列时优先靠前基地。"""
+    if not defenses_per_base:
+        return 0
+    return max(range(len(defenses_per_base)), key=lambda i: defenses_per_base[i])
 
 
 def base_defense_anchor(
@@ -7948,7 +7958,7 @@ def zerg_macro_ground_screen_needed(
 
 def zerg_macro_late_fleet_blocks_ground(
     *, opp_race: str, ai_build: str, now: float,
-    primary_or_pending: int, voidrays_onfield: int,
+    primary_onfield: int, voidrays_onfield: int,
     late_at: float = 700.0, primary_floor: int = 16,
     screen_floor: int = 12,
 ) -> bool:
@@ -7958,7 +7968,7 @@ def zerg_macro_late_fleet_blocks_ground(
         and ai_build == "macro"
         and now >= late_at
         and (
-            primary_or_pending < primary_floor
+            primary_onfield < primary_floor
             or voidrays_onfield < screen_floor
         )
     )

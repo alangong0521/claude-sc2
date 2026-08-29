@@ -1177,11 +1177,17 @@ class ProductionManager(Manager):
             or self.ai.not_started_but_in_building_tracker(UnitID.NEXUS) > 0
             or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
         )
+        _o557_own_army_supply = max(
+            0.0, self.ai.supply_used - self.ai.supply_workers
+        )
+        _o557_enemy_supply_credit = self._enemy_army_supply_credited()
         if bank_rich_lost_base_repin_needed(
             current_bases=self.ai.townhalls.amount,
             peak_bases=self._peak_townhalls,
             minerals=self.ai.minerals,
             nexus_pending=_o518_nexus_pending,
+            own_army_supply=_o557_own_army_supply,
+            credited_enemy_supply=_o557_enemy_supply_credit,
         ):
             # O518:EC 在掉矿银行915→4495期间长期零成交。足额银行下
             # 清钉点冷却，直接走已验证的critical/换矿点重钉通道。
@@ -1202,6 +1208,27 @@ class ProductionManager(Manager):
                         f"矿={self.ai.minerals:.0f},派工={_o518_rc})"
                     ),
                 })
+        elif (
+            self.ai.townhalls.amount < self._peak_townhalls
+            and self.ai.minerals >= 400
+            and not _o518_nexus_pending
+            and _o557_enemy_supply_credit > _o557_own_army_supply
+            and event_throttle_ok(
+                self.ai.time,
+                getattr(self, "_o557_repin_hold_log_ts", -9999.0),
+                30.0,
+            )
+        ):
+            self._o557_repin_hold_log_ts = self.ai.time
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O557:敌军优势期暂停critical重扩"
+                    f"(我军={_o557_own_army_supply:.0f},"
+                    f"敌军信用={_o557_enemy_supply_credit:.0f},"
+                    f"矿={self.ai.minerals:.0f})"
+                ),
+            })
         _target_bases = self._flow.auto_expand.max_bases if (
             self._flow.auto_expand and self._flow.auto_expand.max_bases
         ) else None
@@ -7745,13 +7772,16 @@ class ProductionManager(Manager):
             voidray_target=_direct_voidray_target,
             preemptive_armed=self._o507_voidray_preempt_armed,
         )
-        _direct_primary_total = (
+        _direct_primary_onfield = (
             self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.TEMPEST, include_pending=False
             )
             + self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.CARRIER, include_pending=False
             )
+        )
+        _direct_primary_total = (
+            _direct_primary_onfield
             + cy_unit_pending(self.ai, UnitID.TEMPEST)
             + cy_unit_pending(self.ai, UnitID.CARRIER)
         )
@@ -7759,7 +7789,7 @@ class ProductionManager(Manager):
             opp_race=self._opp_race,
             ai_build=self._ai_build,
             now=self.ai.time,
-            primary_or_pending=_direct_primary_total,
+            primary_onfield=_direct_primary_onfield,
             voidrays_onfield=_direct_voidrays_onfield,
         )
         self._o443_voidray_direct_active = (

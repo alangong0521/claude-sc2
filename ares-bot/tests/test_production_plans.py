@@ -68,6 +68,7 @@ from bot.production_plans import (  # noqa: E402
     chrono_forge_first,
     chrono_primary_id,
     defense_anchor_index,
+    air_retreat_anchor_index,
     defense_sprint_active,
     defense_syncs_with_nexus,
     expand_holding_should_abort,
@@ -1106,15 +1107,23 @@ class TestNexusRebuild(unittest.TestCase):
     def test_bank_rich_lost_base_forces_direct_repin(self):
         self.assertTrue(bank_rich_lost_base_repin_needed(
             current_bases=3, peak_bases=4, minerals=400.0,
-            nexus_pending=False,
+            nexus_pending=False, own_army_supply=60,
+            credited_enemy_supply=60,
         ))
         self.assertFalse(bank_rich_lost_base_repin_needed(
             current_bases=3, peak_bases=4, minerals=399.9,
-            nexus_pending=False,
+            nexus_pending=False, own_army_supply=60,
+            credited_enemy_supply=0,
         ))
         self.assertFalse(bank_rich_lost_base_repin_needed(
             current_bases=3, peak_bases=4, minerals=1000.0,
-            nexus_pending=True,
+            nexus_pending=True, own_army_supply=60,
+            credited_enemy_supply=0,
+        ))
+        self.assertFalse(bank_rich_lost_base_repin_needed(
+            current_bases=3, peak_bases=4, minerals=1000.0,
+            nexus_pending=False, own_army_supply=59,
+            credited_enemy_supply=60,
         ))
 
     def test_large_fleet_gets_timed_last_stand(self):
@@ -1976,6 +1985,18 @@ class TestDefenseAnchorIndex(unittest.TestCase):
 
     def test_empty_is_main(self):
         self.assertEqual(defense_anchor_index([]), 0)
+
+
+class TestAirRetreatAnchorIndex(unittest.TestCase):
+    """O557:硬对空撤退保舰队，不能再替零塔新矿接腐化海决战。"""
+
+    def test_picks_strongest_cover(self):
+        self.assertEqual(air_retreat_anchor_index([4, 0, 2]), 0)
+        self.assertEqual(air_retreat_anchor_index([1, 5, 2]), 1)
+
+    def test_tie_and_empty_prefer_main(self):
+        self.assertEqual(air_retreat_anchor_index([3, 3, 1]), 0)
+        self.assertEqual(air_retreat_anchor_index([]), 0)
 
 
 class TestHotBaseIndex(unittest.TestCase):
@@ -7924,19 +7945,19 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertTrue(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_or_pending=15, voidrays_onfield=12,
+            primary_onfield=15, voidrays_onfield=12,
         ))
         self.assertFalse(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=699.9,
-            primary_or_pending=15, voidrays_onfield=12,
+            primary_onfield=15, voidrays_onfield=12,
         ))
         self.assertFalse(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_or_pending=16, voidrays_onfield=12,
+            primary_onfield=16, voidrays_onfield=12,
         ))
         self.assertTrue(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_or_pending=16, voidrays_onfield=11,
+            primary_onfield=16, voidrays_onfield=11,
         ))
         self.assertTrue(zerg_macro_voidray_screen_orders_committed(10))
         self.assertFalse(zerg_macro_voidray_screen_orders_committed(9))
