@@ -1490,7 +1490,7 @@ class CombatManager(Manager):
                     self.ai._events.append({
                         "t": round(self.ai.time, 1),
                         "msg": (
-                            "O519:十二虚空屏障14主舰先手压外围矿"
+                            "O519:十二虚空屏障16主舰先手压外围矿"
                             f"(候选点={len(_screened_pressure_points)},"
                             f"已知基地={len(_known_economic_bases)})"
                         ),

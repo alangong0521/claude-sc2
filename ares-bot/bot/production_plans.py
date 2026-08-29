@@ -8767,6 +8767,8 @@ def zerg_macro_screened_pressure_window(
     min_time: float = 900.0,
     min_bases: int = 3,
     min_primary: int = 14,
+    late_primary_at: float = 700.0,
+    late_min_primary: int = 16,
     min_voidrays: int = 10,
     late_screen_at: float = 700.0,
     late_min_voidrays: int = 12,
@@ -8775,12 +8777,15 @@ def zerg_macro_screened_pressure_window(
     effective_voidray_floor = (
         late_min_voidrays if now >= late_screen_at else min_voidrays
     )
+    effective_primary_floor = (
+        late_min_primary if now >= late_primary_at else min_primary
+    )
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
         and current_bases >= min_bases
-        and primary_fleet >= min_primary
+        and primary_fleet >= effective_primary_floor
         and voidrays_onfield >= effective_voidray_floor
         and visible_enemy_air == 0
         and visible_hard_aa == 0
