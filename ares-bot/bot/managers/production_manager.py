@@ -5133,6 +5133,7 @@ class ProductionManager(Manager):
                 target=cannons,
                 main_committed=self._main_production_cannon_ledger(),
                 cap=self._dynamic_main_cannon_budget(),
+                registration_paths=3,
             )
             # O79b:持有期建造槽翻倍 —— max_on_route 是全图共享计数,主分矿
             # 并发抢 2 槽时主基(先注册/离工人近)恒赢;4 槽让分矿也起得了塔。
@@ -12473,6 +12474,7 @@ class ProductionManager(Manager):
                 target=1,
                 main_committed=self._main_production_cannon_ledger(),
                 cap=self._dynamic_main_cannon_budget(),
+                registration_paths=1,
             ) == 0
         ):
             return "main_dynamic_cap"

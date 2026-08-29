@@ -7297,7 +7297,7 @@ class TestO381Plans(unittest.TestCase):
         ), 7)
         self.assertEqual(zerg_macro_main_cannon_target(
             opp_race="zerg", ai_build="macro", target=6,
-            main_committed=3,
+            main_committed=3, registration_paths=1,
         ), 4)
         self.assertEqual(zerg_macro_main_cannon_target(
             opp_race="zerg", ai_build="macro", target=6,
@@ -7307,6 +7307,14 @@ class TestO381Plans(unittest.TestCase):
             opp_race="terran", ai_build="macro", target=6,
             main_committed=99,
         ), 6)
+        self.assertEqual(zerg_macro_main_cannon_target(
+            opp_race="zerg", ai_build="macro", target=4,
+            main_committed=4, cap=6, registration_paths=3,
+        ), 0)
+        self.assertEqual(zerg_macro_main_cannon_target(
+            opp_race="zerg", ai_build="macro", target=4,
+            main_committed=4, cap=7, registration_paths=3,
+        ), 4)
         self.assertEqual(dynamic_main_cannon_budget(
             own_supply=86.0, enemy_supply_credited=1.0,
         ), 7)

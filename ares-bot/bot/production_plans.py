@@ -205,11 +205,11 @@ def main_production_cannon_ledger(
 
 def zerg_macro_main_cannon_target(
     *, opp_race: str, ai_build: str, target: int,
-    main_committed: int, cap: int = 4,
+    main_committed: int, cap: int = 4, registration_paths: int = 1,
 ) -> int:
-    """O546:主基预算4变成真实分区帽，不再吞掉健康分矿额度。"""
+    """O546:主基分区帽在注册前预留本帧批量路径。"""
     if opp_race == "zerg" and ai_build == "macro":
-        if main_committed >= max(0, cap):
+        if main_committed + max(1, registration_paths) > max(0, cap):
             return 0
         return min(max(0, target), max(0, cap))
     return target
