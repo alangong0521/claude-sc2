@@ -7208,13 +7208,13 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(
             carrier_support_cannon_cap_active(
                 flow_name="carrier", opp_race="zerg", ai_build="macro",
-                now=300.0,
+                now=150.0,
             )
         )
         self.assertFalse(
             carrier_support_cannon_cap_active(
                 flow_name="carrier", opp_race="zerg", ai_build="macro",
-                now=299.9,
+                now=149.9,
             )
         )
         self.assertEqual(

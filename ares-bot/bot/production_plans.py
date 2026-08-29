@@ -139,9 +139,9 @@ def carrier_support_cannon_cap_active(
     now: float,
     start_at: float = 420.0,
 ) -> bool:
-    """O438/O471:塔投资闸独立启用；Zerg Macro提前到300s防批量过冲。"""
+    """O438/O471/O540:塔投资闸独立启用；Zerg Macro二矿阶段150s起生效。"""
     effective_start = (
-        min(start_at, 300.0)
+        min(start_at, 150.0)
         if (opp_race, ai_build) == ("zerg", "macro")
         else start_at
     )
