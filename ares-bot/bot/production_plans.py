@@ -183,9 +183,10 @@ def mining_base_defense_weight(
 def weighted_cannon_ledger(
     *, main_cannons: float,
     expansion_groups: list[tuple[float, float]],
+    unassigned_routes: float = 0.0,
 ) -> float:
     """O537:主基生产区全价；分矿塔乘当地矿物权重。"""
-    return max(0.0, main_cannons) + sum(
+    return max(0.0, main_cannons) + max(0.0, unassigned_routes) + sum(
         max(0.0, cannons) * max(0.0, min(1.0, weight))
         for cannons, weight in expansion_groups
     )

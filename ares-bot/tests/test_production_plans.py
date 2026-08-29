@@ -7233,7 +7233,8 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(weighted_cannon_ledger(
             main_cannons=4.0,
             expansion_groups=[(3.0, 1.0), (4.0, 0.0), (2.0, 0.5)],
-        ), 8.0)
+            unassigned_routes=2.0,
+        ), 10.0)
         self.assertEqual(dynamic_cannon_budget(
             own_supply=200.0, enemy_supply_credited=120.0,
             healthy_expansion_equivalents=4.0,

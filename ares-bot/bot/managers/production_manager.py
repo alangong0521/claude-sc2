@@ -11402,8 +11402,12 @@ class ProductionManager(Manager):
                 _main += 1.0
             else:
                 _groups.append((1.0, _weight))
+        _tracked_routes = 0
         for info in self.manager_mediator.get_building_tracker_dict.values():
-            if info[TRACKER_ID] != UnitID.PHOTONCANNON or not info.get(TARGET):
+            if info[TRACKER_ID] != UnitID.PHOTONCANNON:
+                continue
+            _tracked_routes += 1
+            if not info.get(TARGET):
                 continue
             _target = Point2(info[TARGET])
             _weight = self._mining_defense_weight_at(_target)
@@ -11411,9 +11415,18 @@ class ProductionManager(Manager):
                 _main += 1.0
             else:
                 _groups.append((1.0, _weight))
+        _unassigned_routes = max(
+            0,
+            int(
+                self.manager_mediator.get_building_counter[
+                    UnitID.PHOTONCANNON
+                ]
+            ) - _tracked_routes,
+        )
         return weighted_cannon_ledger(
             main_cannons=_main,
             expansion_groups=_groups,
+            unassigned_routes=float(_unassigned_routes),
         )
 
     def _healthy_expansion_equivalents(self) -> float:
@@ -12432,6 +12445,11 @@ class ProductionManager(Manager):
                                 and c.position.distance_to(th.position) < 12.0
                                 for c in self.ai.structures
                             )
+                            and self._in_flight_near(
+                                UnitID.PHOTONCANNON,
+                                th.position,
+                                radius=12.0,
+                            ) == 0
                         ),
                     )
                     if (
