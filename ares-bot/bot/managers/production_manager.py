@@ -69,6 +69,7 @@ from bot.production_plans import (
     zerg_macro_main_siege_psd_allowed,
     zerg_macro_main_manual_cannon_needed,
     weighted_expansion_cannon_deficit,
+    expansion_cannon_target_yields_to_deficit,
     dynamic_cannon_budget,
     dynamic_main_cannon_budget,
     carrier_support_cannon_survival_reserve,
@@ -5436,6 +5437,22 @@ class ProductionManager(Manager):
                             target=_exp_cannons,
                             defense_weight=_exp_defense_weight,
                         )
+                        _exp_if = self._in_flight_near(
+                            UnitID.PHOTONCANNON, th.position
+                        )
+                        _local_exp_deficit = weighted_expansion_cannon_deficit(
+                            defense_weight=_exp_defense_weight,
+                            cannons_ready_or_pending=(
+                                _cannons_near.get(th.tag, 0) + _exp_if
+                            ),
+                        )
+                        _exp_cannons = expansion_cannon_target_yields_to_deficit(
+                            target=_exp_cannons,
+                            total_deficit=(
+                                self._committed_expansion_cannon_deficit()
+                            ),
+                            local_deficit=_local_exp_deficit,
+                        )
                         # O372-①a(o371 双 lane 尸检):注册下限 —— 任何
                         # 零塔分矿(就绪+在途皆 0)注册即 ≥1,不受 ④a
                         # 的 120s 新矿窗/O370 冻结钳影响(o371b g3 三矿
@@ -5449,9 +5466,6 @@ class ProductionManager(Manager):
                         # 快回收同判据(tracker_entry_stale)清本基 15
                         # 格内残留条目,清后地板当帧抬 1 补注册(豁免
                         # 收窄口径合同见 f2_survival_floor docstring)。
-                        _exp_if = self._in_flight_near(
-                            UnitID.PHOTONCANNON, th.position
-                        )
                         if _exp_if > 0 and _cannons_near.get(th.tag, 0) == 0:
                             _trk = (
                                 self.manager_mediator.get_building_tracker_dict

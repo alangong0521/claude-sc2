@@ -248,6 +248,15 @@ def weighted_expansion_cannon_deficit(
     return max(0, target - max(0, cannons_ready_or_pending))
 
 
+def expansion_cannon_target_yields_to_deficit(
+    *, target: int, total_deficit: int, local_deficit: int,
+) -> int:
+    """O554:仍有分矿缺口时，已达标分矿停止追加，把槽位让给缺口矿。"""
+    if total_deficit > 0 and local_deficit <= 0:
+        return 0
+    return max(0, target)
+
+
 def dynamic_cannon_budget(
     *, own_supply: float, enemy_supply_credited: float,
     expansion_equivalents: float,

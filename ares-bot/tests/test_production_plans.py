@@ -35,6 +35,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_main_siege_psd_allowed,
     zerg_macro_main_manual_cannon_needed,
     weighted_expansion_cannon_deficit,
+    expansion_cannon_target_yields_to_deficit,
     dynamic_cannon_budget,
     dynamic_main_cannon_budget,
     carrier_support_cannon_survival_reserve,
@@ -7373,6 +7374,15 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(weighted_expansion_cannon_deficit(
             defense_weight=0.0, cannons_ready_or_pending=0,
         ), 0)
+        self.assertEqual(expansion_cannon_target_yields_to_deficit(
+            target=4, total_deficit=3, local_deficit=0,
+        ), 0)
+        self.assertEqual(expansion_cannon_target_yields_to_deficit(
+            target=4, total_deficit=3, local_deficit=1,
+        ), 4)
+        self.assertEqual(expansion_cannon_target_yields_to_deficit(
+            target=4, total_deficit=0, local_deficit=0,
+        ), 4)
         self.assertEqual(dynamic_cannon_budget(
             own_supply=200.0, enemy_supply_credited=120.0,
             expansion_equivalents=4.0,
