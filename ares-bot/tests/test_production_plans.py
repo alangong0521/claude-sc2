@@ -278,6 +278,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
+    zerg_macro_late_screen_yields_to_primary,
     zerg_macro_voidray_target,
     zerg_macro_voidray_preemptive_active,
     zerg_macro_voidray_preemptive_latched,
@@ -7525,6 +7526,15 @@ class TestO381Plans(unittest.TestCase):
                 voidrays_or_pending=4,
             )
         )
+        self.assertTrue(zerg_macro_late_screen_yields_to_primary(
+            voidrays_or_pending=10, primary_or_pending=7,
+        ))
+        self.assertFalse(zerg_macro_late_screen_yields_to_primary(
+            voidrays_or_pending=9, primary_or_pending=7,
+        ))
+        self.assertFalse(zerg_macro_late_screen_yields_to_primary(
+            voidrays_or_pending=10, primary_or_pending=8,
+        ))
         self.assertTrue(
             zerg_macro_voidray_direct_train_needed(
                 conversion_active=True, voidrays_onfield=0,

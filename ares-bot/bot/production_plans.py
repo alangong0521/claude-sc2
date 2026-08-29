@@ -7384,6 +7384,17 @@ def zerg_macro_voidray_direct_train_needed(
     )
 
 
+def zerg_macro_late_screen_yields_to_primary(
+    *, voidrays_or_pending: int, primary_or_pending: int,
+    healthy_screen_floor: int = 10, primary_floor: int = 8,
+) -> bool:
+    """O534:先10虚空；主舰未8时11/12虚空暂让位，再接力补屏障。"""
+    return (
+        voidrays_or_pending >= healthy_screen_floor
+        and primary_or_pending < primary_floor
+    )
+
+
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
     now: float = 0.0, high_air_trigger: int = 8, high_target: int = 10,

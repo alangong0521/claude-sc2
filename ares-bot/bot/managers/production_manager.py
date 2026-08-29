@@ -310,6 +310,7 @@ from bot.production_plans import (
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
     zerg_macro_voidray_direct_train_needed,
+    zerg_macro_late_screen_yields_to_primary,
     zerg_macro_voidray_target,
     zerg_macro_voidray_preemptive_active,
     zerg_macro_voidray_preemptive_latched,
@@ -7541,13 +7542,29 @@ class ProductionManager(Manager):
             voidray_target=_direct_voidray_target,
             preemptive_armed=self._o507_voidray_preempt_armed,
         )
-        self._o443_voidray_direct_active = zerg_macro_voidray_direct_train_needed(
-            conversion_active=_direct_voidray_conversion,
-            voidrays_onfield=_direct_voidrays_onfield,
-            voidrays_or_pending=_direct_voidrays_total,
-            target=_direct_voidray_target,
-            field_floor=4 if _direct_voidray_target >= 6 else 2,
-            reserve_cap=_direct_voidray_target + 2,
+        _direct_primary_total = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
+            )
+            + self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            )
+            + cy_unit_pending(self.ai, UnitID.TEMPEST)
+            + cy_unit_pending(self.ai, UnitID.CARRIER)
+        )
+        self._o443_voidray_direct_active = (
+            zerg_macro_voidray_direct_train_needed(
+                conversion_active=_direct_voidray_conversion,
+                voidrays_onfield=_direct_voidrays_onfield,
+                voidrays_or_pending=_direct_voidrays_total,
+                target=_direct_voidray_target,
+                field_floor=4 if _direct_voidray_target >= 6 else 2,
+                reserve_cap=_direct_voidray_target + 2,
+            )
+            and not zerg_macro_late_screen_yields_to_primary(
+                voidrays_or_pending=_direct_voidrays_total,
+                primary_or_pending=_direct_primary_total,
+            )
         )
         if (
             self._o443_voidray_direct_active
