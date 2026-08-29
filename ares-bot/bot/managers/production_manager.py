@@ -4949,7 +4949,7 @@ class ProductionManager(Manager):
                     active=_carrier_support_cannon_cap_active,
                     cannons_ready_or_pending=_o377_cn_total,
                     registration_paths=max(
-                        1, self.ai.townhalls.ready.amount
+                        10, self.ai.townhalls.ready.amount
                     ),
                     cap=_o537_dynamic_cap,
                 )
@@ -4962,6 +4962,10 @@ class ProductionManager(Manager):
                 threat_active=(self._threat_active or self._rush_active)
                 and not _o377_hard_capped,
                 total_cap=_o537_dynamic_cap,
+                enforce_before_fb=(
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                ),
             )
             # O439:carrier支援塔硬账/批量预算一旦触顶，PSD最终目标必须归零。
             # 只关闭threat豁免仍会让局部少塔基地按to_count继续派工，重演总量越顶。

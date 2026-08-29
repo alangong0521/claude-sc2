@@ -6708,6 +6708,10 @@ class TestO376Plans(unittest.TestCase):
         # (o375b g2 塔峰 23 ≈3450 矿档)
         # FB 未落成 → 不钳(前期塔链原样)
         self.assertEqual(f2_global_cannon_cap(5, 5, 3, False, False), (5, 5))
+        self.assertEqual(f2_global_cannon_cap(
+            5, 5, 3, False, False, total_cap=10,
+            enforce_before_fb=True,
+        ), (4, 3))
         # threat/rush → 豁免(生死窗塔不设顶,O375-② 地板优先)
         self.assertEqual(f2_global_cannon_cap(5, 5, 3, True, True), (5, 5))
         # FB 落成+非威胁:3 基地主 5/分 5 → 主 4,余额 10 均摊 5

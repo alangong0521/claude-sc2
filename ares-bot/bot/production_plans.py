@@ -5856,6 +5856,7 @@ def f2_global_cannon_cap(
     threat_active: bool,
     total_cap: int = 14,
     per_base_cap: int = 4,
+    enforce_before_fb: bool = False,
 ) -> tuple[int, int]:
     """O376-④(o375b 尸检):F2 塔目标的全局总闸。纯逻辑,可单测。
 
@@ -5870,7 +5871,7 @@ def f2_global_cannon_cap(
     3=13;均 ≤14。O375-② 地板 3 在任何基地数下都活(主 3+
     分 3×(n-1) ≤ 3n ≤ 14 对 n≤4 成立)。
     """
-    if not fb_done or threat_active:
+    if (not fb_done and not enforce_before_fb) or threat_active:
         return cannons_main, cannons_expansion
     main = min(cannons_main, per_base_cap, total_cap)
     remaining = max(0, total_cap - main)
