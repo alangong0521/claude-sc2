@@ -227,14 +227,25 @@ def zerg_macro_main_siege_psd_allowed(
 
 def zerg_macro_main_manual_cannon_needed(
     *, opp_race: str, ai_build: str, main_committed: int, main_cap: int,
-    total_committed: float, total_cap: int,
+    total_committed: float, total_cap: int, expansion_deficit: int = 0,
 ) -> bool:
-    """O547:主基和全局两账都有席位时，手工接口逐座补塔。"""
+    """O547/O551:主基/全局有席位且健康分矿无缺口时才补主基。"""
     return (
         (opp_race, ai_build) == ("zerg", "macro")
         and main_committed < max(0, main_cap)
         and total_committed < max(0, total_cap)
+        and expansion_deficit <= 0
     )
+
+
+def weighted_expansion_cannon_deficit(
+    *, defense_weight: float, cannons_ready_or_pending: int, floor: int = 3,
+) -> int:
+    """O551:健康分矿按ceil(3×矿量权重)计算尚缺的承诺塔数。"""
+    target = math.ceil(
+        max(0, floor) * max(0.0, min(1.0, defense_weight))
+    )
+    return max(0, target - max(0, cannons_ready_or_pending))
 
 
 def dynamic_cannon_budget(

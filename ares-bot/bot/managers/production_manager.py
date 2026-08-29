@@ -68,6 +68,7 @@ from bot.production_plans import (
     zerg_macro_main_psd_target,
     zerg_macro_main_siege_psd_allowed,
     zerg_macro_main_manual_cannon_needed,
+    weighted_expansion_cannon_deficit,
     dynamic_cannon_budget,
     dynamic_main_cannon_budget,
     carrier_support_cannon_survival_reserve,
@@ -4972,6 +4973,7 @@ class ProductionManager(Manager):
                         f"承诺={_o377_cn_total:.1f},"
                         f"主基承诺={self._main_production_cannon_ledger()}/"
                         f"{self._dynamic_main_cannon_budget()},"
+                        f"分矿缺口={self._committed_expansion_cannon_deficit()},"
                         f"预算={_o537_dynamic_cap},"
                         f"健康分矿等价="
                         f"{self._healthy_expansion_equivalents():.1f},"
@@ -5137,6 +5139,9 @@ class ProductionManager(Manager):
                 main_cap=self._dynamic_main_cannon_budget(),
                 total_committed=_o377_cn_total,
                 total_cap=_o537_dynamic_cap,
+                expansion_deficit=(
+                    self._committed_expansion_cannon_deficit()
+                ),
             )
             cannons = zerg_macro_main_psd_target(
                 opp_race=self._opp_race,
@@ -11643,6 +11648,28 @@ class ProductionManager(Manager):
             for th in self.ai.townhalls
             if th.position.distance_to(self.ai.start_location) > 5.0
         )
+
+    def _committed_expansion_cannon_deficit(self) -> int:
+        """O551:全部当前健康/在建分矿的加权地板缺口，含局部在途。"""
+        deficit = 0
+        for th in self.ai.townhalls:
+            if th.position.distance_to(self.ai.start_location) <= 5.0:
+                continue
+            weight = self._expansion_defense_weight_at(
+                th.position, include_unready_bases=True
+            )
+            local = sum(
+                1 for cannon in self.ai.structures
+                if cannon.type_id == UnitID.PHOTONCANNON
+                and cannon.position.distance_to(th.position) < 12.0
+            ) + self._in_flight_near(
+                UnitID.PHOTONCANNON, th.position, radius=12.0
+            )
+            deficit += weighted_expansion_cannon_deficit(
+                defense_weight=weight,
+                cannons_ready_or_pending=local,
+            )
+        return deficit
 
     def _dynamic_cannon_budget(self) -> int:
         """O537/O542:人口、敌军信用和承诺矿区决定塔投资预算。"""
