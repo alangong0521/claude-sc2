@@ -188,6 +188,7 @@ from bot.production_plans import (  # noqa: E402
     stargate_pin_retry_needed,
     sg_gap_pin_needed,
     new_base_f2_cannon_floor,
+    zerg_macro_expansion_cannon_floor,
     nexus_pin_yield_clamp,
     new_base_no_cannon_alarm,
     f2_survival_floor,
@@ -5965,6 +5966,15 @@ class TestO365Fixes(unittest.TestCase):
         self.assertEqual(new_base_f2_cannon_floor(120.0, 0), 0)
         # 落成时刻未知 → 不动
         self.assertEqual(new_base_f2_cannon_floor(None, 0), 0)
+        self.assertEqual(zerg_macro_expansion_cannon_floor(
+            opp_race="zerg", ai_build="macro", now=500.0, target=0,
+        ), 3)
+        self.assertEqual(zerg_macro_expansion_cannon_floor(
+            opp_race="zerg", ai_build="macro", now=499.9, target=1,
+        ), 1)
+        self.assertEqual(zerg_macro_expansion_cannon_floor(
+            opp_race="terran", ai_build="macro", now=900.0, target=2,
+        ), 2)
 
     def test_nexus_pin_yield_clamp(self):
         # O368-④b:让位钳 max(1, target-1) —— 让位只减 1 座

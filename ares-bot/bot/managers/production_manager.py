@@ -211,6 +211,7 @@ from bot.production_plans import (
     stargate_pin_retry_needed,
     sg_gap_pin_needed,
     new_base_f2_cannon_floor,
+    zerg_macro_expansion_cannon_floor,
     nexus_pin_yield_clamp,
     new_base_no_cannon_alarm,
     f2_survival_floor,
@@ -5246,6 +5247,12 @@ class ProductionManager(Manager):
                                 else None
                             ),
                             _cannons_expansion,
+                        )
+                        _exp_cannons = zerg_macro_expansion_cannon_floor(
+                            opp_race=self._opp_race,
+                            ai_build=self._ai_build,
+                            now=self.ai.time,
+                            target=_exp_cannons,
                         )
                         # O372-①a(o371 双 lane 尸检):注册下限 —— 任何
                         # 零塔分矿(就绪+在途皆 0)注册即 ≥1,不受 ④a

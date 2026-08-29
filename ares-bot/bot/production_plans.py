@@ -5741,6 +5741,16 @@ def new_base_f2_cannon_floor(
     return target
 
 
+def zerg_macro_expansion_cannon_floor(
+    *, opp_race: str, ai_build: str, now: float, target: int,
+    min_time: float = 500.0, floor: int = 3,
+) -> int:
+    """O536:Zerg Macro 500s后每个分矿持续保留3塔，全局帽仍在外层约束。"""
+    if opp_race == "zerg" and ai_build == "macro" and now >= min_time:
+        return max(target, floor)
+    return target
+
+
 def f2_survival_floor(
     target: int,
     cannons_ready: int,
