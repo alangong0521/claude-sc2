@@ -122,6 +122,7 @@ from bot.production_plans import (
     fleet_rebuild_window,
     fleet_stargate_reserve,
     fleet_supply_buffer_needed,
+    emergency_pylon_route_cap,
     fleet_tech_reserve,
     fleet_transition_ready,
     fleet_transition_strong_exit,
@@ -1374,7 +1375,10 @@ class ProductionManager(Manager):
             and self.ai.can_afford(UnitID.PYLON)
             and not _early_core_missing
             and not _nexus_waiting
-            and not self._o381_nexus_fund_active
+            and (
+                not self._o381_nexus_fund_active
+                or self.ai.supply_left < 0
+            )
         ):
             self.ai.register_behavior(
                 BuildStructure(self.ai.start_location, UnitID.PYLON)
@@ -2959,9 +2963,29 @@ class ProductionManager(Manager):
             self.ai.register_behavior(
                 BuildStructure(
                     self.ai.start_location, UnitID.PYLON,
-                    max_on_route=1, closest_to=_pa,
+                    max_on_route=emergency_pylon_route_cap(
+                        self.ai.supply_left
+                    ),
+                    closest_to=_pa,
                 )
             )
+            _pylon_routes = emergency_pylon_route_cap(self.ai.supply_left)
+            if (
+                _pylon_routes > 1
+                and event_throttle_ok(
+                    self.ai.time,
+                    getattr(self, "_o559_pylon_routes_log_at", -9999.0),
+                    30.0,
+                )
+            ):
+                self._o559_pylon_routes_log_at = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O559:负人口并发补水晶"
+                        f"(左={self.ai.supply_left:.0f},在途上限={_pylon_routes})"
+                    ),
+                })
         # E3k-fix:开矿排在研究/出兵之前 —— UpgradeController(prioritize) 会把
         # plan 尾部的 ExpansionController 饿死(e3k game_03 实证)。
         # prioritize=True = 欠费也先派工人走位(钉在扩张点等 400 是正常开矿打法,
@@ -5755,6 +5779,7 @@ class ProductionManager(Manager):
                 worker_origin=(
                     self.ai.start_location if self._defense_urgent else None
                 ),
+                survival_exempt=True,
             )
             # O296-③(o295a game_02/o292b 多局实证):首塔 no_placement 多为
             # 主基带电 2x2 槽归零(带电余=0 反复出现)——塔链无电自救,
@@ -12609,13 +12634,15 @@ class ProductionManager(Manager):
                 minerals=self.ai.minerals,
                 mineral_cost=self.ai.calculate_cost(sid).minerals,
                 reserve=self._voidray_rebuild_mineral_reserve(),
+                survival_static=survival_exempt,
             )
         ):
             return "voidray_rebuild_fund"
         if (
             sid in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
             and zerg_macro_primary_rebuild_blocks_spending(
-                self._o523_primary_rebuild_fund_active, "static"
+                self._o523_primary_rebuild_fund_active, "static",
+                survival_static=survival_exempt,
             )
         ):
             return "primary_rebuild_fund"

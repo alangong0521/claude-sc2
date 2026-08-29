@@ -79,6 +79,7 @@ from bot.production_plans import (
     economic_collapse_recall_target_class,
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
+    economic_collapse_last_base_escape,
     economic_strike_collapse_override_active,
     zerg_macro_economic_air_support_ready,
     enemy_townhall_matches_focused_start,
@@ -705,6 +706,10 @@ class CombatManager(Manager):
             return self._defend_anchor()  # O37:主基塔够 → 蹲最暴露的分矿
         if stance == "retreat":
             return self.ai.start_location
+        if self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0):
+            self._push_committed = True
+            known = self._known_enemy_townhalls()
+            return known[-1].position if known else self._backdoor()
         if getattr(self, "_o447_economic_collapse_recall", False):
             # O448:在战略目标入口截断，禁止召回期O390每帧重新激活/刷屏。
             return self.ai.start_location
@@ -1625,6 +1630,9 @@ class CombatManager(Manager):
             self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.CARRIER)
             + self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.TEMPEST)
         )
+        _last_base_escape_order_active = (
+            self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0)
+        )
         _home_guard = (
             order.get("stance") is None
             and self.ai.townhalls.amount < 2
@@ -1644,14 +1652,18 @@ class CombatManager(Manager):
         else:
             attack_target = self.attack_target
         # B3 can_win_fight 接战刹车:模拟器判负 → 目标改为撤回主基地(只当一票否决)
-        if not _terminal_cleanup:
+        if not _terminal_cleanup and not _last_base_escape_order_active:
             attack_target = self._apply_combat_sim_brake(attack_target)
         # O386-②:保留 O302/O382 算出的战略目标。下面 O217/O219 仍可把
         # 地面守军改派回家，但经济打击舰队只在真正达到10人召回门时让位。
         _strategic_attack_target = attack_target
         # O217(司令观察):基地内残敌清剿 —— 大战后敌小股(1-5)滞留基地拆建筑,
         # 攻击目标改为残敌位置,先清再推(≥6 的大波走 O205/_hot_base_anchor)。
-        _intruder = None if _terminal_cleanup else self._base_intruder_target()
+        _intruder = (
+            None
+            if _terminal_cleanup or _last_base_escape_order_active
+            else self._base_intruder_target()
+        )
         if _intruder is not None:
             if not self._intruder_cleanup_active:
                 self._intruder_cleanup_active = True
@@ -1684,7 +1696,7 @@ class CombatManager(Manager):
                 )
             )
         )
-        if hot_all is not None:
+        if hot_all is not None and not _last_base_escape_order_active:
             attack_target = hot_all
         # B6 Squad 化:主力 squad 中心做散兵归队锚点(拿不到 → None 降级现状)
         regroup_center = self._main_squad_center()
@@ -1737,7 +1749,10 @@ class CombatManager(Manager):
                 })
         if _economic_air_abort:
             _economic_strike_active = False
-        _strategic_air_retreat = (
+        _last_base_escape_active = (
+            self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0)
+        )
+        _strategic_air_retreat = not _last_base_escape_active and (
             getattr(self, "_o372_aa_retreat", False)
             or _economic_air_abort
         )
@@ -1772,8 +1787,20 @@ class CombatManager(Manager):
                 UnitID.ARCHON,
             )
         )
+        _last_base_escape = economic_collapse_last_base_escape(
+            current_bases=self.ai.townhalls.amount,
+            primary_fleet=_fleet_now,
+            voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
+            ),
+            static_cover=sum(
+                1 for s in self.ai.structures.ready
+                if s.type_id in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
+            ),
+        )
         if self._o447_economic_collapse_recall and (
-            economic_strike_collapse_timebox_release(
+            _last_base_escape
+            or economic_strike_collapse_timebox_release(
                 now=self.ai.time,
                 collapse_since=self._o451_collapse_since,
                 current_bases=self.ai.townhalls.amount,
@@ -1789,11 +1816,17 @@ class CombatManager(Manager):
             self._o447_economic_collapse_recall = False
             self._o451_collapse_since = None
             self._o451_collapse_override_until = self.ai.time + 120.0
+            if _last_base_escape:
+                self._o559_last_base_escape_until = self.ai.time + 120.0
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
                 "msg": (
-                    "O451:经济崩塌守家180s后开放120s受控出击窗"
-                    f"(基地={self.ai.townhalls.amount},舰队={_collapse_fleet_count})"
+                    (
+                        "O559:单矿薄掩护成型空军开放120s换家窗"
+                        if _last_base_escape
+                        else "O451:经济崩塌守家180s后开放120s受控出击窗"
+                    )
+                    + f"(基地={self.ai.townhalls.amount},舰队={_collapse_fleet_count})"
                 ),
             })
         elif not self._o447_economic_collapse_recall and not _collapse_override_active:
@@ -1833,6 +1866,8 @@ class CombatManager(Manager):
         _air_recall = self._air_fleet_recall_target(
             min_threat=_air_recall_threshold
         )
+        if _last_base_escape_active:
+            _air_recall = None
         _ground_defenders = sum(
             self.manager_mediator.get_own_unit_count(
                 unit_type_id=uid, include_pending=False

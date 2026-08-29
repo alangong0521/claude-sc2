@@ -5412,6 +5412,18 @@ def fleet_supply_buffer_needed(
     return fleet_phase and supply_left <= buffer
 
 
+def emergency_pylon_route_cap(
+    supply_left: float, pylon_supply: int = 8, max_routes: int = 4
+) -> int:
+    """O559:人口上限被拆到负数时并发补水晶；常态仍只允许1条在途。"""
+    if supply_left >= 0:
+        return 1
+    return min(
+        max_routes,
+        max(1, math.ceil((1.0 - supply_left) / max(1, pylon_supply))),
+    )
+
+
 def fleet_stargate_reserve(
     fleet_seen: bool, sg_have: int, sg_target: int, can_afford_sg: bool
 ) -> bool:
@@ -7735,6 +7747,7 @@ def zerg_macro_voidray_rebuild_blocks_spending(
     minerals: float = 0.0,
     mineral_cost: float | None = None,
     reserve: float = 250.0,
+    survival_static: bool = False,
 ) -> bool:
     """O508/O510:基金保留250矿；明确成本的矿物消费只花超额余额。"""
     blocked_class = str(spending_class).lower() in {
@@ -7742,6 +7755,8 @@ def zerg_macro_voidray_rebuild_blocks_spending(
         "expand", "support", "probe", "production",
     }
     if not (active and blocked_class):
+        return False
+    if str(spending_class).lower() == "static" and survival_static:
         return False
     if mineral_cost is not None and minerals >= reserve + mineral_cost:
         return False
@@ -7807,10 +7822,11 @@ def zerg_macro_primary_rebuild_fund_active(
 
 
 def zerg_macro_primary_rebuild_blocks_spending(
-    active: bool, spending_class: str
+    active: bool, spending_class: str, *, survival_static: bool = False
 ) -> bool:
     """O523:主舰恢复期冻结会抢走300矿风暴窗的链外开销。"""
-    return active and str(spending_class).lower() in {
+    spending = str(spending_class).lower()
+    return active and not (spending == "static" and survival_static) and spending in {
         "spawn", "ground", "ground_mineral", "static", "upgrade",
         "expand", "support", "probe", "production",
     }
@@ -9173,6 +9189,26 @@ def economic_strike_collapse_timebox_release(
         and ground_defenders >= min_ground_defenders
         and not base_threat_active
         and enemy_supply_credited <= max_enemy_supply_credited
+    )
+
+
+def economic_collapse_last_base_escape(
+    *,
+    current_bases: int,
+    primary_fleet: int,
+    voidrays_onfield: int,
+    static_cover: int,
+    max_bases: int = 1,
+    min_primary: int = 12,
+    min_voidrays: int = 10,
+    max_static_cover: int = 2,
+) -> bool:
+    """O559:单矿薄掩护且空军成型时停止必死守家，开放换家脱离窗。"""
+    return (
+        current_bases <= max_bases
+        and primary_fleet >= min_primary
+        and voidrays_onfield >= min_voidrays
+        and static_cover <= max_static_cover
     )
 
 

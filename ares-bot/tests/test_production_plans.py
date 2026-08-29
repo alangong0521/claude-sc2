@@ -281,6 +281,7 @@ from bot.production_plans import (  # noqa: E402
     economic_collapse_recall_target_class,
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
+    economic_collapse_last_base_escape,
     economic_strike_collapse_override_active,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
@@ -474,6 +475,7 @@ from bot.production_plans import (  # noqa: E402
     fleet_rebuild_window,
     fleet_stargate_reserve,
     fleet_supply_buffer_needed,
+    emergency_pylon_route_cap,
     fleet_tech_reserve,
     fleet_transition_ready,
     fleet_transition_strong_exit,
@@ -3301,6 +3303,11 @@ class TestO109FleetScaling(unittest.TestCase):
         self.assertFalse(fleet_supply_buffer_needed(True, 9.0))
         # 非舰队阶段(门控在调用方) → 不补
         self.assertFalse(fleet_supply_buffer_needed(False, 2.0))
+        self.assertEqual(emergency_pylon_route_cap(2.0), 1)
+        self.assertEqual(emergency_pylon_route_cap(0.0), 1)
+        self.assertEqual(emergency_pylon_route_cap(-7.0), 1)
+        self.assertEqual(emergency_pylon_route_cap(-8.0), 2)
+        self.assertEqual(emergency_pylon_route_cap(-46.0), 4)
 
     def test_stargate_reserve(self):
         # 首舰后 SG 未达气体闸目标且买不起 → 停产攒钱(产能复利)
@@ -7986,6 +7993,9 @@ class TestO381Plans(unittest.TestCase):
             self.assertFalse(zerg_macro_primary_rebuild_blocks_spending(
                 True, spending
             ))
+        self.assertFalse(zerg_macro_primary_rebuild_blocks_spending(
+            True, "static", survival_static=True,
+        ))
         self.assertTrue(zerg_macro_primary_rebuild_direct_train_needed(
             fund_active=True, nexus_fund_active=False,
             voidray_direct_active=False,
@@ -8014,6 +8024,10 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_voidray_rebuild_blocks_spending(
             True, "static", minerals=400.0, mineral_cost=150.0,
+        ))
+        self.assertFalse(zerg_macro_voidray_rebuild_blocks_spending(
+            True, "static", minerals=0.0, mineral_cost=150.0,
+            survival_static=True,
         ))
         self.assertTrue(zerg_macro_voidray_fund_expand_due(
             fund_active=True, current_bases=3, max_bases=4, minerals=650.0,
@@ -9236,6 +9250,22 @@ class TestO381Plans(unittest.TestCase):
                 ground_defenders=16, enemy_supply_credited=24.1,
             )
         )
+        self.assertTrue(economic_collapse_last_base_escape(
+            current_bases=1, primary_fleet=12, voidrays_onfield=10,
+            static_cover=2,
+        ))
+        self.assertFalse(economic_collapse_last_base_escape(
+            current_bases=2, primary_fleet=12, voidrays_onfield=10,
+            static_cover=2,
+        ))
+        self.assertFalse(economic_collapse_last_base_escape(
+            current_bases=1, primary_fleet=11, voidrays_onfield=10,
+            static_cover=2,
+        ))
+        self.assertFalse(economic_collapse_last_base_escape(
+            current_bases=1, primary_fleet=12, voidrays_onfield=10,
+            static_cover=3,
+        ))
         late_garrison = dict(
             opp_race="zerg", ai_build="macro", now=1090.0,
             ground_defenders=10, zealots=0,
