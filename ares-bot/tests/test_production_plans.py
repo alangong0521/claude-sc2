@@ -278,6 +278,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_rush_late_stalker_escort_needed,
     zerg_macro_escort_gateway_target,
     zerg_macro_ground_screen_needed,
+    zerg_macro_late_primary_blocks_ground,
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
@@ -294,6 +295,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_fund_active,
     zerg_macro_primary_rebuild_fund_completed,
+    zerg_macro_primary_rebuild_floor,
     zerg_macro_primary_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_direct_train_needed,
     zerg_macro_voidray_screen_orders_committed,
@@ -7799,8 +7801,41 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertTrue(zerg_macro_primary_rebuild_fund_completed(14))
         self.assertFalse(zerg_macro_primary_rebuild_fund_completed(13))
+        self.assertEqual(zerg_macro_primary_rebuild_floor(699.9), 14)
+        self.assertEqual(zerg_macro_primary_rebuild_floor(700.0), 16)
+        self.assertTrue(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "primary_or_pending": 14, "now": 700.0}
+        ))
+        self.assertTrue(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "primary_or_pending": 15, "now": 700.0}
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_fund_active(
+            **{**primary_rebuild, "primary_or_pending": 16, "now": 700.0}
+        ))
+        self.assertFalse(zerg_macro_primary_rebuild_fund_completed(
+            15, now=700.0
+        ))
+        self.assertTrue(zerg_macro_primary_rebuild_fund_completed(
+            16, now=700.0
+        ))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
             **{**primary_rebuild, "preemptive_armed": False}
+        ))
+        self.assertTrue(zerg_macro_late_primary_blocks_ground(
+            opp_race="zerg", ai_build="macro", now=700.0,
+            primary_or_pending=15, voidrays_or_pending=10,
+        ))
+        self.assertFalse(zerg_macro_late_primary_blocks_ground(
+            opp_race="zerg", ai_build="macro", now=699.9,
+            primary_or_pending=15, voidrays_or_pending=10,
+        ))
+        self.assertFalse(zerg_macro_late_primary_blocks_ground(
+            opp_race="zerg", ai_build="macro", now=700.0,
+            primary_or_pending=16, voidrays_or_pending=10,
+        ))
+        self.assertFalse(zerg_macro_late_primary_blocks_ground(
+            opp_race="zerg", ai_build="macro", now=700.0,
+            primary_or_pending=15, voidrays_or_pending=9,
         ))
         self.assertTrue(zerg_macro_voidray_screen_orders_committed(10))
         self.assertFalse(zerg_macro_voidray_screen_orders_committed(9))

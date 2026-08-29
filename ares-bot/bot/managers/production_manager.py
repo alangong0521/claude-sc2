@@ -311,6 +311,7 @@ from bot.production_plans import (
     zerg_rush_late_stalker_escort_needed,
     zerg_macro_escort_gateway_target,
     zerg_macro_ground_screen_needed,
+    zerg_macro_late_primary_blocks_ground,
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
@@ -326,6 +327,7 @@ from bot.production_plans import (
     zerg_macro_voidray_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_fund_active,
     zerg_macro_primary_rebuild_fund_completed,
+    zerg_macro_primary_rebuild_floor,
     zerg_macro_primary_rebuild_blocks_spending,
     zerg_macro_primary_rebuild_direct_train_needed,
     zerg_macro_voidray_fund_expand_due,
@@ -1090,6 +1092,7 @@ class ProductionManager(Manager):
                 preemptive_armed=self._o507_voidray_preempt_armed,
                 voidrays_or_pending=_o508_voidrays_total,
                 primary_or_pending=_o523_primary_total,
+                now=self.ai.time,
             )
         )
         if self._o523_primary_rebuild_fund_active != _o523_old_fund:
@@ -1099,10 +1102,11 @@ class ProductionManager(Manager):
                     "O523:屏障后主舰300矿恢复基金"
                     f"{'启动' if self._o523_primary_rebuild_fund_active else (
                         '成交' if zerg_macro_primary_rebuild_fund_completed(
-                            _o523_primary_total
+                            _o523_primary_total, now=self.ai.time
                         ) else '让位屏障'
                     )}"
                     f"(主舰含在产={_o523_primary_total},"
+                    f"目标={zerg_macro_primary_rebuild_floor(self.ai.time)},"
                     f"屏障订单={_o508_voidrays_total})"
                 ),
             })
@@ -7681,6 +7685,13 @@ class ProductionManager(Manager):
             + cy_unit_pending(self.ai, UnitID.TEMPEST)
             + cy_unit_pending(self.ai, UnitID.CARRIER)
         )
+        _late_primary_blocks_ground = zerg_macro_late_primary_blocks_ground(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            primary_or_pending=_direct_primary_total,
+            voidrays_or_pending=_direct_voidrays_total,
+        )
         self._o443_voidray_direct_active = (
             zerg_macro_voidray_direct_train_needed(
                 conversion_active=_direct_voidray_conversion,
@@ -7816,6 +7827,7 @@ class ProductionManager(Manager):
                 fund_active=_zerg_third_fund, unit_name="STALKER"
             )
             and self._ai_build == "macro"
+            and not _late_primary_blocks_ground
             and not _support_templar_reserve
             and not _voidray_gas_reserve
             and zerg_rush_late_stalker_escort_needed(
@@ -7931,6 +7943,7 @@ class ProductionManager(Manager):
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
             )
+            and not _late_primary_blocks_ground
             and (
                 not _support_templar_reserve
                 or zerg_macro_ground_buffer_overrides_templar_reserve(

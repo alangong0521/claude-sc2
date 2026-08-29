@@ -7632,6 +7632,16 @@ def zerg_macro_voidray_rebuild_blocks_spending(
 
 
 _ZERG_MACRO_PRIMARY_REBUILD_FLOOR = 14
+_ZERG_MACRO_LATE_PRIMARY_REBUILD_FLOOR = 16
+
+
+def zerg_macro_primary_rebuild_floor(
+    now: float, *, late_at: float = 700.0,
+    early_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
+    late_floor: int = _ZERG_MACRO_LATE_PRIMARY_REBUILD_FLOOR,
+) -> int:
+    """O544:主舰恢复目标与700s后16+12出击门同步。"""
+    return max(0, late_floor if now >= late_at else early_floor)
 
 
 def zerg_macro_voidray_screen_orders_committed(
@@ -7643,10 +7653,15 @@ def zerg_macro_voidray_screen_orders_committed(
 
 def zerg_macro_primary_rebuild_fund_completed(
     primary_or_pending: int,
-    primary_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
+    now: float = 0.0,
+    primary_floor: int | None = None,
 ) -> bool:
-    """O524:主舰基金与14+10严格压力窗使用同一成交线。"""
-    return primary_or_pending >= primary_floor
+    """O524/O544:700s前14，之后16；与严格压力门同口径。"""
+    floor = (
+        zerg_macro_primary_rebuild_floor(now)
+        if primary_floor is None else max(0, primary_floor)
+    )
+    return primary_or_pending >= floor
 
 
 def zerg_macro_primary_rebuild_fund_active(
@@ -7656,10 +7671,11 @@ def zerg_macro_primary_rebuild_fund_active(
     preemptive_armed: bool,
     voidrays_or_pending: int,
     primary_or_pending: int,
+    now: float = 0.0,
     healthy_voidray_floor: int = 10,
-    primary_floor: int = _ZERG_MACRO_PRIMARY_REBUILD_FLOOR,
+    primary_floor: int | None = None,
 ) -> bool:
-    """O523/O524/O526:屏障订单锁满后，硬恢复14主舰。"""
+    """O523/O524/O526/O544:屏障订单锁满后恢复到动态主舰线。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -7668,7 +7684,7 @@ def zerg_macro_primary_rebuild_fund_active(
             voidrays_or_pending, healthy_voidray_floor
         )
         and not zerg_macro_primary_rebuild_fund_completed(
-            primary_or_pending, primary_floor
+            primary_or_pending, now=now, primary_floor=primary_floor
         )
     )
 
@@ -7829,6 +7845,22 @@ def zerg_macro_ground_screen_needed(
         and visible_ground_combat >= min_ground
         and corruptor_credit <= max_corruptors
         and zealots < zealot_floor
+    )
+
+
+def zerg_macro_late_primary_blocks_ground(
+    *, opp_race: str, ai_build: str, now: float,
+    primary_or_pending: int, voidrays_or_pending: int,
+    late_at: float = 700.0, primary_floor: int = 16,
+    screen_floor: int = 10,
+) -> bool:
+    """O544:10虚空已锁但16主舰未满时，地面直产不得填掉主舰人口。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and now >= late_at
+        and voidrays_or_pending >= screen_floor
+        and primary_or_pending < primary_floor
     )
 
 
