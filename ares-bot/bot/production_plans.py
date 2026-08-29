@@ -194,7 +194,7 @@ def weighted_cannon_ledger(
 
 def dynamic_cannon_budget(
     *, own_supply: float, enemy_supply_credited: float,
-    healthy_expansion_equivalents: float,
+    expansion_equivalents: float,
     main_budget: int = 4, per_expansion_budget: float = 3.0,
     own_supply_step: float = 80.0, enemy_supply_step: float = 40.0,
     min_budget: int = 10, max_budget: int = 30,
@@ -213,7 +213,7 @@ def dynamic_cannon_budget(
     raw = (
         max(0, main_budget)
         + math.ceil(
-            max(0.0, healthy_expansion_equivalents)
+            max(0.0, expansion_equivalents)
             * max(0.0, per_expansion_budget)
         )
         + own_bonus

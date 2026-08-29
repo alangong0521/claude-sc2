@@ -4940,6 +4940,8 @@ class ProductionManager(Manager):
                         f"预算={_o537_dynamic_cap},"
                         f"健康分矿等价="
                         f"{self._healthy_expansion_equivalents():.1f},"
+                        f"承诺分矿等价="
+                        f"{self._committed_expansion_equivalents():.1f},"
                         f"我方人口={self.ai.supply_used:.0f},"
                         f"敌军信用="
                         f"{self._enemy_army_supply_credited():.0f})"
@@ -11459,14 +11461,25 @@ class ProductionManager(Manager):
         return self._cannon_ledger(include_unready_bases=True)
 
     def _healthy_expansion_equivalents(self) -> float:
+        """O537:只按已就绪矿区计算当前健康分矿等价值。"""
         return sum(
             self._mining_defense_weight_at(th.position)
             for th in self.ai.ready_townhalls
             if th.position.distance_to(self.ai.start_location) > 5.0
         )
 
+    def _committed_expansion_equivalents(self) -> float:
+        """O542:在建Nexus也提前提供与未来防御承诺同步的预算。"""
+        return sum(
+            self._mining_defense_weight_at(
+                th.position, include_unready_bases=True
+            )
+            for th in self.ai.townhalls
+            if th.position.distance_to(self.ai.start_location) > 5.0
+        )
+
     def _dynamic_cannon_budget(self) -> int:
-        """O537:人口/敌军信用/健康矿区共同决定当前有效塔预算。"""
+        """O537/O542:人口、敌军信用和承诺矿区决定塔投资预算。"""
         if not (self._opp_race == "zerg" and self._ai_build == "macro"):
             return carrier_support_cannon_limit(
                 opp_race=self._opp_race,
@@ -11484,8 +11497,8 @@ class ProductionManager(Manager):
         return dynamic_cannon_budget(
             own_supply=float(self.ai.supply_used),
             enemy_supply_credited=float(self._enemy_army_supply_credited()),
-            healthy_expansion_equivalents=(
-                self._healthy_expansion_equivalents()
+            expansion_equivalents=(
+                self._committed_expansion_equivalents()
             ),
         )
 

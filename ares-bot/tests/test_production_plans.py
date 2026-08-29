@@ -7237,15 +7237,15 @@ class TestO381Plans(unittest.TestCase):
         ), 10.0)
         self.assertEqual(dynamic_cannon_budget(
             own_supply=200.0, enemy_supply_credited=120.0,
-            healthy_expansion_equivalents=4.0,
+            expansion_equivalents=4.0,
         ), 22)
         self.assertEqual(dynamic_cannon_budget(
             own_supply=80.0, enemy_supply_credited=0.0,
-            healthy_expansion_equivalents=1.0,
+            expansion_equivalents=1.0,
         ), 10)
         self.assertEqual(dynamic_cannon_budget(
             own_supply=200.0, enemy_supply_credited=200.0,
-            healthy_expansion_equivalents=4.0,
+            expansion_equivalents=4.0,
         ), 24)
         self.assertEqual(carrier_support_cannon_survival_reserve(
             opp_race="zerg", ai_build="macro", fleet_onfield=15
