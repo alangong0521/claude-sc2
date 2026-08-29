@@ -351,6 +351,7 @@ from bot.production_plans import (  # noqa: E402
     terminal_cleanup_air_split_count,
     terminal_cleanup_air_split_lane,
     terminal_cleanup_patrol_phase,
+    terminal_cleanup_patrol_interval,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
     terminal_cleanup_parallel_dispatch_allowed,
@@ -2235,8 +2236,8 @@ class TestTerminalCleanup(unittest.TestCase):
             [
                 (90.0, 90.0),
                 (80.0, 80.0),
-                (60.0, 60.0),
                 (70.0, 70.0),
+                (60.0, 60.0),
             ],
         )
 
@@ -2249,7 +2250,7 @@ class TestTerminalCleanup(unittest.TestCase):
         )
         self.assertEqual(
             terminal_cleanup_parallel_targets(**inputs, limit=3),
-            [(90.0, 90.0), (80.0, 80.0), (60.0, 60.0)],
+            [(90.0, 90.0), (80.0, 80.0), (70.0, 70.0)],
         )
         self.assertEqual(
             terminal_cleanup_parallel_targets(**inputs, limit=0),
@@ -2326,6 +2327,15 @@ class TestTerminalCleanup(unittest.TestCase):
         )
         self.assertEqual(terminal_cleanup_patrol_phase(29.9), 0)
         self.assertEqual(terminal_cleanup_patrol_phase(30.0), 1)
+        self.assertEqual(terminal_cleanup_patrol_interval(
+            "zerg", "macro", priority_target_available=False,
+        ), 15.0)
+        self.assertEqual(terminal_cleanup_patrol_interval(
+            "zerg", "macro", priority_target_available=True,
+        ), 30.0)
+        self.assertEqual(terminal_cleanup_patrol_interval(
+            "terran", "macro", priority_target_available=False,
+        ), 30.0)
         self.assertTrue(
             terminal_cleanup_patrol_advance(
                 visible=False, now=130.0, selected_at=100.0

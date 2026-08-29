@@ -97,6 +97,7 @@ from bot.production_plans import (
     terminal_cleanup_air_split_count,
     terminal_cleanup_air_split_lane,
     terminal_cleanup_patrol_phase,
+    terminal_cleanup_patrol_interval,
     terminal_cleanup_patrol_advance,
     terminal_cleanup_parallel_targets,
     terminal_cleanup_parallel_dispatch_allowed,
@@ -1824,6 +1825,11 @@ class CombatManager(Manager):
                 known_townhalls=_cleanup_known_townhalls.amount,
                 visible_structures=len(_cleanup_visible_structures),
             )
+            _cleanup_patrol_interval = terminal_cleanup_patrol_interval(
+                getattr(_pm, "_opp_race", ""),
+                getattr(_pm, "_ai_build", ""),
+                priority_target_available=_cleanup_focus_priority,
+            )
             _cleanup_parallel_points = [
                 Point2(p) for p in terminal_cleanup_parallel_targets(
                     known_townhalls=[
@@ -1838,10 +1844,9 @@ class CombatManager(Manager):
                         (u.position.x, u.position.y) for u in self.ai.enemy_units
                         if not u.is_memory
                     ],
-                    patrol_points=[
-                        p for p in _cleanup_patrol_xy
-                        if not self.ai.is_visible(Point2(p))
-                    ],
+                    # O550:保持稳定lane索引；可见点也留在固定巡逻表中，
+                    # 避免每帧删点导致分队目标重排/折返。
+                    patrol_points=_cleanup_patrol_xy,
                     limit=terminal_cleanup_patrol_limit(
                         getattr(_pm, "_opp_race", ""),
                         getattr(_pm, "_ai_build", ""),
@@ -1882,7 +1887,9 @@ class CombatManager(Manager):
                         terminal_cleanup_patrol_lane(
                             unit_id.name,
                             len(_cleanup_parallel_points),
-                            phase=terminal_cleanup_patrol_phase(self.ai.time),
+                            phase=terminal_cleanup_patrol_phase(
+                                self.ai.time, interval=_cleanup_patrol_interval
+                            ),
                         )
                     ]
                 elif economic_strike_ground_holds_home(
@@ -1917,7 +1924,9 @@ class CombatManager(Manager):
                 )
                 if _cleanup_splits > 1:
                     _ordered = list(units)
-                    _phase = terminal_cleanup_patrol_phase(self.ai.time)
+                    _phase = terminal_cleanup_patrol_phase(
+                        self.ai.time, interval=_cleanup_patrol_interval
+                    )
                     for _split_idx in range(_cleanup_splits):
                         _split_units = Units(
                             _ordered[_split_idx::_cleanup_splits], self.ai

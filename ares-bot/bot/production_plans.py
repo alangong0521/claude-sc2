@@ -3430,6 +3430,18 @@ def terminal_cleanup_patrol_phase(
     return max(0, int(now // interval))
 
 
+def terminal_cleanup_patrol_interval(
+    opp_race: str, ai_build: str, *, priority_target_available: bool,
+) -> float:
+    """O550:Zerg Macro无已知经济/结构时15s轮转，压缩全图搜残周期。"""
+    if (
+        (opp_race, ai_build) == ("zerg", "macro")
+        and not priority_target_available
+    ):
+        return 15.0
+    return 30.0
+
+
 def terminal_cleanup_patrol_advance(
     *, visible: bool, now: float, selected_at: float, timeout: float = 30.0
 ) -> bool:
@@ -3452,8 +3464,8 @@ def terminal_cleanup_parallel_targets(
     for point in [
         *known_townhalls,
         *visible_structures,
-        *patrol_points,
         *visible_units,
+        *patrol_points,
     ]:
         normalized = (float(point[0]), float(point[1]))
         if normalized not in result:
