@@ -285,7 +285,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_rush_late_stalker_escort_needed,
     zerg_macro_escort_gateway_target,
     zerg_macro_ground_screen_needed,
-    zerg_macro_late_primary_blocks_ground,
+    zerg_macro_late_fleet_blocks_ground,
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
@@ -7905,21 +7905,21 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
             **{**primary_rebuild, "preemptive_armed": False}
         ))
-        self.assertTrue(zerg_macro_late_primary_blocks_ground(
+        self.assertTrue(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_or_pending=15, voidrays_or_pending=10,
+            primary_or_pending=15, voidrays_onfield=12,
         ))
-        self.assertFalse(zerg_macro_late_primary_blocks_ground(
+        self.assertFalse(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=699.9,
-            primary_or_pending=15, voidrays_or_pending=10,
+            primary_or_pending=15, voidrays_onfield=12,
         ))
-        self.assertFalse(zerg_macro_late_primary_blocks_ground(
+        self.assertFalse(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_or_pending=16, voidrays_or_pending=10,
+            primary_or_pending=16, voidrays_onfield=12,
         ))
-        self.assertFalse(zerg_macro_late_primary_blocks_ground(
+        self.assertTrue(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_or_pending=15, voidrays_or_pending=9,
+            primary_or_pending=16, voidrays_onfield=11,
         ))
         self.assertTrue(zerg_macro_voidray_screen_orders_committed(10))
         self.assertFalse(zerg_macro_voidray_screen_orders_committed(9))

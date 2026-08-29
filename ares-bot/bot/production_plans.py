@@ -7933,19 +7933,21 @@ def zerg_macro_ground_screen_needed(
     )
 
 
-def zerg_macro_late_primary_blocks_ground(
+def zerg_macro_late_fleet_blocks_ground(
     *, opp_race: str, ai_build: str, now: float,
-    primary_or_pending: int, voidrays_or_pending: int,
+    primary_or_pending: int, voidrays_onfield: int,
     late_at: float = 700.0, primary_floor: int = 16,
-    screen_floor: int = 10,
+    screen_floor: int = 12,
 ) -> bool:
-    """O544:10虚空已锁但16主舰未满时，地面直产不得填掉主舰人口。"""
+    """O544/O552:16主舰或12实场虚空任一未满时，地面不得填人口。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= late_at
-        and voidrays_or_pending >= screen_floor
-        and primary_or_pending < primary_floor
+        and (
+            primary_or_pending < primary_floor
+            or voidrays_onfield < screen_floor
+        )
     )
 
 

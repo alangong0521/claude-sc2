@@ -318,7 +318,7 @@ from bot.production_plans import (
     zerg_rush_late_stalker_escort_needed,
     zerg_macro_escort_gateway_target,
     zerg_macro_ground_screen_needed,
-    zerg_macro_late_primary_blocks_ground,
+    zerg_macro_late_fleet_blocks_ground,
     zerg_macro_voidray_needed,
     zerg_macro_voidray_conversion_active,
     zerg_macro_voidray_spawn_required,
@@ -7741,12 +7741,12 @@ class ProductionManager(Manager):
             + cy_unit_pending(self.ai, UnitID.TEMPEST)
             + cy_unit_pending(self.ai, UnitID.CARRIER)
         )
-        _late_primary_blocks_ground = zerg_macro_late_primary_blocks_ground(
+        _late_fleet_blocks_ground = zerg_macro_late_fleet_blocks_ground(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
             now=self.ai.time,
             primary_or_pending=_direct_primary_total,
-            voidrays_or_pending=_direct_voidrays_total,
+            voidrays_onfield=_direct_voidrays_onfield,
         )
         self._o443_voidray_direct_active = (
             zerg_macro_voidray_direct_train_needed(
@@ -7883,7 +7883,7 @@ class ProductionManager(Manager):
                 fund_active=_zerg_third_fund, unit_name="STALKER"
             )
             and self._ai_build == "macro"
-            and not _late_primary_blocks_ground
+            and not _late_fleet_blocks_ground
             and not _support_templar_reserve
             and not _voidray_gas_reserve
             and zerg_rush_late_stalker_escort_needed(
@@ -7999,7 +7999,7 @@ class ProductionManager(Manager):
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
             )
-            and not _late_primary_blocks_ground
+            and not _late_fleet_blocks_ground
             and (
                 not _support_templar_reserve
                 or zerg_macro_ground_buffer_overrides_templar_reserve(
