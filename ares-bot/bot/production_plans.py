@@ -215,6 +215,25 @@ def zerg_macro_main_cannon_target(
     return target
 
 
+def zerg_macro_main_psd_target(
+    *, opp_race: str, ai_build: str, target: int,
+) -> int:
+    """O547:Zerg Macro主基禁用不可观测PSD批量塔，改走手工串行。"""
+    return 0 if (opp_race, ai_build) == ("zerg", "macro") else target
+
+
+def zerg_macro_main_manual_cannon_needed(
+    *, opp_race: str, ai_build: str, main_committed: int, main_cap: int,
+    total_committed: float, total_cap: int,
+) -> bool:
+    """O547:主基和全局两账都有席位时，手工接口逐座补塔。"""
+    return (
+        (opp_race, ai_build) == ("zerg", "macro")
+        and main_committed < max(0, main_cap)
+        and total_committed < max(0, total_cap)
+    )
+
+
 def dynamic_cannon_budget(
     *, own_supply: float, enemy_supply_credited: float,
     expansion_equivalents: float,

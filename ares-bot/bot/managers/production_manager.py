@@ -65,6 +65,8 @@ from bot.production_plans import (
     weighted_cannon_ledger,
     main_production_cannon_ledger,
     zerg_macro_main_cannon_target,
+    zerg_macro_main_psd_target,
+    zerg_macro_main_manual_cannon_needed,
     dynamic_cannon_budget,
     dynamic_main_cannon_budget,
     carrier_support_cannon_survival_reserve,
@@ -5127,13 +5129,18 @@ class ProductionManager(Manager):
                 )
             )
             _batt_psd = 0 if self._flow.transition is not None else batt
-            cannons = zerg_macro_main_cannon_target(
+            _o547_main_manual_needed = zerg_macro_main_manual_cannon_needed(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                main_committed=self._main_production_cannon_ledger(),
+                main_cap=self._dynamic_main_cannon_budget(),
+                total_committed=_o377_cn_total,
+                total_cap=_o537_dynamic_cap,
+            )
+            cannons = zerg_macro_main_psd_target(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
                 target=cannons,
-                main_committed=self._main_production_cannon_ledger(),
-                cap=self._dynamic_main_cannon_budget(),
-                registration_paths=3,
             )
             # O79b:持有期建造槽翻倍 —— max_on_route 是全图共享计数,主分矿
             # 并发抢 2 槽时主基(先注册/离工人近)恒赢;4 槽让分矿也起得了塔。
@@ -5182,6 +5189,22 @@ class ProductionManager(Manager):
                     rally = _ramp.top_center.towards(_ramp.bottom_center, -4)
                 except Exception:
                     rally = None
+            if _o547_main_manual_needed:
+                _main_rc = self._dispatch_structure(
+                    UnitID.PHOTONCANNON,
+                    self.ai.start_location,
+                    closest_to=(rally or self.ai.start_location),
+                    max_on_route=1,
+                )
+                if _main_rc == "dispatched":
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": (
+                            "O547:主基动态塔串行派工"
+                            f"(承诺={self._main_production_cannon_ledger()}/"
+                            f"{self._dynamic_main_cannon_budget()})"
+                        ),
+                    })
             ms = self._flow.main_siege
             siege = self._main_under_siege() if ms else False
             # O223(o220-lane1 game_03 实证):FB 未落成且舰队未成规模时,主基 siege
