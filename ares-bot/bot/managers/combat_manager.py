@@ -1119,7 +1119,9 @@ class CombatManager(Manager):
                 voidrays_onfield=_voidrays_for_economic_strike,
                 visible_enemy_air=_visible_enemy_air_combat,
                 visible_hard_aa=_hard_aa,
-                known_enemy_bases=len(_screened_pressure_points),
+                # O553:情报门必须读真实已知基地数；理论候选点数量不能
+                # 冒充已知经济，把0情报变成“已知6矿”盲压。
+                known_enemy_bases=len(_known_economic_bases),
             ):
                 if _known_economic_bases:
                     _screened_pressure_target = _screened_pressure_points[-1]

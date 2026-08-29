@@ -9014,9 +9014,9 @@ def zerg_macro_screened_pressure_uses_theoretical(
     *, known_enemy_bases: int, theoretical_candidates: int,
     max_known_bases: int = 1,
 ) -> bool:
-    """O525:只记得主矿时扫理论外围矿，不直撞敌方出生点。"""
+    """O525/O553:恰好记得1座基地时扫理论外围；零情报不得盲压。"""
     return (
-        known_enemy_bases <= max_known_bases
+        1 <= known_enemy_bases <= max_known_bases
         and theoretical_candidates > 0
     )
 

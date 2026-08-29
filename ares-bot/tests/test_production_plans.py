@@ -9025,6 +9025,9 @@ class TestO381Plans(unittest.TestCase):
             known_enemy_bases=1, theoretical_candidates=6,
         ))
         self.assertFalse(zerg_macro_screened_pressure_uses_theoretical(
+            known_enemy_bases=0, theoretical_candidates=6,
+        ))
+        self.assertFalse(zerg_macro_screened_pressure_uses_theoretical(
             known_enemy_bases=2, theoretical_candidates=6,
         ))
         self.assertTrue(zerg_macro_screened_pressure_preferred(
