@@ -1737,6 +1737,13 @@ class CombatManager(Manager):
                 })
         if _economic_air_abort:
             _economic_strike_active = False
+        _strategic_air_retreat = (
+            getattr(self, "_o372_aa_retreat", False)
+            or _economic_air_abort
+        )
+        _strategic_air_retreat_target = (
+            self._air_retreat_anchor() if _strategic_air_retreat else None
+        )
         _old_collapse_recall = self._o447_economic_collapse_recall
         _collapse_override_active = economic_strike_collapse_override_active(
             now=self.ai.time,
@@ -2002,6 +2009,8 @@ class CombatManager(Manager):
                             regroup_center=regroup_center,
                             retreat_point=_retreat_point,
                             commit_push=getattr(self, "_push_committed", False),
+                            strategic_air_retreat=_strategic_air_retreat,
+                            air_retreat_target=_strategic_air_retreat_target,
                         )
                     continue
                 combat.execute(
@@ -2014,6 +2023,8 @@ class CombatManager(Manager):
                     retreat_point=_retreat_point,
                     # O65:推进承诺(闸全开)→ 行军模式(仅 tempest 用,其余忽略)
                     commit_push=getattr(self, "_push_committed", False),
+                    strategic_air_retreat=_strategic_air_retreat,
+                    air_retreat_target=_strategic_air_retreat_target,
                 )
 
     def _enemy_aa_count(self) -> int:

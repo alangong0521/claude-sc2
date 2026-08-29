@@ -18,6 +18,7 @@ from bot.production_plans import (
     tempest_global_aa_retreat_needed,
     tempest_local_spellcaster_retreat_needed,
     tempest_voidray_cover_active,
+    strategic_air_retreat_active,
 )
 from sc2.ids.unit_typeid import UnitTypeId as UnitID
 
@@ -143,6 +144,11 @@ class TempestOffensive(BaseUnit):
             unit_type_id=UnitID.STALKER, include_pending=False
         )
         _voidray_cover = self.ai.units(UnitID.VOIDRAY)
+        _air_retreat_target = kwargs.get("air_retreat_target")
+        _strategic_retreat = strategic_air_retreat_active(
+            retreat_latched=kwargs.get("strategic_air_retreat", False),
+            target_available=_air_retreat_target is not None,
+        )
 
         def _strongest_cover(unit: Unit):
             index = strongest_cover_index(
@@ -169,7 +175,7 @@ class TempestOffensive(BaseUnit):
                 for u in enemy_near_tempest
                 if not u.is_structure and u.type_id in _AA_COUNTER
             ]
-            if tempest_aa_retreat_needed(
+            if _strategic_retreat or tempest_aa_retreat_needed(
                 commit_push=commit_push,
                 global_retreat=tempest_global_aa_retreat_needed(
                     visible_corruptors=_visible_corruptors,
@@ -190,7 +196,7 @@ class TempestOffensive(BaseUnit):
                     own_tempests=_own_tempests,
                 ),
             ):
-                _fallback = (
+                _fallback = _air_retreat_target if _strategic_retreat else (
                     _voidray_cover.center
                     if tempest_voidray_cover_active(
                         voidrays_onfield=_voidray_cover.amount

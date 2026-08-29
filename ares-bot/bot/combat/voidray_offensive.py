@@ -17,6 +17,7 @@ from bot.combat.voidray_logic import (
     voidray_should_retreat,
     voidray_target_priority,
 )
+from bot.production_plans import strategic_air_retreat_active
 
 if TYPE_CHECKING:
     from ares import AresBot
@@ -34,6 +35,11 @@ class VoidrayOffensive(BaseUnit):
     def execute(self, units: Units, **kwargs) -> None:
         assert "attack_target" in kwargs, "attack_target is required"
         attack_target: Point2 = kwargs["attack_target"]
+        air_retreat_target = kwargs.get("air_retreat_target")
+        strategic_retreat = strategic_air_retreat_active(
+            retreat_latched=kwargs.get("strategic_air_retreat", False),
+            target_available=air_retreat_target is not None,
+        )
         tempests = self.ai.units.filter(lambda u: u.type_id == UnitID.TEMPEST)
         escort = tempests.center if tempests else self.ai.start_location
         near = self.mediator.get_units_in_range(
@@ -51,6 +57,14 @@ class VoidrayOffensive(BaseUnit):
                 if ally.tag != unit.tag and ally.distance_to(unit) <= 12.0
             )
             plan = CombatManeuver()
+            if strategic_retreat:
+                plan.add(
+                    PathUnitToTarget(
+                        unit, self.mediator.get_air_grid, air_retreat_target
+                    )
+                )
+                self.ai.register_behavior(plan)
+                continue
             if voidray_should_retreat(
                 shield_health_percentage=unit.shield_health_percentage,
                 enemy_air_threats=len(air_threats),

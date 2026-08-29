@@ -4801,6 +4801,10 @@ class ProductionManager(Manager):
                 ),
                 wave_active=self._visible_enemy_army_supply() > 35.0,
                 corruptor_credit=self._corruptors_credited(),
+                survival_deficit=(
+                    self._main_production_cannon_ledger() < 2
+                    or self._committed_expansion_cannon_deficit() > 0
+                ),
             )
             if _o370_freeze_now and not self._o369_cannon_freeze:
                 # 冻结启动边沿:快照注册 target(棘轮的锚)
@@ -11780,6 +11784,7 @@ class ProductionManager(Manager):
                     or self.manager_mediator.get_building_counter[UnitID.NEXUS] > 0
                 ),
                 vespene=self.ai.vespene,
+                min_local_cannons=self._min_ready_cannons_per_base(),
             )
         self._o520_voidray_fund_expand_target_bases = (
             zerg_macro_voidray_fund_expand_target(

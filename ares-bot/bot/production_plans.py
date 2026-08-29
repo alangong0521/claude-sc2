@@ -2097,6 +2097,13 @@ def tempest_voidray_cover_active(
     return voidrays_onfield >= min_voidrays
 
 
+def strategic_air_retreat_active(
+    *, retreat_latched: bool, target_available: bool
+) -> bool:
+    """O558:战略AA撤退锁定时，暴风/虚空统一服从同一个静态掩护点。"""
+    return retreat_latched and target_available
+
+
 def strongest_cover_index(
     covers: list[tuple[float, float, int]],
     origin: tuple[float, float],
@@ -6543,6 +6550,7 @@ def cannon_investment_freeze(
     wave_active: bool,
     corruptor_min: int = 4,
     corruptor_credit: int = 0,
+    survival_deficit: bool = False,
 ) -> bool:
     """O369-⑤(o368b g2 实证):塔投资总量闸。纯逻辑,可单测。
 
@@ -6563,6 +6571,7 @@ def cannon_investment_freeze(
     """
     return (
         not wave_active
+        and not survival_deficit
         and max(enemy_corruptors, corruptor_credit) >= corruptor_min
     )
 
@@ -7834,8 +7843,10 @@ def zerg_macro_voidray_fund_expand_due(
     voidray_gas_cost: float = 150.0,
     healthy_voidray_floor: int = 10,
     recovery_cap: int = 4,
+    min_local_cannons: int = 1,
+    defense_gate_bases: int = 3,
 ) -> bool:
-    """O510/O511/O522:屏障健康才以400恢复矿；气枯始终例外。"""
+    """O510/O511/O522/O558:屏障恢复矿；三升四前现有基地均须有首塔。"""
     recovery_needed = (
         current_bases < peak_bases
         and primary_fleet_onfield >= 3
@@ -7852,6 +7863,10 @@ def zerg_macro_voidray_fund_expand_due(
         and max_bases is not None
         and current_bases < min(max_bases, recovery_cap)
         and minerals >= threshold
+        and (
+            current_bases < defense_gate_bases
+            or min_local_cannons >= 1
+        )
     )
 
 

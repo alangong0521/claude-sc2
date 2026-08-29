@@ -55,6 +55,7 @@ from bot.production_plans import (  # noqa: E402
     tempest_global_aa_retreat_needed,
     tempest_local_spellcaster_retreat_needed,
     tempest_voidray_cover_active,
+    strategic_air_retreat_active,
     strongest_cover_index,
     carrier_transition_ready,
     carrier_transition_time_box,
@@ -1879,6 +1880,15 @@ class TestCarrierRallyAgainstAA(unittest.TestCase):
         )
         self.assertFalse(tempest_voidray_cover_active(voidrays_onfield=3))
         self.assertTrue(tempest_voidray_cover_active(voidrays_onfield=4))
+        self.assertTrue(strategic_air_retreat_active(
+            retreat_latched=True, target_available=True,
+        ))
+        self.assertFalse(strategic_air_retreat_active(
+            retreat_latched=True, target_available=False,
+        ))
+        self.assertFalse(strategic_air_retreat_active(
+            retreat_latched=False, target_available=True,
+        ))
         self.assertTrue(
             tempest_local_spellcaster_retreat_needed(
                 nearby_vipers=0, nearby_infestors=3, own_tempests=7
@@ -5979,6 +5989,10 @@ class TestO365Fixes(unittest.TestCase):
         self.assertFalse(cannon_investment_freeze(3, False))
         # 35+ 波(wave_active)→ 豁免(wave floor 照补,生死窗不管)
         self.assertFalse(cannon_investment_freeze(4, True))
+        # O558:主基/分矿仍有生存缺口时先补到地板，不让“冻结”变裸矿。
+        self.assertFalse(
+            cannon_investment_freeze(8, False, survival_deficit=True)
+        )
 
     def test_cannon_freeze_clamp(self):
         # O370-①b:断向下棘轮 —— 钳 max(现有, 快照)而非「钳现有」
@@ -8005,6 +8019,10 @@ class TestO381Plans(unittest.TestCase):
             fund_active=True, current_bases=3, max_bases=4, minerals=650.0,
         ))
         self.assertFalse(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=3, max_bases=4, minerals=650.0,
+            min_local_cannons=0,
+        ))
+        self.assertFalse(zerg_macro_voidray_fund_expand_due(
             fund_active=True, current_bases=3, max_bases=4, minerals=649.9,
         ))
         self.assertFalse(zerg_macro_voidray_fund_expand_due(
@@ -8012,7 +8030,7 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertTrue(zerg_macro_voidray_fund_expand_due(
             fund_active=True, current_bases=2, max_bases=4,
-            minerals=400.0, vespene=149.9,
+            minerals=400.0, vespene=149.9, min_local_cannons=0,
         ))
         self.assertFalse(zerg_macro_voidray_fund_expand_due(
             fund_active=True, current_bases=2, max_bases=4,
