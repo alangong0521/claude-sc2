@@ -66,6 +66,7 @@ from bot.production_plans import (
     main_production_cannon_ledger,
     zerg_macro_main_cannon_target,
     zerg_macro_main_psd_target,
+    zerg_macro_main_siege_psd_allowed,
     zerg_macro_main_manual_cannon_needed,
     dynamic_cannon_budget,
     dynamic_main_cannon_budget,
@@ -5227,6 +5228,20 @@ class ProductionManager(Manager):
             # 钳制的常态 PSD 目标(cannons 已过总帽)。
             if _o377_hard_capped:
                 siege = False
+            if siege and not zerg_macro_main_siege_psd_allowed(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+            ):
+                siege = False
+                if event_throttle_ok(
+                    self.ai.time,
+                    getattr(self, "_o548_siege_psd_log_ts", -9999.0),
+                ):
+                    self._o548_siege_psd_log_ts = self.ai.time
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": "O548:受压保持动态分区塔链,禁用siege双PSD",
+                    })
             if siege and ms is not None:
                 # 需求3:敌大军压上分矿(前线)→ 双实例(exclude 互补:只前线加强,
                 # 不叠加超造 —— to_count_per_base 是 per-base_loc)。造塔~29s,radius

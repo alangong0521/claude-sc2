@@ -222,6 +222,13 @@ def zerg_macro_main_psd_target(
     return 0 if (opp_race, ai_build) == ("zerg", "macro") else target
 
 
+def zerg_macro_main_siege_psd_allowed(
+    *, opp_race: str, ai_build: str,
+) -> bool:
+    """O548:Macro受压仍走动态分区链，不切换不可观测的siege双PSD。"""
+    return (opp_race, ai_build) != ("zerg", "macro")
+
+
 def zerg_macro_main_manual_cannon_needed(
     *, opp_race: str, ai_build: str, main_committed: int, main_cap: int,
     total_committed: float, total_cap: int,
