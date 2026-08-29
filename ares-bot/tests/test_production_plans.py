@@ -7419,6 +7419,12 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=4
         ), 12)
+        self.assertEqual(cannon_survival_rebalance_cap(
+            base_cap=10, zero_tower_bases=1, expansion_deficit=3,
+        ), 13)
+        self.assertEqual(cannon_survival_rebalance_cap(
+            base_cap=10, zero_tower_bases=2, expansion_deficit=6,
+        ), 16)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16

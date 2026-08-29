@@ -356,6 +356,7 @@ def carrier_support_cannon_dispatch_capped(
 def cannon_survival_rebalance_cap(
     *, base_cap: int, zero_tower_bases: int,
     per_zero_tower: int = 1, max_zero_bases: int = 2,
+    expansion_deficit: int = 0,
 ) -> int:
     """O487/O543:每个物理零塔基地只保留首塔所需的1个临时名额。
 
@@ -363,9 +364,12 @@ def cannon_survival_rebalance_cap(
     仍由单个零塔三矿放出4席，物理塔12→15→18。现在每个零塔基地只
     允许一条临时承诺；首塔实体/在途出现后立即回到动态预算。
     """
-    return max(0, base_cap) + min(
+    zero_base_allowance = min(
         max(0, zero_tower_bases), max(0, max_zero_bases)
     ) * max(0, per_zero_tower)
+    return max(0, base_cap) + max(
+        zero_base_allowance, max(0, expansion_deficit)
+    )
 
 
 def carrier_support_cannon_targets(

@@ -12724,6 +12724,9 @@ class ProductionManager(Manager):
                                 radius=12.0,
                             ) == 0
                         ),
+                        expansion_deficit=(
+                            self._committed_expansion_cannon_deficit()
+                        ),
                     )
                     if (
                         self._opp_race == "zerg"
