@@ -454,6 +454,7 @@ from bot.production_plans import (  # noqa: E402
     fleet_no_recall_threshold,
     zerg_macro_push_recall_threshold,
     zerg_macro_opening_cannon_routes,
+    zerg_macro_defense_base_priority,
     zerg_macro_opening_cannon_dispatch_blocked,
     fleet_rebuild_cannon_cap,
     fleet_rebuild_window,
@@ -3322,9 +3323,17 @@ class TestO113SlotAnchorAndRecall(unittest.TestCase):
         self.assertEqual(zerg_macro_opening_cannon_routes(
             3, opp_race="zerg", ai_build="macro", now=188.6,
             cannon_entities=2,
-        ), 3)
+        ), 1)
         self.assertEqual(zerg_macro_opening_cannon_routes(
             3, opp_race="zerg", ai_build="macro", now=240.0,
+            cannon_entities=0,
+        ), 1)
+        self.assertEqual(zerg_macro_opening_cannon_routes(
+            3, opp_race="zerg", ai_build="macro", now=500.0,
+            cannon_entities=12, threat_active=True,
+        ), 3)
+        self.assertEqual(zerg_macro_opening_cannon_routes(
+            3, opp_race="terran", ai_build="macro", now=500.0,
             cannon_entities=0,
         ), 3)
         self.assertTrue(zerg_macro_opening_cannon_dispatch_blocked(
@@ -3339,6 +3348,37 @@ class TestO113SlotAnchorAndRecall(unittest.TestCase):
             opp_race="zerg", ai_build="macro", now=190.0,
             physical_cannons=2, workers_en_route=1,
         ))
+
+    def test_zerg_macro_defense_priority_uses_weighted_deficit(self):
+        main_zero = zerg_macro_defense_base_priority(
+            is_main=True, local_cannons=0, defense_weight=0.0,
+            enemy_distance=100.0, acute_defense=False,
+        )
+        healthy_zero = zerg_macro_defense_base_priority(
+            is_main=False, local_cannons=0, defense_weight=1.0,
+            enemy_distance=50.0, acute_defense=False,
+        )
+        healthy_two = zerg_macro_defense_base_priority(
+            is_main=False, local_cannons=2, defense_weight=1.0,
+            enemy_distance=50.0, acute_defense=False,
+        )
+        depleted_zero = zerg_macro_defense_base_priority(
+            is_main=False, local_cannons=0, defense_weight=0.0,
+            enemy_distance=10.0, acute_defense=False,
+        )
+        self.assertLess(main_zero, healthy_zero)
+        self.assertLess(healthy_zero, healthy_two)
+        self.assertLess(healthy_two, depleted_zero)
+        self.assertLess(
+            zerg_macro_defense_base_priority(
+                is_main=True, local_cannons=4, defense_weight=0.0,
+                enemy_distance=100.0, acute_defense=True,
+            ),
+            zerg_macro_defense_base_priority(
+                is_main=False, local_cannons=0, defense_weight=1.0,
+                enemy_distance=10.0, acute_defense=True,
+            ),
+        )
 
 
 class TestO114PoweredSlots(unittest.TestCase):
@@ -5973,6 +6013,18 @@ class TestO365Fixes(unittest.TestCase):
             opp_race="zerg", ai_build="macro", now=500.0, target=0,
         ), 3)
         self.assertEqual(zerg_macro_expansion_cannon_floor(
+            opp_race="zerg", ai_build="macro", now=500.0, target=0,
+            defense_weight=0.5,
+        ), 2)
+        self.assertEqual(zerg_macro_expansion_cannon_floor(
+            opp_race="zerg", ai_build="macro", now=500.0, target=0,
+            defense_weight=0.0,
+        ), 0)
+        self.assertEqual(zerg_macro_expansion_cannon_floor(
+            opp_race="zerg", ai_build="macro", now=900.0, target=3,
+            defense_weight=0.0,
+        ), 0)
+        self.assertEqual(zerg_macro_expansion_cannon_floor(
             opp_race="zerg", ai_build="macro", now=499.9, target=1,
         ), 1)
         self.assertEqual(zerg_macro_expansion_cannon_floor(
@@ -7267,10 +7319,10 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=1
-        ), 14)
+        ), 11)
         self.assertEqual(cannon_survival_rebalance_cap(
             base_cap=10, zero_tower_bases=4
-        ), 18)
+        ), 12)
         self.assertEqual(
             carrier_support_cannon_limit(
                 opp_race="zerg", ai_build="macro", fleet_onfield=16

@@ -215,6 +215,7 @@ from bot.production_plans import (
     sg_gap_pin_needed,
     new_base_f2_cannon_floor,
     zerg_macro_expansion_cannon_floor,
+    zerg_macro_defense_base_priority,
     nexus_pin_yield_clamp,
     new_base_no_cannon_alarm,
     f2_survival_floor,
@@ -1708,6 +1709,21 @@ class ProductionManager(Manager):
                         self.ai.time,
                     )
                 _bk = (round(_exp_th.position.x), round(_exp_th.position.y))
+                _exp_defense_weight = self._mining_defense_weight_at(
+                    _exp_th.position, include_unready_bases=True
+                )
+                # O543:采空/无矿分基地防御价值为0；不再为它启动首塔基金、
+                # 补电、塔或电池链。主基不在本循环，生产区防御语义不变。
+                if (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                    and _exp_defense_weight <= 0.0
+                ):
+                    if self._o380_cannon_fund_key == _bk:
+                        self._o380_cannon_fund_key = None
+                        self._o380_cannon_fund_since = 0.0
+                        self._o380_cannon_fund_active = False
+                    continue
                 # O440:局部首塔判据同全局硬账，未就绪炮塔也是实体。
                 # 旧ready口径让首塔建造期反复判“零塔”并重复占保命席。
                 _cn_near = sum(
@@ -3727,6 +3743,13 @@ class ProductionManager(Manager):
         # 150 矿首塔专款优先;首塔立起判据自灭。
         _o372_nb_cannon_missing = any(
             th.position.distance_to(self.ai.start_location) > 5.0
+            and not (
+                self._opp_race == "zerg"
+                and self._ai_build == "macro"
+                and self._mining_defense_weight_at(
+                    th.position, include_unready_bases=True
+                ) <= 0.0
+            )
             and new_base_survival_cannon_ok(
                 True,
                 sum(
@@ -5121,6 +5144,12 @@ class ProductionManager(Manager):
                 ai_build=self._ai_build,
                 now=self.ai.time,
                 cannon_entities=_o377_cn_total,
+                threat_active=(
+                    self._rush_active
+                    or self._threat_active
+                    or self._timing_sprint
+                    or _rush_hold
+                ),
             )
             # O207:Nexus/FB 资金窗期间，塔串行建造，避免多工人同时抽干
             # 让位资金。rush/威胁/timing 冲刺期已走多槽，不覆盖。
@@ -5252,6 +5281,34 @@ class ProductionManager(Manager):
                     )
                     for th in self.ai.townhalls
                 }
+                def _defense_base_priority(th):
+                    _is_main = (
+                        th.position.distance_to(self.ai.start_location) < 5.0
+                    )
+                    if (
+                        self._opp_race == "zerg"
+                        and self._ai_build == "macro"
+                    ):
+                        return zerg_macro_defense_base_priority(
+                            is_main=_is_main,
+                            local_cannons=_cannons_near.get(th.tag, 0),
+                            defense_weight=self._mining_defense_weight_at(
+                                th.position, include_unready_bases=True
+                            ),
+                            enemy_distance=th.position.distance_to(focus),
+                            acute_defense=(
+                                self._rush_active
+                                or self._threat_active
+                                or _rush_hold
+                            ),
+                        )
+                    return (
+                        (th.position.distance_to(self.ai.start_location) > 5.0)
+                        != _zt_def_natural,
+                        _cannons_near.get(th.tag, 0),
+                        th.position.distance_to(focus),
+                    )
+
                 for th in sorted(
                     self.ai.townhalls,
                     # O81(n5h 实证):主基永远先抢建造槽 —— O78 的「塔数最少
@@ -5259,12 +5316,7 @@ class ProductionManager(Manager):
                     # 到接触只有 2-3 塔(o67 胜局同期 5-8 塔)。rush 教义的
                     # 正确读法:主基是先保的那个,槽就该先给主基。
                     # O329-④:ZT 防御重心迁 2 矿时排序反转(分矿先抢槽)。
-                    key=lambda t: (
-                        (t.position.distance_to(self.ai.start_location) > 5.0)
-                        != _zt_def_natural,
-                        _cannons_near.get(t.tag, 0),
-                        t.position.distance_to(focus),
-                    ),
+                    key=_defense_base_priority,
                 ):
                     if not base_locs:
                         break
@@ -5292,6 +5344,18 @@ class ProductionManager(Manager):
                             ),
                         })
                     if not is_main:
+                        _exp_defense_weight = self._mining_defense_weight_at(
+                            th.position, include_unready_bases=True
+                        )
+                        # O543:采空分矿不注册水晶/塔/电池链；其旧塔权重0，
+                        # 预算自然留给健康矿区。主基生产区不受此分支影响。
+                        if (
+                            self._opp_race == "zerg"
+                            and self._ai_build == "macro"
+                            and _exp_defense_weight <= 0.0
+                        ):
+                            registered = True
+                            continue
                         # O368-④a(o367 双 lane 尸检):新基地(落成 <120s)
                         # F2 target 下限 0→1 —— o367b g2 二矿 450s 无塔
                         # 掉落、g3 三矿全程无塔(两负直接死因);不依赖敌
@@ -5310,6 +5374,7 @@ class ProductionManager(Manager):
                             ai_build=self._ai_build,
                             now=self.ai.time,
                             target=_exp_cannons,
+                            defense_weight=_exp_defense_weight,
                         )
                         # O372-①a(o371 双 lane 尸检):注册下限 —— 任何
                         # 零塔分矿(就绪+在途皆 0)注册即 ≥1,不受 ④a

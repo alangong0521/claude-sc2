@@ -273,14 +273,13 @@ def carrier_support_cannon_dispatch_capped(
 
 def cannon_survival_rebalance_cap(
     *, base_cap: int, zero_tower_bases: int,
-    per_zero_tower: int = 4, max_zero_bases: int = 2,
+    per_zero_tower: int = 1, max_zero_bases: int = 2,
 ) -> int:
-    """O487/O488/O499/O500:每个物理零塔基地保留4个临时硬账名额。
+    """O487/O543:每个物理零塔基地只保留首塔所需的1个临时名额。
 
-    O499 全局16塔、支援帽14时，(70,94)仍零塔至843s；旧每矿+2的
-    上限恰好等于现有16，派工入口正确拒绝了下一单。+3只多放首塔
-    成交所需的一位；O500又在全局13/帽10命中同一等号边界，故再给
-    实际下单所需的一位。物理塔出现后零塔计数自减并恢复常态帽。
+    旧值4会把“首塔保命”放大成一批免费塔：O543在承诺账已超过预算时
+    仍由单个零塔三矿放出4席，物理塔12→15→18。现在每个零塔基地只
+    允许一条临时承诺；首塔实体/在途出现后立即回到动态预算。
     """
     return max(0, base_cap) + min(
         max(0, zero_tower_bases), max(0, max_zero_bases)
@@ -5160,18 +5159,49 @@ def zerg_macro_opening_cannon_routes(
     ai_build: str,
     now: float,
     cannon_entities: int,
+    threat_active: bool = False,
     opening_until: float = 240.0,
     serial_until: int = 2,
 ) -> int:
-    """O506:Zerg Macro早窗前两座炮塔串行，避免多工同时等钱。"""
+    """O506/O543:早窗首塔及非急性Macro塔串行，阻断同帧批量越账。"""
     if (
         opp_race == "zerg"
         and ai_build == "macro"
-        and now < opening_until
-        and cannon_entities < serial_until
+        and (
+            (now < opening_until and cannon_entities < serial_until)
+            or not threat_active
+        )
     ):
         return min(requested_routes, 1)
     return requested_routes
+
+
+def zerg_macro_defense_base_priority(
+    *, is_main: bool, local_cannons: int, defense_weight: float,
+    enemy_distance: float, acute_defense: bool,
+) -> tuple[float, float, float, float, float]:
+    """O543:Macro非急性铺塔按加权局部缺口排序，废矿最后。
+
+    主基生产区目标4且不受矿量影响；健康分矿目标ceil(3×矿量权重)。
+    急性防御保持历史主基优先。常态先补缺口最大的基地；缺口相同时
+    主基优先，全部达标后优先健康、塔少的分矿，采空矿排最后。
+    """
+    local = max(0, local_cannons)
+    weight = 1.0 if is_main else max(0.0, min(1.0, defense_weight))
+    if acute_defense:
+        return (0.0, 0.0, 0.0 if is_main else 1.0, float(local), enemy_distance)
+    target = 4 if is_main else math.ceil(3.0 * weight)
+    deficit = max(0, target - local)
+    if deficit > 0:
+        return (
+            0.0, 0.0, float(-deficit),
+            0.0 if is_main else 1.0, enemy_distance,
+        )
+    depleted = (not is_main) and weight <= 0.0
+    return (
+        1.0, 1.0 if depleted else 0.0, float(local),
+        0.0 if not is_main else 1.0, enemy_distance,
+    )
 
 
 def zerg_macro_opening_cannon_dispatch_blocked(
@@ -5795,11 +5825,16 @@ def new_base_f2_cannon_floor(
 
 def zerg_macro_expansion_cannon_floor(
     *, opp_race: str, ai_build: str, now: float, target: int,
+    defense_weight: float = 1.0,
     min_time: float = 500.0, floor: int = 3,
 ) -> int:
-    """O536:Zerg Macro 500s后每个分矿持续保留3塔，全局帽仍在外层约束。"""
+    """O536/O543:500s后分矿地板按剩余矿量加权，采空地板为0。"""
     if opp_race == "zerg" and ai_build == "macro" and now >= min_time:
-        return max(target, floor)
+        weight = max(0.0, min(1.0, defense_weight))
+        if weight <= 0.0:
+            return 0
+        weighted_floor = math.ceil(max(0, floor) * weight)
+        return max(target, weighted_floor)
     return target
 
 
