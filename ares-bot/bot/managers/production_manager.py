@@ -4903,8 +4903,16 @@ class ProductionManager(Manager):
                     UnitID.PHOTONCANNON
                 ],
             )
-            _o377_cn_total = (
+            _o377_effective_total = (
                 self._effective_cannon_ledger()
+                if (
+                    self._opp_race == "zerg"
+                    and self._ai_build == "macro"
+                )
+                else _o377_physical_total
+            )
+            _o377_cn_total = (
+                self._committed_cannon_ledger()
                 if (
                     self._opp_race == "zerg"
                     and self._ai_build == "macro"
@@ -4927,7 +4935,8 @@ class ProductionManager(Manager):
                     "msg": (
                         "O537:动态有效塔账"
                         f"(物理={_o377_physical_total},"
-                        f"有效={_o377_cn_total:.1f},"
+                        f"有效={_o377_effective_total:.1f},"
+                        f"承诺={_o377_cn_total:.1f},"
                         f"预算={_o537_dynamic_cap},"
                         f"健康分矿等价="
                         f"{self._healthy_expansion_equivalents():.1f},"
@@ -11368,12 +11377,19 @@ class ProductionManager(Manager):
             cannon_routes=_routes, defenseless_bases=_defenseless
         )
 
-    def _mining_defense_weight_at(self, position) -> float:
+    def _mining_defense_weight_at(
+        self, position, *, include_unready_bases: bool = False
+    ) -> float:
         """O537:主基生产区全价；分矿按周围剩余矿物加权。"""
         if position.distance_to(self.ai.start_location) < 25.0:
             return 1.0
+        _townhalls = (
+            self.ai.townhalls
+            if include_unready_bases
+            else self.ai.ready_townhalls
+        )
         _expansions = [
-            th for th in self.ai.ready_townhalls
+            th for th in _townhalls
             if th.position.distance_to(self.ai.start_location) > 5.0
         ]
         if not _expansions:
@@ -11390,14 +11406,16 @@ class ProductionManager(Manager):
         )
         return mining_base_defense_weight(_remaining)
 
-    def _effective_cannon_ledger(self) -> float:
-        """O537:就绪/在建/在途塔统一换算为有效防御价值。"""
+    def _cannon_ledger(self, *, include_unready_bases: bool) -> float:
         _main = 0.0
         _groups: list[tuple[float, float]] = []
         for cannon in self.ai.structures:
             if cannon.type_id != UnitID.PHOTONCANNON:
                 continue
-            _weight = self._mining_defense_weight_at(cannon.position)
+            _weight = self._mining_defense_weight_at(
+                cannon.position,
+                include_unready_bases=include_unready_bases,
+            )
             if cannon.position.distance_to(self.ai.start_location) < 25.0:
                 _main += 1.0
             else:
@@ -11410,7 +11428,10 @@ class ProductionManager(Manager):
             if not info.get(TARGET):
                 continue
             _target = Point2(info[TARGET])
-            _weight = self._mining_defense_weight_at(_target)
+            _weight = self._mining_defense_weight_at(
+                _target,
+                include_unready_bases=include_unready_bases,
+            )
             if _target.distance_to(self.ai.start_location) < 25.0:
                 _main += 1.0
             else:
@@ -11428,6 +11449,14 @@ class ProductionManager(Manager):
             expansion_groups=_groups,
             unassigned_routes=float(_unassigned_routes),
         )
+
+    def _effective_cannon_ledger(self) -> float:
+        """O537:只按当前就绪矿区计算实时防御价值。"""
+        return self._cannon_ledger(include_unready_bases=False)
+
+    def _committed_cannon_ledger(self) -> float:
+        """O541:在建Nexus周围塔按未来健康矿预占投资预算。"""
+        return self._cannon_ledger(include_unready_bases=True)
 
     def _healthy_expansion_equivalents(self) -> float:
         return sum(
@@ -12402,7 +12431,7 @@ class ProductionManager(Manager):
                 ],
             )
             _macro_cannons_now = (
-                self._effective_cannon_ledger()
+                self._committed_cannon_ledger()
                 if (
                     self._opp_race == "zerg"
                     and self._ai_build == "macro"
@@ -12548,7 +12577,7 @@ class ProductionManager(Manager):
                 ]
             )
             _cannons_now = (
-                self._effective_cannon_ledger()
+                self._committed_cannon_ledger()
                 if (
                     self._opp_race == "zerg"
                     and self._ai_build == "macro"
