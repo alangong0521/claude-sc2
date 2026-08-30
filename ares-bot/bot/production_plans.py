@@ -242,10 +242,19 @@ def weighted_expansion_cannon_deficit(
     *, defense_weight: float, cannons_ready_or_pending: int, floor: int = 3,
 ) -> int:
     """O551:健康分矿按ceil(3×矿量权重)计算尚缺的承诺塔数。"""
-    target = math.ceil(
-        max(0, floor) * max(0.0, min(1.0, defense_weight))
+    target = weighted_expansion_cannon_floor(
+        defense_weight=defense_weight, floor=floor,
     )
     return max(0, target - max(0, cannons_ready_or_pending))
+
+
+def weighted_expansion_cannon_floor(
+    *, defense_weight: float, floor: int = 3,
+) -> int:
+    """O561:O337与F2共用同一分矿加权塔地板，避免固定2塔口径错位。"""
+    return math.ceil(
+        max(0, floor) * max(0.0, min(1.0, defense_weight))
+    )
 
 
 def expansion_cannon_target_yields_to_deficit(
@@ -9201,17 +9210,48 @@ def economic_collapse_last_base_escape(
     primary_fleet: int,
     voidrays_onfield: int,
     static_cover: int,
+    viable_bases: int | None = None,
     max_bases: int = 1,
     min_primary: int = 12,
     min_voidrays: int = 10,
     max_static_cover: int = 2,
 ) -> bool:
-    """O559:单矿薄掩护且空军成型时停止必死守家，开放换家脱离窗。"""
+    """O559/O561:仅剩一个有效矿区且薄掩护时停止必死守家。"""
+    effective_bases = (
+        current_bases if viable_bases is None
+        else min(current_bases, max(0, viable_bases))
+    )
     return (
-        current_bases <= max_bases
+        effective_bases <= max_bases
         and primary_fleet >= min_primary
         and voidrays_onfield >= min_voidrays
         and static_cover <= max_static_cover
+    )
+
+
+def economic_collapse_viable_bases(
+    *, current_bases: int, healthy_expansion_equivalents: float,
+) -> int:
+    """O561:采空/空壳Nexus不再延迟单矿换家；主基至少记作一个避难矿区。"""
+    if current_bases <= 0:
+        return 0
+    return min(
+        current_bases,
+        1 + math.ceil(max(0.0, healthy_expansion_equivalents)),
+    )
+
+
+def economic_collapse_last_known_base_breakout(
+    *, known_enemy_bases: int, enemy_supply_credited: float,
+    primary_fleet: int, voidrays_onfield: int,
+    min_primary: int = 16, min_voidrays: int = 12,
+) -> bool:
+    """O561:敌军信用清零且只剩最后真实基地时，成型舰队突破O449召回。"""
+    return (
+        known_enemy_bases == 1
+        and enemy_supply_credited <= 0.0
+        and primary_fleet >= min_primary
+        and voidrays_onfield >= min_voidrays
     )
 
 

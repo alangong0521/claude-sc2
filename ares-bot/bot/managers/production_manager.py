@@ -69,6 +69,7 @@ from bot.production_plans import (
     zerg_macro_main_psd_target,
     zerg_macro_main_siege_psd_allowed,
     zerg_macro_main_manual_cannon_needed,
+    weighted_expansion_cannon_floor,
     weighted_expansion_cannon_deficit,
     expansion_cannon_target_yields_to_deficit,
     dynamic_cannon_budget,
@@ -1779,6 +1780,16 @@ class ProductionManager(Manager):
                 _cn_if = self._in_flight_near(
                     UnitID.PHOTONCANNON, _exp_th.position
                 )
+                _local_cannon_target = (
+                    weighted_expansion_cannon_floor(
+                        defense_weight=_exp_defense_weight,
+                    )
+                    if (
+                        self._opp_race == "zerg"
+                        and self._ai_build == "macro"
+                    )
+                    else 2
+                )
                 if new_base_cannon_fund_rearm_needed(
                     _bk in self._o380_cannon_funded_bases, _cn_near
                 ):
@@ -1786,7 +1797,7 @@ class ProductionManager(Manager):
                 _pylon_survival_exempt = new_base_defense_pylon_survival_ok(
                     _cn_near, _cn_if
                 )
-                if _cn_near >= 2:
+                if _cn_near >= _local_cannon_target:
                     continue
                 # O377-⑥:塔需求在节流前登记 —— 被 30s 节流跳过的
                 # 基地也算需求(forge 保底看全局 tech_not_ready 空转,
@@ -1794,7 +1805,7 @@ class ProductionManager(Manager):
                 if (
                     _cn_near
                     + self._in_flight_near(UnitID.PHOTONCANNON, _exp_th.position)
-                    < 2
+                    < _local_cannon_target
                 ):
                     _o377_tower_demand = True
                 # O363-①:per-base 节流(原全局 _o323_cannon_last 被首矿
@@ -1910,6 +1921,7 @@ class ProductionManager(Manager):
                     batteries_in_flight=self._in_flight_near(
                         UnitID.SHIELDBATTERY, _exp_th.position
                     ),
+                    cannon_target=_local_cannon_target,
                 )
                 # O368-④c/①b:首座保命塔豁免判据先算一次(④c 告警与
                 # 下方派工的 survival_exempt 同口径;①b 破产分支暂停

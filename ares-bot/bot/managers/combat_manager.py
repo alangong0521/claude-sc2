@@ -80,6 +80,8 @@ from bot.production_plans import (
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_collapse_last_base_escape,
+    economic_collapse_viable_bases,
+    economic_collapse_last_known_base_breakout,
     economic_strike_collapse_override_active,
     zerg_macro_economic_air_support_ready,
     enemy_townhall_matches_focused_start,
@@ -1807,6 +1809,12 @@ class CombatManager(Manager):
         )
         _last_base_escape = economic_collapse_last_base_escape(
             current_bases=self.ai.townhalls.amount,
+            viable_bases=economic_collapse_viable_bases(
+                current_bases=self.ai.townhalls.amount,
+                healthy_expansion_equivalents=(
+                    _pm._healthy_expansion_equivalents()
+                ),
+            ),
             primary_fleet=_fleet_now,
             voidrays_onfield=self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.VOIDRAY, include_pending=False
@@ -1816,8 +1824,17 @@ class CombatManager(Manager):
                 if s.type_id in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
             ),
         )
+        _last_known_base_breakout = economic_collapse_last_known_base_breakout(
+            known_enemy_bases=self._known_enemy_townhalls().amount,
+            enemy_supply_credited=_pm._enemy_army_supply_credited(),
+            primary_fleet=_fleet_now,
+            voidrays_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
+            ),
+        )
         if self._o447_economic_collapse_recall and (
             _last_base_escape
+            or _last_known_base_breakout
             or economic_strike_collapse_timebox_release(
                 now=self.ai.time,
                 collapse_since=self._o451_collapse_since,
@@ -1834,16 +1851,21 @@ class CombatManager(Manager):
             self._o447_economic_collapse_recall = False
             self._o451_collapse_since = None
             self._o451_collapse_override_until = self.ai.time + 120.0
-            if _last_base_escape:
+            if _last_base_escape or _last_known_base_breakout:
                 self._o559_last_base_escape_until = self.ai.time + 120.0
+            _release_msg = (
+                "O561:敌军清零最后基地突破经济召回120s"
+                if _last_known_base_breakout
+                else (
+                    "O559:单矿薄掩护成型空军开放120s换家窗"
+                    if _last_base_escape
+                    else "O451:经济崩塌守家180s后开放120s受控出击窗"
+                )
+            )
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
                 "msg": (
-                    (
-                        "O559:单矿薄掩护成型空军开放120s换家窗"
-                        if _last_base_escape
-                        else "O451:经济崩塌守家180s后开放120s受控出击窗"
-                    )
+                    _release_msg
                     + f"(基地={self.ai.townhalls.amount},舰队={_collapse_fleet_count})"
                 ),
             })

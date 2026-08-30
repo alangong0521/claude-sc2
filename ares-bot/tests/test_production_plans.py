@@ -34,6 +34,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_main_psd_target,
     zerg_macro_main_siege_psd_allowed,
     zerg_macro_main_manual_cannon_needed,
+    weighted_expansion_cannon_floor,
     weighted_expansion_cannon_deficit,
     expansion_cannon_target_yields_to_deficit,
     dynamic_cannon_budget,
@@ -282,6 +283,8 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_collapse_last_base_escape,
+    economic_collapse_viable_bases,
+    economic_collapse_last_known_base_breakout,
     economic_strike_collapse_override_active,
     survival_cannon_absolute_capped,
     enemy_townhall_matches_focused_start,
@@ -5429,6 +5432,13 @@ class TestO362TimingVacuumWindow(unittest.TestCase):
         self.assertEqual(new_base_defense_pins(True, True, 2, 0, 0, 1), (False, False))
         # 塔阵+电池齐 → 全停
         self.assertEqual(new_base_defense_pins(True, True, 2, 0, 1, 0), (False, False))
+        # O561:满矿加权地板为3，已有2塔时O337仍应补第3塔。
+        self.assertEqual(
+            new_base_defense_pins(
+                True, True, 2, 0, 1, 0, cannon_target=3,
+            ),
+            (True, False),
+        )
 
     def test_pin_repin_blocked(self):
         # 封锁期内 → 禁重钉(o362b g2:30s 冷却一过被同一钉点夺回×4)
@@ -7411,6 +7421,15 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(weighted_expansion_cannon_deficit(
             defense_weight=1.0, cannons_ready_or_pending=1,
         ), 2)
+        self.assertEqual(weighted_expansion_cannon_floor(
+            defense_weight=1.0,
+        ), 3)
+        self.assertEqual(weighted_expansion_cannon_floor(
+            defense_weight=0.5,
+        ), 2)
+        self.assertEqual(weighted_expansion_cannon_floor(
+            defense_weight=0.01,
+        ), 1)
         self.assertEqual(weighted_expansion_cannon_deficit(
             defense_weight=0.5, cannons_ready_or_pending=1,
         ), 1)
@@ -9267,6 +9286,10 @@ class TestO381Plans(unittest.TestCase):
             current_bases=2, primary_fleet=12, voidrays_onfield=10,
             static_cover=2,
         ))
+        self.assertTrue(economic_collapse_last_base_escape(
+            current_bases=2, viable_bases=1,
+            primary_fleet=12, voidrays_onfield=10, static_cover=2,
+        ))
         self.assertFalse(economic_collapse_last_base_escape(
             current_bases=1, primary_fleet=11, voidrays_onfield=10,
             static_cover=2,
@@ -9274,6 +9297,28 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(economic_collapse_last_base_escape(
             current_bases=1, primary_fleet=12, voidrays_onfield=10,
             static_cover=3,
+        ))
+        self.assertEqual(economic_collapse_viable_bases(
+            current_bases=2, healthy_expansion_equivalents=0.0,
+        ), 1)
+        self.assertEqual(economic_collapse_viable_bases(
+            current_bases=4, healthy_expansion_equivalents=1.2,
+        ), 3)
+        self.assertTrue(economic_collapse_last_known_base_breakout(
+            known_enemy_bases=1, enemy_supply_credited=0.0,
+            primary_fleet=16, voidrays_onfield=12,
+        ))
+        self.assertFalse(economic_collapse_last_known_base_breakout(
+            known_enemy_bases=1, enemy_supply_credited=1.0,
+            primary_fleet=16, voidrays_onfield=12,
+        ))
+        self.assertFalse(economic_collapse_last_known_base_breakout(
+            known_enemy_bases=2, enemy_supply_credited=0.0,
+            primary_fleet=16, voidrays_onfield=12,
+        ))
+        self.assertFalse(economic_collapse_last_known_base_breakout(
+            known_enemy_bases=1, enemy_supply_credited=0.0,
+            primary_fleet=15, voidrays_onfield=12,
         ))
         late_garrison = dict(
             opp_race="zerg", ai_build="macro", now=1090.0,
