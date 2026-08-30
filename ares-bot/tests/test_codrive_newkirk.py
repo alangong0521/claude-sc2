@@ -2,9 +2,11 @@
 
 from bot.production_plans import (
     carrier_early_gas_allowed,
+    carrier_opening_gas_cap,
     carrier_tempest_scout_harass_active,
     worker_transfer_effective_count,
     zerg_macro_carrier_direct_train_needed,
+    zerg_macro_carrier_floor_fund_active,
     zerg_macro_carrier_floor_target,
     zerg_macro_frontline_defense_targets,
     zerg_macro_frontline_expand_blocked,
@@ -30,6 +32,18 @@ def test_carrier_first_gas_opens_after_gateway_is_committed():
         flow_name="carrier", gateway_present_or_pending=True,
         workers=12, current_gas_buildings=1,
     )
+    assert carrier_opening_gas_cap(
+        flow_name="carrier", normal_target=4,
+        stargate_present_or_pending=False, fleet_beacon_ready=False,
+    ) == 1
+    assert carrier_opening_gas_cap(
+        flow_name="carrier", normal_target=4,
+        stargate_present_or_pending=True, fleet_beacon_ready=False,
+    ) == 2
+    assert carrier_opening_gas_cap(
+        flow_name="carrier", normal_target=6,
+        stargate_present_or_pending=True, fleet_beacon_ready=True,
+    ) == 6
 
 
 def test_frontline_static_targets_and_expand_gate():
@@ -60,13 +74,13 @@ def test_frontline_static_targets_and_expand_gate():
 
 def test_real_carrier_floor_and_direct_train():
     assert zerg_macro_carrier_floor_target(
-        opp_race="zerg", ai_build="macro", now=419.9,
+        opp_race="zerg", ai_build="macro", now=499.9,
     ) == 0
     assert zerg_macro_carrier_floor_target(
-        opp_race="zerg", ai_build="macro", now=420.0,
+        opp_race="zerg", ai_build="macro", now=500.0,
     ) == 1
     assert zerg_macro_carrier_floor_target(
-        opp_race="zerg", ai_build="macro", now=540.0,
+        opp_race="zerg", ai_build="macro", now=600.0,
     ) == 2
     assert zerg_macro_carrier_floor_target(
         opp_race="zerg", ai_build="macro", now=700.0,
@@ -80,6 +94,21 @@ def test_real_carrier_floor_and_direct_train():
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
         carriers_or_pending=3, voidrays_onfield=3,
         voidray_conversion_active=True, can_afford=True,
+    )
+    assert zerg_macro_carrier_floor_fund_active(
+        opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
+        carriers_or_pending=3, voidrays_onfield=4,
+        voidray_conversion_active=True, can_afford=False,
+    )
+    assert zerg_macro_carrier_floor_fund_active(
+        opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
+        carriers_or_pending=3, voidrays_onfield=4,
+        voidray_conversion_active=True, can_afford=True,
+    )
+    assert not zerg_macro_carrier_floor_fund_active(
+        opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
+        carriers_or_pending=4, voidrays_onfield=4,
+        voidray_conversion_active=True, can_afford=False,
     )
 
 

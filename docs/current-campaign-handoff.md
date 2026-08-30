@@ -1,18 +1,19 @@
-# VeryHard carrier / Zerg Macro 集中交接（O561 + Newkirk共驾败局闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O562有效败局修复闭环后）
 
 更新日期：2026-08-30（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O561 三项 + Newkirk共驾败局的工人/早气/前沿防御/
-  暴风侦察/真实航母/Observer闭环**。
-- 当前无正在运行的对局；工作区clean后可启动O562。
+- 最新已闭环代码：**O562 早气分段帽 + 前沿生存豁免 + 航母独占基金 +
+  Observer基金穿透 + 主舰侦察/O266口径修正**。
+- 当前无正在运行的对局；工作区clean后可启动O563。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：共驾定向 **693 passed**；完整 **977 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
+- O562：**Defeat 1300.5s**；正式累计O522-O562为40个有效样本：8胜31负1平。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -29,6 +30,18 @@
 6. 虚空屏障10/12降为6/8，全部恢复、出击、地面人口和换家门同步8。
 7. Observer cap=4；先出2个，见潜伏者/隐形威胁后取消不朽让位并补满；
    第1个跟主力，其余分散守前沿/基地。
+
+## O562结果与已落地
+
+- 正向：Gateway 72s、92s前已有气、二/三矿164.7/409.8s；第四矿持续被前沿阵地门拒绝；
+  Void Ray峰值8；Carrier破零@719.2s。
+- 失败：225/249s气552/600而首SG281s、首Tempest494.2s；512s首波时前沿仅1塔，703s
+  `(70,94)`仍1炮0电且O337返回`voidray_rebuild_fund`；Observer全局0；首暴风侦察事件0；
+  O266唯一事件25次，18/14边界仍搬2人。
+- 修复：首SG前1气/FB前2气；前沿280–780s从两矿即6炮3电并传生存豁免；阵地未成
+  两矿起禁扩；Carrier硬地板改500/600/700s的1/2/4且4V后独占攒资；340s预置Robo，
+  前2 Observer/隐形威胁穿全部基金；首暴风侦察只看主舰数；O266差值门4→8。
+- 验证：定向693 passed；完整977 passed, 1 skipped；py_compile、import smoke、diff check通过。
 
 ## O556 结果与验收
 
@@ -134,7 +147,8 @@
 
 1. 恢复Nexus健康线为8实场虚空；7虚空时先补屏障。
 2. O509保留250矿到8虚空实场；含在产8即可让O523开始主舰接力。
-3. 虚空预置目标500s后6、700s后8；航母硬地板420/540/700s为1/2/4。
+3. 虚空预置目标500s后6、700s后8；航母硬地板500/600/700s为1/2/4；4V后航母缺口
+   开独占基金，暂停普通星门消费直到Carrier成交。
 4. 700s后O519必须 **16实场主舰+8实场虚空**；15主舰或7虚空立即撤销压力。
 5. O519仅知主矿时扫理论外围矿；有多座真实基地后压真实外围。
 
@@ -211,7 +225,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## O562必须验收
+## O563必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -225,17 +239,23 @@
 8. O266不得连续每3秒重复调拨；Gateway/第一气显著早于251/254s。
 9. 9:30前前沿矿应达到至少6炮3电；阵地不足不得开四矿。
 10. 首艘Tempest应出现低风险骚扰侦察事件，并取得敌主力/经济情报。
-11. 540s附近至少2 Carrier含在产；700s后向4 Carrier恢复；Void Ray目标不超过8。
-12. 420s后形成至少2 Observer；见潜伏者后补到4且保持实场侦测。
+11. 600s附近至少2 Carrier含在产；700s后向4 Carrier恢复；Void Ray目标不超过8。
+12. 340s后启动Robo/Observer链并形成至少2 Observer；见潜伏者后补到4且保持实场侦测。
+13. 首SG前最多1气、FB完成前最多2气；225s不再出现500+气/零舰队。
+14. 280s起两矿前沿进入6炮3电目标；O337不得再返回`voidray_rebuild_fund`/
+    `primary_rebuild_fund`，512s同型首波前阵地应已成型。
+15. 4V后若Carrier低于500/600/700s地板，应出现`航母硬地板基金启动→解除→直产`链。
+16. 340s后Robo/Observer链启动；前2 Observer不得被任何基金或首塔路线挡住。
+17. 首Tempest出生后应记录低风险骚扰侦察；O266不再在18/14、19/14边界搬运。
 
-## 启动 O562
+## 启动 O563
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o562-vh-zerg-macro --replay
+  -n 1 --tag o563-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

@@ -476,6 +476,21 @@ def carrier_early_gas_allowed(
     )
 
 
+def carrier_opening_gas_cap(
+    *, flow_name: str, normal_target: int,
+    stargate_present_or_pending: bool,
+    fleet_beacon_ready: bool,
+) -> int:
+    """首星门前1气、航标完成前2气，避免早气反向饿死矿物科技链。"""
+    if flow_name != "carrier":
+        return max(0, normal_target)
+    if not stargate_present_or_pending:
+        return min(max(0, normal_target), 1)
+    if not fleet_beacon_ready:
+        return min(max(0, normal_target), 2)
+    return max(0, normal_target)
+
+
 def upgrade_tech_buildings(upgrade_ids: list, done=frozenset()) -> list:
     """升级链当前该补的科技建筑（去重保序）。
 
@@ -1065,11 +1080,11 @@ def worker_transfer_count(
     司令观察:主基农民 16+ 满载,新分矿只有 2-3 个 —— ares ResourceManager
     只给「未指派」农民派矿点,且矿线按 2/矿点封顶(主基矿线恒 ≤16,
     「超目标」永不成立 —— 首版用超额判据全程零触发,o266 实证)。
-    改**均衡化**(人类 maynard 手法):两基地矿线人数差 ≥4 → 调差额一半,
+    改**均衡化**(人类 maynard 手法):两基地矿线人数差 ≥8 → 调差额一半,
     单批 ≤max_move,不超过目标基地缺口;源基地短缺的由新训农民回填。
     """
     gap = src_workers - dst_workers
-    if gap < 4:
+    if gap < 8:
         return 0
     return min(gap // 2, max(0, dst_target - dst_workers), max_move)
 
@@ -7716,9 +7731,9 @@ def zerg_macro_carrier_floor_target(
         return 0
     if now >= 700.0:
         return 4
-    if now >= 540.0:
+    if now >= 600.0:
         return 2
-    if now >= 420.0:
+    if now >= 500.0:
         return 1
     return 0
 
@@ -7736,6 +7751,23 @@ def zerg_macro_carrier_direct_train_needed(
     return (
         target > 0 and fb_ready and carriers_or_pending < target
         and screen_ready and can_afford
+    )
+
+
+def zerg_macro_carrier_floor_fund_active(
+    *, opp_race: str, ai_build: str, now: float, fb_ready: bool,
+    carriers_or_pending: int, voidrays_onfield: int,
+    voidray_conversion_active: bool, can_afford: bool,
+) -> bool:
+    """4虚空屏障后暂停普通星门消费，为航母硬地板攒350/250。"""
+    _ = can_afford
+    target = zerg_macro_carrier_floor_target(
+        opp_race=opp_race, ai_build=ai_build, now=now,
+    )
+    screen_ready = (not voidray_conversion_active) or voidrays_onfield >= 4
+    return (
+        target > 0 and fb_ready and carriers_or_pending < target
+        and screen_ready
     )
 
 
@@ -8983,12 +9015,12 @@ def zerg_macro_next_expand_defense_blocked(
 def zerg_macro_frontline_defense_targets(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
     defense_weight: float, enemy_ground_supply: float = 0.0,
-    start_at: float = 360.0, end_at: float = 780.0,
+    start_at: float = 280.0, end_at: float = 780.0,
 ) -> tuple[int, int]:
     """健康三矿前12–13分钟集中加固最靠近敌方的前沿基地。"""
     active = (
         opp_race == "zerg" and ai_build == "macro"
-        and current_bases >= 3 and start_at <= now <= end_at
+        and current_bases >= 2 and start_at <= now <= end_at
         and defense_weight >= 0.5
     )
     if not active:
@@ -9006,7 +9038,7 @@ def zerg_macro_frontline_expand_blocked(
     """前沿阵地未兑现前，不在第二波窗口继续开第四矿。"""
     return (
         opp_race == "zerg" and ai_build == "macro"
-        and current_bases >= 3 and now <= 780.0
+        and current_bases >= 2 and now <= 780.0
         and cannon_target > 0
         and (
             cannons_ready_or_pending < cannon_target

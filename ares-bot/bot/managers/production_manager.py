@@ -335,6 +335,7 @@ from bot.production_plans import (
     zerg_macro_voidray_preemptive_latched,
     zerg_macro_carrier_floor_target,
     zerg_macro_carrier_direct_train_needed,
+    zerg_macro_carrier_floor_fund_active,
     zerg_macro_voidray_gas_reserve_active,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_fleet_rebuild_prefers_voidray,
@@ -381,6 +382,7 @@ from bot.production_plans import (
     gas_gated_stargate_target,
     gas_target,
     carrier_early_gas_allowed,
+    carrier_opening_gas_cap,
     forge_before_first_gateway,
     gateway_chain_after_first_zealot,
     gateway_yields_tech_slots,
@@ -628,6 +630,7 @@ class ProductionManager(Manager):
         # 人机共驾尸检:一旦见过潜伏者/其它隐形威胁即保持反隐优先。
         self._detection_threat_latched: bool = False
         self._codrive_carrier_log_ts: float = 0.0
+        self._codrive_carrier_floor_fund_active: bool = False
         self._o508_voidray_rebuild_fund_active: bool = False
         self._o523_primary_rebuild_fund_active: bool = False
         self._o517_voidray_fund_expand_override: bool = False
@@ -1127,6 +1130,63 @@ class ProductionManager(Manager):
                     f"(主舰含在产={_o523_primary_total},"
                     f"目标={zerg_macro_primary_rebuild_floor(self.ai.time)},"
                     f"屏障订单={_o508_voidrays_total})"
+                ),
+            })
+
+        _carrier_floor_target = zerg_macro_carrier_floor_target(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+        )
+        _carrier_floor_total = (
+            self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.CARRIER)
+            + cy_unit_pending(self.ai, UnitID.CARRIER)
+        )
+        _carrier_floor_void_target = zerg_macro_voidray_target(
+            visible_enemy_air=sum(
+                1 for u in self.ai.enemy_units
+                if u.is_flying and is_combat_type(u.type_id)
+            ),
+            preemptive=self._o507_voidray_preempt_armed,
+            now=self.ai.time,
+        )
+        _carrier_floor_conversion = zerg_macro_voidray_conversion_active(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            corruptor_credit=self._corruptors_credited(),
+            voidrays=_o508_voidrays_onfield,
+            now=self.ai.time,
+            fleet_onfield=_o508_primary_fleet,
+            voidray_target=_carrier_floor_void_target,
+            preemptive_armed=self._o507_voidray_preempt_armed,
+        )
+        _carrier_floor_old = self._codrive_carrier_floor_fund_active
+        self._codrive_carrier_floor_fund_active = (
+            zerg_macro_carrier_floor_fund_active(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                now=self.ai.time,
+                fb_ready=any(
+                    s.is_ready
+                    for s in self.manager_mediator.get_own_structures_dict[
+                        UnitID.FLEETBEACON
+                    ]
+                ),
+                carriers_or_pending=_carrier_floor_total,
+                voidrays_onfield=_o508_voidrays_onfield,
+                voidray_conversion_active=_carrier_floor_conversion,
+                can_afford=self.ai.can_afford(UnitID.CARRIER),
+            )
+        )
+        if self._codrive_carrier_floor_fund_active != _carrier_floor_old:
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "共驾修复:航母硬地板基金"
+                    f"{'启动' if self._codrive_carrier_floor_fund_active else '解除'}"
+                    f"(航母={_carrier_floor_total}/{_carrier_floor_target},"
+                    f"虚空={_o508_voidrays_onfield},矿={self.ai.minerals:.0f},"
+                    f"气={self.ai.vespene:.0f})"
                 ),
             })
 
@@ -2041,7 +2101,9 @@ class ProductionManager(Manager):
                         fb_fund_exempt=new_base_cannon_fb_fund_exempt(
                             _exp_th.is_ready, _cn_near, _cn_if
                         ),
-                        survival_exempt=_surv_exempt,
+                        survival_exempt=(
+                            _surv_exempt or _frontline_exempt
+                        ),
                         rebalance_exempt=_rebalance_exempt,
                     )
                     # O373-①a(o372a g3 尸检):首塔(survival 豁免)派工
@@ -2249,6 +2311,7 @@ class ProductionManager(Manager):
                         UnitID.SHIELDBATTERY, _exp_th.position,
                         closest_to=_exp_th.position, critical=True,
                         max_on_route=99,
+                        survival_exempt=_frontline_exempt,
                     )
                     self.ai._events.append({
                         "t": round(self.ai.time, 1),
@@ -3301,6 +3364,12 @@ class ProductionManager(Manager):
             now=self.ai.time,
             first_fleet_seen=self._first_fleet_seen(),
         )
+        _observer_support_active = _carrier_support_active or (
+            self._flow.name == "carrier"
+            and self._opp_race == "zerg"
+            and self._ai_build == "macro"
+            and self.ai.time >= 340.0
+        )
         _carrier_support_cannon_cap_active = carrier_support_cannon_cap_active(
             flow_name=self._flow.name,
             opp_race=self._opp_race,
@@ -3389,7 +3458,7 @@ class ProductionManager(Manager):
             not _rebuild_nexus
             and not self._o381_nexus_fund_active
             and carrier_support_robo_priority(
-                active=_carrier_support_active,
+                active=_observer_support_active,
                 robo_present_or_pending=self._structure_present_or_pending(
                     UnitID.ROBOTICSFACILITY
                 ),
@@ -3662,6 +3731,8 @@ class ProductionManager(Manager):
             self._o523_primary_rebuild_fund_active, "spawn"
         ):
             _spawn_pause = "primary_rebuild_fund"
+        if self._codrive_carrier_floor_fund_active:
+            _spawn_pause = "carrier_floor_fund"
         if self._first_cannon_route_wait_active():
             _spawn_pause = "first_cannon_route_wait"
         if terran_precontact_ground_pause(
@@ -7846,7 +7917,7 @@ class ProductionManager(Manager):
             and is_combat_type(u.type_id)
         )
         _support_observer_needed = carrier_support_unit_needed(
-            active=_carrier_support_active,
+            active=_observer_support_active,
             current_or_pending=_support_observers_now,
             cap=carrier_support_unit_cap(
                 "OBSERVER", opp_race=self._opp_race, ai_build=self._ai_build
@@ -7858,6 +7929,9 @@ class ProductionManager(Manager):
             immortals=_immortals_now,
             observers=_support_observers_now,
             detection_threat=self._detection_threat_latched,
+        )
+        _observer_survival_priority = _support_observer_needed and (
+            _support_observers_now < 2 or self._detection_threat_latched
         )
         _support_voidrays_onfield = self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
@@ -7910,14 +7984,26 @@ class ProductionManager(Manager):
             ),
         )
         if (
-            not self._o381_nexus_fund_active
-            and not zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active, "support"
+            (
+                _observer_survival_priority
+                or not self._o381_nexus_fund_active
             )
-            and not zerg_macro_primary_rebuild_blocks_spending(
-                self._o523_primary_rebuild_fund_active, "support"
+            and (
+                _observer_survival_priority
+                or not zerg_macro_voidray_rebuild_blocks_spending(
+                    self._o508_voidray_rebuild_fund_active, "support"
+                )
             )
-            and not self._first_cannon_route_wait_active()
+            and (
+                _observer_survival_priority
+                or not zerg_macro_primary_rebuild_blocks_spending(
+                    self._o523_primary_rebuild_fund_active, "support"
+                )
+            )
+            and (
+                _observer_survival_priority
+                or not self._first_cannon_route_wait_active()
+            )
             and (
             _support_observer_needed
             or (_support_immortal_needed and not _voidray_gas_reserve)
@@ -8010,6 +8096,7 @@ class ProductionManager(Manager):
                 voidrays_or_pending=_direct_voidrays_total,
                 primary_or_pending=_direct_primary_total,
             )
+            and not self._codrive_carrier_floor_fund_active
         )
         if (
             self._o443_voidray_direct_active
@@ -8038,6 +8125,7 @@ class ProductionManager(Manager):
                 nexus_fund_active=self._o381_nexus_fund_active,
                 voidray_direct_active=self._o443_voidray_direct_active,
             )
+            and not self._codrive_carrier_floor_fund_active
             and self.ai.can_afford(UnitID.TEMPEST)
         ):
             for _sg in structures_dict[UnitID.STARGATE]:
@@ -14199,6 +14287,19 @@ class ProductionManager(Manager):
                 max_gas_buildings = min(max_gas_buildings, 1)
             else:
                 max_gas_buildings = 0
+        max_gas_buildings = carrier_opening_gas_cap(
+            flow_name=self._flow.name,
+            normal_target=max_gas_buildings,
+            stargate_present_or_pending=self._structure_present_or_pending(
+                UnitID.STARGATE
+            ),
+            fleet_beacon_ready=any(
+                s.is_ready
+                for s in self.manager_mediator.get_own_structures_dict[
+                    UnitID.FLEETBEACON
+                ]
+            ),
+        )
         # O124-②(o123 局1 实证):过渡期不建新气矿 —— 叉海不吃气,
         # 每个气矿 75-150 矿是 forge/GW/叉的钱;退出后自动恢复
         # O187:Zerg Timing/Rush 例外 —— 舰队科技(Stargate/FleetBeacon)需要气,

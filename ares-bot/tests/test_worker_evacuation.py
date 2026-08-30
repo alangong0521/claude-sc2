@@ -49,11 +49,12 @@ class TestWorkerLastStand(unittest.TestCase):
     def test_transfer_count_hysteresis(self):
         # O266(均衡化判据):主基 16 满 / 新矿 3 → 差 13,调 min(6,缺口13,4)=4
         self.assertEqual(worker_transfer_count(16, 16, 3, 16), 4)
-        # 差 <4 不调(防往返)
+        # 差 <8 不调(人机共驾尸检:18/14边界不再反复搬2人)
         self.assertEqual(worker_transfer_count(16, 16, 13, 16), 0)
         self.assertEqual(worker_transfer_count(16, 16, 14, 16), 0)
-        # 差额一半与缺口取小:差 4 → 半差 2(缺口 4 不封顶)
-        self.assertEqual(worker_transfer_count(16, 16, 12, 16), 2)
+        self.assertEqual(worker_transfer_count(16, 16, 12, 16), 0)
+        # 差8才调，差额一半与缺口取小
+        self.assertEqual(worker_transfer_count(16, 16, 8, 16), 4)
         # 均衡点不调
         self.assertEqual(worker_transfer_count(16, 16, 16, 16), 0)
         # 源更少不调

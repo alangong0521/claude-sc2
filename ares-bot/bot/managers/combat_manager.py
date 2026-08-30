@@ -2005,7 +2005,7 @@ class CombatManager(Manager):
         if carrier_tempest_scout_harass_active(
             flow_name=self._flow.name,
             explicit_stance=order.get("stance") is not None,
-            rally_holding=_rally_holding,
+            rally_holding=(0 < _fleet_now < _rally),
             tempests=_tempest_count,
             base_threat=(hot_all is not None or _intruder is not None),
             air_recall=(

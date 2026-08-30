@@ -87,6 +87,44 @@
 - **详细材料**：`docs/codrive-newkirk-2026-08-30-autopsy.md` 与 `docs/codrive-newkirk-2026-08-30-optimization-list.md`。
 - **状态**：代码闭环完成，等待下一局逐项实场验收。
 
+## O562 Zerg Macro 第一百四十九轮（Defeat 1300.5s；新硬地板仍被旧基金内部闸覆盖）
+
+- 正式 headless 有效 **Defeat 1300.5s**，无运行错误；证据、完整state、run.log与录像在
+  `ares-bot/bench/o562-vh-zerg-macro/game_01/`。正式累计O522–O562为40个有效样本：
+  8胜31负1平。
+- Newkirk第一批修复的正向验收：Gateway 251→72s；第一气在92s前已开始采集；二/三矿
+  164.7/409.8s；第四矿被“前沿阵地未成”门持续拒绝；Void Ray峰值8，没有恢复10/12过量。
+- 但早气矫枉过正：225s气552、249s气600，首Stargate直到281s，首Tempest 494.2s。
+  首星门前多气矿把矿物抽走，科技链虽比Newkirk早，仍未把时间优势兑现成首舰。
+- 第一波512.3s到达时，两处被抄矿均只有1塔；703s前沿 `(70,94)` 仍1炮0电，日志明确
+  `O337 ... 派工=voidray_rebuild_fund`。外层已允许前沿缺口，`_dispatch_structure`内部
+  仍按普通塔返回基金拒绝，说明`rebalance_exempt`不足以穿透生存资金闸。
+- Carrier终于破零但首艘719.2s才出现，未兑现500/600/700s的1/2/4地板；原因是直接点单
+  仍要求当帧自然攒够350/250，普通Tempest/Void Ray生产持续先花。Observer全局0：机械台
+  已有，但前2个观察者仍被O508/O523 support基金和首塔路线等待挡住。
+- 首暴风侦察事件为0：`carrier_tempest_scout_harass_active`读全军集结态，6个Zealot提前把
+  `_own_army_count`顶过动态rally阈值；应只读主舰数量。
+- O266唯一事件25次：在途承诺已消除连续3秒无限抽工，但18/14、19/14边界仍每12–21s搬2人，
+  属于过度再平衡；差值门4需收紧到8。
+- 决定性战损：512–599s首波反复撤矿；732/750s第二波再压；763s掉到两矿，920s全局仅1塔；
+  1040s单矿，1145–1157s主舰7→0，1300.5s基地全失离场。
+
+### O562 已落地（有效败局的5项优化）
+
+1. **carrier开局气矿分阶段封顶**：首Stargate实体/在途前最多1气，Stargate后至FleetBeacon
+   完成最多2气，航标完成才恢复每基地双气；保留早气但不再600气/零舰队。
+2. **前沿阵地升为生存级投资并前移到两矿阶段**：目标窗280–780s、两矿即开始6炮3电；
+   40+敌军抬8炮4电。炮塔/电池派工传`survival_exempt`，穿透O508/O523和内部资金闸；
+   两矿起阵地未成也禁止继续扩张。
+3. **航母硬地板独占基金**：阈值改500/600/700s的1/2/4艘；虚空转换期先4V，再暂停普通
+   SpawnController、O443直产和O523直产，攒够350/250后直接点Carrier。
+4. **Observer生存优先**：340s起单独预置Robo，不提前整套高模科技；前2个Observer或已见
+   隐形威胁时穿过Nexus/O508/O523/首塔路线基金，之后再按“不朽<3”让位，目标仍4个。
+5. **侦察与调拨口径修正**：首暴风侦察只看主舰集结数，不被地面兵虚抬；O266调拨差值门
+   4→8，18/14等边界不再持续跨矿搬运。
+6. 定向 **693 passed**；完整 **977 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间
