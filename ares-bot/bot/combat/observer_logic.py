@@ -38,3 +38,13 @@ def observer_should_scout_expansions(
         and visible_threats == 0
         and known_enemy_bases < known_target
     )
+
+
+def observer_reserve_anchor(
+    *, slot: int, base_anchors: list[tuple[float, float]],
+    fallback: tuple[float, float],
+) -> tuple[float, float]:
+    """多观察者分散驻守：slot1+依次覆盖前沿/后方基地，避免扎堆同死。"""
+    if slot <= 0 or not base_anchors:
+        return fallback
+    return base_anchors[(slot - 1) % len(base_anchors)]

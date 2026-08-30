@@ -44,14 +44,14 @@ def carrier_support_unit_cap(
     opp_race: str,
     ai_build: str,
 ) -> int:
-    """O435 支援兵种帽：高模3、观察者1；不朽仅地面重甲墙出2。"""
+    """O435 支援兵种帽：高模3；观察者按战损冗余维持3–4个。"""
     if (opp_race, ai_build) not in _CARRIER_SUPPORT_MATCHUPS:
         return 0
     name = str(unit_name).strip().upper()
     if name == "HIGHTEMPLAR":
         return 3
     if name == "OBSERVER":
-        return 1
+        return 4 if (opp_race, ai_build) == ("zerg", "macro") else 3
     if name == "IMMORTAL" and opp_race == "zerg" and ai_build == "macro":
         return 2
     return 0
@@ -91,12 +91,17 @@ def carrier_support_robo_priority(
 
 def zerg_macro_observer_yields_to_immortals(
     *, opp_race: str, ai_build: str, now: float, immortals: int,
+    observers: int = 0, detection_threat: bool = False,
     min_time: float = 420.0, immortal_floor: int = 3,
+    observer_floor: int = 2,
 ) -> bool:
-    """O474:首波期先出3不朽再出观察者，避免侦测单位占机械台队列。"""
+    """首批2个观察者优先；无隐形威胁时才让位3不朽。"""
     return (
         opp_race == "zerg" and ai_build == "macro"
-        and now >= min_time and immortals < immortal_floor
+        and now >= min_time
+        and not detection_threat
+        and observers >= observer_floor
+        and immortals < immortal_floor
     )
 
 
@@ -456,6 +461,19 @@ def gas_target(
     if not has_production:
         return min(opener, per_base * ready_townhalls)
     return per_base * ready_townhalls
+
+
+def carrier_early_gas_allowed(
+    *, flow_name: str, gateway_present_or_pending: bool,
+    workers: int, current_gas_buildings: int, worker_floor: int = 12,
+) -> bool:
+    """carrier 第一气不等待 Cybercore 已经排队。"""
+    return (
+        flow_name == "carrier"
+        and gateway_present_or_pending
+        and workers >= worker_floor
+        and current_gas_buildings <= 0
+    )
 
 
 def upgrade_tech_buildings(upgrade_ids: list, done=frozenset()) -> list:
@@ -1054,6 +1072,16 @@ def worker_transfer_count(
     if gap < 4:
         return 0
     return min(gap // 2, max(0, dst_target - dst_workers), max_move)
+
+
+def worker_transfer_effective_count(
+    current_workers: int, *, incoming: int = 0, outgoing: int = 0,
+) -> int:
+    """把 O266 尚未到账的调拨承诺计入矿线人数，防连续超调。"""
+    return max(
+        0,
+        int(current_workers) + max(0, int(incoming)) - max(0, int(outgoing)),
+    )
 
 
 def worker_last_stand(
@@ -2025,6 +2053,21 @@ def carrier_rally_against_aa(
     return carrier_count < gate
 
 
+def carrier_tempest_scout_harass_active(
+    *, flow_name: str, explicit_stance: bool, rally_holding: bool,
+    tempests: int, base_threat: bool, air_recall: bool,
+) -> bool:
+    """首艘暴风在集结期低风险前出侦察，而非16舰前全程缩家。"""
+    return (
+        flow_name == "carrier"
+        and not explicit_stance
+        and rally_holding
+        and tempests > 0
+        and not base_threat
+        and not air_recall
+    )
+
+
 def carrier_push_fleet_floor(
     opp_race: str,
     ai_build: str,
@@ -2032,7 +2075,7 @@ def carrier_push_fleet_floor(
     default_floor: int = 5,
     zerg_macro_floor: int = 16,
     screened_floor: int = 16,
-    voidray_screen: int = 10,
+    voidray_screen: int = 8,
 ) -> int:
     """O420/O515:Macro通用门恒16；14主舰只走独立严格屏障压力窗。"""
     if opp_race == "zerg" and ai_build == "macro":
@@ -7625,9 +7668,9 @@ def zerg_macro_voidray_direct_train_needed(
 
 def zerg_macro_late_screen_yields_to_primary(
     *, voidrays_or_pending: int, primary_or_pending: int,
-    healthy_screen_floor: int = 10, primary_floor: int = 8,
+    healthy_screen_floor: int = 8, primary_floor: int = 8,
 ) -> bool:
-    """O534:先10虚空；主舰未8时11/12虚空暂让位，再接力补屏障。"""
+    """先8虚空；主舰未8时屏障暂让位，再接力补主舰。"""
     return (
         voidrays_or_pending >= healthy_screen_floor
         and primary_or_pending < primary_floor
@@ -7636,11 +7679,11 @@ def zerg_macro_late_screen_yields_to_primary(
 
 def zerg_macro_voidray_target(
     *, visible_enemy_air: int, preemptive: bool = False, base_target: int = 4,
-    now: float = 0.0, high_air_trigger: int = 8, high_target: int = 10,
-    late_preempt_at: float = 700.0, late_target: int = 12,
-    max_target: int = 12,
+    now: float = 0.0, high_air_trigger: int = 8, high_target: int = 6,
+    late_preempt_at: float = 700.0, late_target: int = 8,
+    max_target: int = 8,
 ) -> int:
-    """O457/O483/O515/O530/O532:预置10，700s后提前补到12虚空。"""
+    """反腐化屏障预置6，700s后8；给航母与Observer留产能。"""
     if visible_enemy_air >= high_air_trigger:
         return min(max_target, max(high_target, visible_enemy_air))
     if preemptive and now >= late_preempt_at:
@@ -7662,6 +7705,37 @@ def zerg_macro_voidray_preemptive_latched(
     """O507:预置门一旦500s/3主舰武装，主舰战损后不再自行关闭。"""
     return was_armed or zerg_macro_voidray_preemptive_active(
         now=now, fleet_onfield=fleet_onfield
+    )
+
+
+def zerg_macro_carrier_floor_target(
+    *, opp_race: str, ai_build: str, now: float,
+) -> int:
+    """真实 carrier 编成硬地板：首舰期1、两波前2、后期4。"""
+    if (opp_race, ai_build) != ("zerg", "macro"):
+        return 0
+    if now >= 700.0:
+        return 4
+    if now >= 540.0:
+        return 2
+    if now >= 420.0:
+        return 1
+    return 0
+
+
+def zerg_macro_carrier_direct_train_needed(
+    *, opp_race: str, ai_build: str, now: float, fb_ready: bool,
+    carriers_or_pending: int, voidrays_onfield: int,
+    voidray_conversion_active: bool, can_afford: bool,
+) -> bool:
+    """Macro航母直产兜底；转换期至少4虚空后恢复航母。"""
+    target = zerg_macro_carrier_floor_target(
+        opp_race=opp_race, ai_build=ai_build, now=now,
+    )
+    screen_ready = (not voidray_conversion_active) or voidrays_onfield >= 4
+    return (
+        target > 0 and fb_ready and carriers_or_pending < target
+        and screen_ready and can_afford
     )
 
 
@@ -7692,7 +7766,7 @@ def zerg_macro_conversion_suppresses_primary(
     voidrays_onfield: int = 99,
     corruptor_credit: int = 0,
     tempest_floor: int = 8,
-    voidray_rebuild_floor: int = 10,
+    voidray_rebuild_floor: int = 8,
 ) -> bool:
     """O442/O472/O505:正常保8暴风；腐化战损后先重建8虚空屏障。
 
@@ -7714,7 +7788,7 @@ def zerg_macro_fleet_rebuild_prefers_voidray(
     ai_build: str,
     preemptive_armed: bool,
     voidrays_onfield: int,
-    voidray_floor: int = 10,
+    voidray_floor: int = 8,
 ) -> bool:
     """O507:Macro断档看门狗在已武装预置下先恢复虚空屏障。"""
     return (
@@ -7735,9 +7809,9 @@ def zerg_macro_voidray_rebuild_fund_active(
     voidrays_onfield: int,
     min_peak: int = 3,
     primary_collapse: int = 3,
-    voidray_floor: int = 10,
+    voidray_floor: int = 8,
 ) -> bool:
-    """O508/O509/O515/O526:硬留250矿到10虚空实场，在产不提前成交。
+    """O508/O509/O515/O526:硬留250矿到8虚空实场，在产不提前成交。
 
     O509在主舰仍5、虚空已0的1201-1350s继续补地面，直到主舰跌2才
     开基金，首虚空1443s才成交。屏障缺口本身就是基金条件，不再等
@@ -7789,9 +7863,9 @@ def zerg_macro_primary_rebuild_floor(
 
 
 def zerg_macro_voidray_screen_orders_committed(
-    voidrays_or_pending: int, screen_floor: int = 10
+    voidrays_or_pending: int, screen_floor: int = 8
 ) -> bool:
-    """O526:虚空实场未满前，10个已锁订单即可开始主舰接力。"""
+    """虚空实场未满前，8个已锁订单即可开始主舰接力。"""
     return voidrays_or_pending >= screen_floor
 
 
@@ -7816,7 +7890,7 @@ def zerg_macro_primary_rebuild_fund_active(
     voidrays_or_pending: int,
     primary_or_pending: int,
     now: float = 0.0,
-    healthy_voidray_floor: int = 10,
+    healthy_voidray_floor: int = 8,
     primary_floor: int | None = None,
 ) -> bool:
     """O523/O524/O526/O544:屏障订单锁满后恢复到动态主舰线。"""
@@ -7869,7 +7943,7 @@ def zerg_macro_voidray_fund_expand_due(
     reserve: float = 250.0,
     nexus_cost: float = 400.0,
     voidray_gas_cost: float = 150.0,
-    healthy_voidray_floor: int = 10,
+    healthy_voidray_floor: int = 8,
     recovery_cap: int = 4,
     min_local_cannons: int = 1,
     defense_gate_bases: int = 3,
@@ -7941,7 +8015,7 @@ def zerg_macro_voidray_rebuild_mineral_reserve(
     voidray_reserve: float = 250.0,
     nexus_reserve: float = 400.0,
     voidray_gas_cost: float = 150.0,
-    healthy_voidray_floor: int = 10,
+    healthy_voidray_floor: int = 8,
     recovery_cap: int = 4,
 ) -> float:
     """O511:气枯且还能扩矿时，屏障基金临时改攒400 Nexus。"""
@@ -8003,9 +8077,9 @@ def zerg_macro_late_fleet_blocks_ground(
     *, opp_race: str, ai_build: str, now: float,
     primary_onfield: int, voidrays_onfield: int,
     late_at: float = 700.0, primary_floor: int = 16,
-    screen_floor: int = 12,
+    screen_floor: int = 8,
 ) -> bool:
-    """O544/O552:16主舰或12实场虚空任一未满时，地面不得填人口。"""
+    """16主舰或8实场虚空任一未满时，地面不得填人口。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
@@ -8906,6 +8980,41 @@ def zerg_macro_next_expand_defense_blocked(
     )
 
 
+def zerg_macro_frontline_defense_targets(
+    *, opp_race: str, ai_build: str, now: float, current_bases: int,
+    defense_weight: float, enemy_ground_supply: float = 0.0,
+    start_at: float = 360.0, end_at: float = 780.0,
+) -> tuple[int, int]:
+    """健康三矿前12–13分钟集中加固最靠近敌方的前沿基地。"""
+    active = (
+        opp_race == "zerg" and ai_build == "macro"
+        and current_bases >= 3 and start_at <= now <= end_at
+        and defense_weight >= 0.5
+    )
+    if not active:
+        return 0, 0
+    if enemy_ground_supply >= 40.0:
+        return 8, 4
+    return 6, 3
+
+
+def zerg_macro_frontline_expand_blocked(
+    *, opp_race: str, ai_build: str, now: float, current_bases: int,
+    cannons_ready_or_pending: int, batteries_ready_or_pending: int,
+    cannon_target: int, battery_target: int,
+) -> bool:
+    """前沿阵地未兑现前，不在第二波窗口继续开第四矿。"""
+    return (
+        opp_race == "zerg" and ai_build == "macro"
+        and current_bases >= 3 and now <= 780.0
+        and cannon_target > 0
+        and (
+            cannons_ready_or_pending < cannon_target
+            or batteries_ready_or_pending < battery_target
+        )
+    )
+
+
 def terran_macro_fourth_blocked(
     *,
     opp_race: str,
@@ -9052,9 +9161,9 @@ def zerg_macro_screened_pressure_window(
     min_primary: int = 14,
     late_primary_at: float = 700.0,
     late_min_primary: int = 16,
-    min_voidrays: int = 10,
+    min_voidrays: int = 8,
     late_screen_at: float = 700.0,
-    late_min_voidrays: int = 12,
+    late_min_voidrays: int = 8,
 ) -> bool:
     """O514/O515/O533:14主舰+实场屏障的外围压力窗。"""
     effective_voidray_floor = (
@@ -9213,7 +9322,7 @@ def economic_collapse_last_base_escape(
     viable_bases: int | None = None,
     max_bases: int = 1,
     min_primary: int = 12,
-    min_voidrays: int = 10,
+    min_voidrays: int = 8,
     max_static_cover: int = 2,
 ) -> bool:
     """O559/O561:仅剩一个有效矿区且薄掩护时停止必死守家。"""
@@ -9244,7 +9353,7 @@ def economic_collapse_viable_bases(
 def economic_collapse_last_known_base_breakout(
     *, known_enemy_bases: int, enemy_supply_credited: float,
     primary_fleet: int, voidrays_onfield: int,
-    min_primary: int = 16, min_voidrays: int = 12,
+    min_primary: int = 16, min_voidrays: int = 8,
 ) -> bool:
     """O561:敌军信用清零且只剩最后真实基地时，成型舰队突破O449召回。"""
     return (

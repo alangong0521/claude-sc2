@@ -309,6 +309,8 @@ from bot.production_plans import (
     zerg_macro_expansion_cap,
     zerg_macro_expansion_blocked,
     zerg_macro_next_expand_defense_blocked,
+    zerg_macro_frontline_defense_targets,
+    zerg_macro_frontline_expand_blocked,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -331,6 +333,8 @@ from bot.production_plans import (
     zerg_macro_voidray_target,
     zerg_macro_voidray_preemptive_active,
     zerg_macro_voidray_preemptive_latched,
+    zerg_macro_carrier_floor_target,
+    zerg_macro_carrier_direct_train_needed,
     zerg_macro_voidray_gas_reserve_active,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_fleet_rebuild_prefers_voidray,
@@ -376,6 +380,7 @@ from bot.production_plans import (
     zt_defense_at_natural,
     gas_gated_stargate_target,
     gas_target,
+    carrier_early_gas_allowed,
     forge_before_first_gateway,
     gateway_chain_after_first_zealot,
     gateway_yields_tech_slots,
@@ -620,6 +625,9 @@ class ProductionManager(Manager):
         self._o443_voidray_direct_active: bool = False
         # O507:500s/3主舰预置一旦武装，后续主舰战损/信用过期不关门。
         self._o507_voidray_preempt_armed: bool = False
+        # 人机共驾尸检:一旦见过潜伏者/其它隐形威胁即保持反隐优先。
+        self._detection_threat_latched: bool = False
+        self._codrive_carrier_log_ts: float = 0.0
         self._o508_voidray_rebuild_fund_active: bool = False
         self._o523_primary_rebuild_fund_active: bool = False
         self._o517_voidray_fund_expand_override: bool = False
@@ -1724,18 +1732,32 @@ class ProductionManager(Manager):
         # supply M&M+坦克)准点收走(O337/O363 事件全 0)。terran 全
         # build 生效;zerg timing/rush 经 expansion_defense_guard_active
         # 返回值与原门完全一致,分支内部逻辑一行未动 = zerg 行为不变。
+        _frontline_profile = self._zerg_macro_frontline_profile()
+        _frontline_deficit_active = bool(
+            _frontline_profile is not None
+            and (
+                _frontline_profile[2] < _frontline_profile[4]
+                or _frontline_profile[3] < _frontline_profile[5]
+            )
+        )
         if (
             expansion_defense_guard_active(self._opp_race, self._ai_build)
             and not self._terminal_cleanup_production_active()
-            and not zerg_macro_voidray_rebuild_blocks_spending(
-                self._o508_voidray_rebuild_fund_active,
-                "static",
-                minerals=self.ai.minerals,
-                mineral_cost=150.0,
-                reserve=self._voidray_rebuild_mineral_reserve(),
+            and (
+                _frontline_deficit_active
+                or not zerg_macro_voidray_rebuild_blocks_spending(
+                    self._o508_voidray_rebuild_fund_active,
+                    "static",
+                    minerals=self.ai.minerals,
+                    mineral_cost=150.0,
+                    reserve=self._voidray_rebuild_mineral_reserve(),
+                )
             )
-            and not zerg_macro_primary_rebuild_blocks_spending(
-                self._o523_primary_rebuild_fund_active, "static"
+            and (
+                _frontline_deficit_active
+                or not zerg_macro_primary_rebuild_blocks_spending(
+                    self._o523_primary_rebuild_fund_active, "static"
+                )
             )
         ):
             for _exp_th in self.ai.townhalls:
@@ -1790,6 +1812,28 @@ class ProductionManager(Manager):
                     )
                     else 2
                 )
+                _local_battery_target = 1
+                _frontline_exempt = bool(
+                    _frontline_profile is not None
+                    and _bk == _frontline_profile[1]
+                    and _frontline_profile[4] > 0
+                )
+                if _frontline_exempt:
+                    _local_cannon_target = max(
+                        _local_cannon_target, _frontline_profile[4]
+                    )
+                    _local_battery_target = max(
+                        _local_battery_target, _frontline_profile[5]
+                    )
+                _batt_near = sum(
+                    1
+                    for s in self.ai.structures
+                    if s.type_id == UnitID.SHIELDBATTERY
+                    and s.position.distance_to(_exp_th.position) < 12
+                )
+                _batt_if = self._in_flight_near(
+                    UnitID.SHIELDBATTERY, _exp_th.position
+                )
                 if new_base_cannon_fund_rearm_needed(
                     _bk in self._o380_cannon_funded_bases, _cn_near
                 ):
@@ -1797,7 +1841,10 @@ class ProductionManager(Manager):
                 _pylon_survival_exempt = new_base_defense_pylon_survival_ok(
                     _cn_near, _cn_if
                 )
-                if _cn_near >= _local_cannon_target:
+                if (
+                    _cn_near >= _local_cannon_target
+                    and _batt_near + _batt_if >= _local_battery_target
+                ):
                     continue
                 # O377-⑥:塔需求在节流前登记 —— 被 30s 节流跳过的
                 # 基地也算需求(forge 保底看全局 tech_not_ready 空转,
@@ -1913,15 +1960,13 @@ class ProductionManager(Manager):
                     cannons_near=_cn_near,
                     cannons_in_flight=_cn_if,
                     batteries_near=sum(
-                        1
-                        for s in self.ai.structures.ready
+                        1 for s in self.ai.structures.ready
                         if s.type_id == UnitID.SHIELDBATTERY
                         and s.position.distance_to(_exp_th.position) < 12
                     ),
-                    batteries_in_flight=self._in_flight_near(
-                        UnitID.SHIELDBATTERY, _exp_th.position
-                    ),
+                    batteries_in_flight=_batt_if,
                     cannon_target=_local_cannon_target,
+                    battery_target=_local_battery_target,
                 )
                 # O368-④c/①b:首座保命塔豁免判据先算一次(④c 告警与
                 # 下方派工的 survival_exempt 同口径;①b 破产分支暂停
@@ -1938,7 +1983,7 @@ class ProductionManager(Manager):
                         ),
                         cannons_ready_or_pending=_cn_near + _cn_if,
                     ) > 0
-                )
+                ) or _frontline_exempt
                 # O368-④c(o367 双 lane 尸检):新基地 60s 无塔健康告警
                 # —— o367a g3 二矿落成 28s 被拆、o367b g2 二矿 450s
                 # 无塔掉落/g3 三矿全程无塔实证;30s 节流只节流言,强钉
@@ -1969,8 +2014,16 @@ class ProductionManager(Manager):
                 # 豁免;o368b g2 的 25 塔/6 舰队反面教材,钱让给舰队)。
                 if (
                     _pin_cn
-                    and (not self._fb_bankrupt or _surv_exempt)
-                    and (not self._o369_cannon_freeze or _surv_exempt)
+                    and (
+                        not self._fb_bankrupt
+                        or _surv_exempt
+                        or _frontline_exempt
+                    )
+                    and (
+                        not self._o369_cannon_freeze
+                        or _surv_exempt
+                        or _frontline_exempt
+                    )
                 ):
                     self._o363_base_def_last[_bk] = self.ai.time
                     # O345-①:塔钉同病 —— 主基在途塔把分矿塔恒挡 taken,
@@ -2186,7 +2239,9 @@ class ProductionManager(Manager):
                         self._o364_anchor_last.pop(_bk, None)
                 # O368-①b:FB 破产分支暂停 O363 电池钉点(100 矿/颗,
                 # 非保命支出;保命塔豁免只盖塔不盖电池)。
-                if _pin_batt and not self._fb_bankrupt:
+                if _pin_batt and (
+                    not self._fb_bankrupt or _frontline_exempt
+                ):
                     # O363-①:电池同钉(fb_fund 同款 critical 钉点通道);
                     # 无电时 no_placement,下轮补电落成后重钉(30s 节流)
                     self._o363_base_def_last[_bk] = self.ai.time
@@ -5516,6 +5571,16 @@ class ProductionManager(Manager):
                             target=_exp_cannons,
                             defense_weight=_exp_defense_weight,
                         )
+                        _front_battery_target = 0
+                        if (
+                            _frontline_profile is not None
+                            and _reg_key == _frontline_profile[1]
+                            and _frontline_profile[4] > 0
+                        ):
+                            _exp_cannons = max(
+                                _exp_cannons, _frontline_profile[4]
+                            )
+                            _front_battery_target = _frontline_profile[5]
                         _exp_if = self._in_flight_near(
                             UnitID.PHOTONCANNON, th.position
                         )
@@ -5629,13 +5694,16 @@ class ProductionManager(Manager):
                                 find_alternative=True,
                             )
                         )
-                        if _batt_psd:
+                        if _batt_psd or _front_battery_target > 0:
                             self.ai.register_behavior(
                                 BuildStructure(
                                     bloc, UnitID.SHIELDBATTERY,
                                     max_on_route=1,
                                     static_defence=False,
-                                    to_count_per_base=batt,
+                                    to_count_per_base=max(
+                                        batt if _batt_psd else 0,
+                                        _front_battery_target,
+                                    ),
                                     closest_to=(
                                         _pyl2.position if (_pyl2 := next(
                                             (s for s in self.ai.structures.ready
@@ -6740,6 +6808,76 @@ class ProductionManager(Manager):
                     f"(左{self.ai.supply_left:.0f},自救电={_prc_ms})"
                 ),
             })
+        # Newkirk 人机共驾尸检：Zerg Macro 原来没有 O239/O364 的航母
+        # 直产兜底，freeflow 的高优先暴风 + 10/12虚空屏障把 Carrier
+        # 永久饿成0。首舰期/两波前/后期分别硬保1/2/4艘真实航母；
+        # 虚空转换期先有4艘屏障再接力，避免完全裸对腐化。
+        _codrive_carriers = (
+            self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.CARRIER)
+            + cy_unit_pending(self.ai, UnitID.CARRIER)
+        )
+        _codrive_voids = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
+        _codrive_primary = (
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
+            )
+            + self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            )
+        )
+        _codrive_void_target = zerg_macro_voidray_target(
+            visible_enemy_air=sum(
+                1 for u in self.ai.enemy_units
+                if u.is_flying and is_combat_type(u.type_id)
+            ),
+            preemptive=self._o507_voidray_preempt_armed,
+            now=self.ai.time,
+        )
+        _codrive_void_conversion = zerg_macro_voidray_conversion_active(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            corruptor_credit=self._corruptors_credited(),
+            voidrays=_codrive_voids,
+            now=self.ai.time,
+            fleet_onfield=_codrive_primary,
+            voidray_target=_codrive_void_target,
+            preemptive_armed=self._o507_voidray_preempt_armed,
+        )
+        if (
+            zerg_macro_carrier_direct_train_needed(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                now=self.ai.time,
+                fb_ready=self._fb_entities_now > 0,
+                carriers_or_pending=_codrive_carriers,
+                voidrays_onfield=_codrive_voids,
+                voidray_conversion_active=_codrive_void_conversion,
+                can_afford=self.ai.can_afford(UnitID.CARRIER),
+            )
+            and not self._ms_window
+            and not self._o364_nexus_fund_hold()
+        ):
+            for _sg in self.manager_mediator.get_own_structures_dict[
+                UnitID.STARGATE
+            ]:
+                if _sg.is_ready and _sg.is_idle:
+                    _sg.train(UnitID.CARRIER)
+                    if event_throttle_ok(
+                        self.ai.time, self._codrive_carrier_log_ts, 30.0
+                    ):
+                        self._codrive_carrier_log_ts = self.ai.time
+                        self.ai._events.append({
+                            "t": round(self.ai.time, 1),
+                            "msg": (
+                                "共驾修复:航母硬地板直产"
+                                f"(航母={_codrive_carriers}/"
+                                f"{zerg_macro_carrier_floor_target(opp_race=self._opp_race, ai_build=self._ai_build, now=self.ai.time)},"
+                                f"虚空={_codrive_voids})"
+                            ),
+                        })
+                    break
         # O239(o237 多局尸检):气烂 ≥700 而矿恒 <100 的局,暴风(250 矿)产不动,
         # 舰队 6-9 艘打不赢 60-90 supply 地面波。航母拦截机吸火+本体远程,
         # vs 无对空地面是质变(胜局均有 3-4 航母混编)。气烂且 FB 在时,
@@ -7685,6 +7823,18 @@ class ProductionManager(Manager):
             self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.IMMORTAL)
             + cy_unit_pending(self.ai, UnitID.IMMORTAL)
         )
+        if any(
+            u.type_id in {
+                UnitID.LURKERMP,
+                UnitID.LURKERMPBURROWED,
+                UnitID.WIDOWMINE,
+                UnitID.WIDOWMINEBURROWED,
+                UnitID.DARKTEMPLAR,
+                UnitID.BANSHEE,
+            }
+            for u in self.ai.enemy_units
+        ):
+            self._detection_threat_latched = True
         _support_observers_now = (
             self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.OBSERVER)
             + cy_unit_pending(self.ai, UnitID.OBSERVER)
@@ -7706,6 +7856,8 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
             immortals=_immortals_now,
+            observers=_support_observers_now,
+            detection_threat=self._detection_threat_latched,
         )
         _support_voidrays_onfield = self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
@@ -11801,10 +11953,83 @@ class ProductionManager(Manager):
             enemy_supply_credited=float(self._enemy_army_supply_credited()),
         )
 
+    def _zerg_macro_frontline_profile(self):
+        """返回最靠近敌方的健康分矿及其塔电池承诺/目标。"""
+        if not (self._opp_race == "zerg" and self._ai_build == "macro"):
+            return None
+        focus = self.ai.focused_enemy_start()
+        candidates = [
+            th for th in self.ai.townhalls
+            if th.position.distance_to(self.ai.start_location) > 5.0
+            and self._mining_defense_weight_at(
+                th.position, include_unready_bases=True
+            ) >= 0.5
+        ]
+        if not candidates:
+            return None
+        front = min(candidates, key=lambda th: th.position.distance_to(focus))
+        weight = self._mining_defense_weight_at(
+            front.position, include_unready_bases=True
+        )
+        cannon_target, battery_target = zerg_macro_frontline_defense_targets(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            current_bases=self.ai.townhalls.amount,
+            defense_weight=weight,
+            enemy_ground_supply=float(self._visible_enemy_army_supply()),
+        )
+        cannons = sum(
+            1 for s in self.ai.structures
+            if s.type_id == UnitID.PHOTONCANNON
+            and s.position.distance_to(front.position) < 12.0
+        ) + self._in_flight_near(UnitID.PHOTONCANNON, front.position)
+        batteries = sum(
+            1 for s in self.ai.structures
+            if s.type_id == UnitID.SHIELDBATTERY
+            and s.position.distance_to(front.position) < 12.0
+        ) + self._in_flight_near(UnitID.SHIELDBATTERY, front.position)
+        return (
+            front,
+            (round(front.position.x), round(front.position.y)),
+            cannons,
+            batteries,
+            cannon_target,
+            battery_target,
+        )
+
     def _want_dynamic_expand(self) -> bool:
         """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
         E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
         self._zt_pocket_expand_debug()  # O283d:激活判据节流记账(排查期)
+        _frontline = self._zerg_macro_frontline_profile()
+        if _frontline is not None and zerg_macro_frontline_expand_blocked(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            now=self.ai.time,
+            current_bases=self.ai.townhalls.amount,
+            cannons_ready_or_pending=_frontline[2],
+            batteries_ready_or_pending=_frontline[3],
+            cannon_target=_frontline[4],
+            battery_target=_frontline[5],
+        ):
+            self._o517_voidray_fund_expand_override = False
+            self._o520_voidray_fund_expand_target_bases = None
+            if event_throttle_ok(
+                self.ai.time,
+                getattr(self, "_codrive_front_expand_log_ts", -9999.0),
+                30.0,
+            ):
+                self._codrive_front_expand_log_ts = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "共驾修复:前沿阵地未成暂停扩张"
+                        f"(基地={_frontline[1]},炮={_frontline[2]}/{_frontline[4]},"
+                        f"电={_frontline[3]}/{_frontline[5]})"
+                    ),
+                })
+            return False
         _o510_max_bases = (
             self._flow.auto_expand.max_bases
             if self._flow.auto_expand is not None
@@ -13946,7 +14171,10 @@ class ProductionManager(Manager):
         # pylon/gate/cyber 节奏;农民<12 且兵营未好前不开气,把矿留给建筑和农民。
         # ⚠️ structures_dict 是 defaultdict,只要被访问过 key 就会存在,
         # 所以不能用 `UnitID.GATEWAY in structures_dict`,要用 len>0 判断。
-        _have_gateway = len(structures_dict.get(UnitID.GATEWAY, [])) > 0
+        _gateway_present_or_pending = self._structure_present_or_pending(
+            UnitID.GATEWAY
+        )
+        _have_gateway = _gateway_present_or_pending
         if _have_gateway:
             max_gas_buildings = 2 * self.ai.townhalls.ready.amount
         else:
@@ -13957,7 +14185,17 @@ class ProductionManager(Manager):
         # 把 75 矿和农民彻底留给 Pylon/Gateway/Cybercore;Cybercore 排队/就绪后
         # 才允许 1 气，为 Stargate 蓄气但不抢科技链资金。
         if self._early_core_missing:
-            if self._structure_present_or_pending(UnitID.CYBERNETICSCORE):
+            if carrier_early_gas_allowed(
+                flow_name=self._flow.name,
+                gateway_present_or_pending=_gateway_present_or_pending,
+                workers=self.ai.supply_workers,
+                current_gas_buildings=(
+                    self.ai.gas_buildings.amount
+                    + building_counter[UnitID.ASSIMILATOR]
+                ),
+            ):
+                max_gas_buildings = 1
+            elif self._structure_present_or_pending(UnitID.CYBERNETICSCORE):
                 max_gas_buildings = min(max_gas_buildings, 1)
             else:
                 max_gas_buildings = 0
@@ -15232,13 +15470,14 @@ class ProductionManager(Manager):
             return
         if getattr(self, "_o324_runner_stalled", False):
             return
+        opening = getattr(bor, "chosen_opening", "")
         if not build_runner_step_stalled(
             build_completed=bor.build_completed,
             stalled_age=self.ai.time - since,
+            timeout=120.0 if opening == "CarrierOpener" else 45.0,
         ):
             return
         self._o324_runner_stalled = True
-        opening = getattr(bor, "chosen_opening", "")
         if opening == "CarrierOpener":
             bor.set_build_completed()
             msg = (

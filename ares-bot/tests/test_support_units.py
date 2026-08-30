@@ -4,6 +4,7 @@ from bot.combat.immortal_logic import immortal_target_key, immortal_wounded
 from bot.combat.observer_logic import (
     observer_anchor,
     observer_in_danger,
+    observer_reserve_anchor,
     observer_should_scout_expansions,
 )
 from bot.combat.templar_logic import (
@@ -62,7 +63,10 @@ def test_support_caps_are_matchup_specific():
     ) == 3
     assert carrier_support_unit_cap(
         "OBSERVER", opp_race="terran", ai_build="air"
-    ) == 1
+    ) == 3
+    assert carrier_support_unit_cap(
+        "OBSERVER", opp_race="zerg", ai_build="macro"
+    ) == 4
     assert carrier_support_unit_cap(
         "IMMORTAL", opp_race="zerg", ai_build="macro"
     ) == 2
@@ -157,6 +161,12 @@ def test_observer_stays_leashed_and_avoids_air_threats():
     assert not observer_should_scout_expansions(
         now=900.0, visible_threats=1, known_enemy_bases=1
     )
+    assert observer_reserve_anchor(
+        slot=1, base_anchors=[(1.0, 1.0), (2.0, 2.0)], fallback=(9.0, 9.0)
+    ) == (1.0, 1.0)
+    assert observer_reserve_anchor(
+        slot=3, base_anchors=[(1.0, 1.0), (2.0, 2.0)], fallback=(9.0, 9.0)
+    ) == (1.0, 1.0)
 
 
 def test_support_cannon_cap_and_spent_templar_archon_morph():

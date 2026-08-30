@@ -102,6 +102,11 @@ class TempestOffensive(BaseUnit):
             "attack_target" in kwargs
         ), "No value for scout_target was passed into kwargs."
         attack_target = kwargs["attack_target"]
+        scout_harass_target = kwargs.get("scout_harass_target")
+        scout_harass_tag = (
+            min(units, key=lambda u: u.tag).tag
+            if scout_harass_target is not None and units else None
+        )
         focus = kwargs.get("focus")          # ③焦点
         maneuver = kwargs.get("maneuver")    # ④机动意图
         # O65(o64 game_01 实证):推进承诺(闸全开)→ 行军模式 —— 不追 15 格内的
@@ -162,6 +167,10 @@ class TempestOffensive(BaseUnit):
 
         for unit in units:
             offensive_maneuver: CombatManeuver = CombatManeuver()
+            movement_target = (
+                scout_harass_target
+                if unit.tag == scout_harass_tag else attack_target
+            )
 
             enemy_near_tempest: Units = everything_near_tempests[unit.tag].filter(
                 lambda u: not u.is_memory
@@ -275,7 +284,7 @@ class TempestOffensive(BaseUnit):
                     )
                 else:
                     offensive_maneuver.add(
-                        PathUnitToTarget(unit, self.mediator.get_air_grid, attack_target)
+                        PathUnitToTarget(unit, self.mediator.get_air_grid, movement_target)
                     )
             elif len(in_attack_range) > 0:
                 # 射程内有敌：按③焦点选目标点杀（埋伏时也照打进了范围的）
@@ -294,7 +303,7 @@ class TempestOffensive(BaseUnit):
                 )
             else:
                 offensive_maneuver.add(
-                    PathUnitToTarget(unit, self.mediator.get_air_grid, attack_target)
+                    PathUnitToTarget(unit, self.mediator.get_air_grid, movement_target)
                 )
 
             self.ai.register_behavior(offensive_maneuver)

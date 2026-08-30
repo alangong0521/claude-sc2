@@ -2876,9 +2876,15 @@ class TestO94FirstWaveDefense(unittest.TestCase):
         )
         self.assertTrue(zerg_macro_observer_yields_to_immortals(
             opp_race="zerg", ai_build="macro", now=490.0, immortals=2,
+            observers=2,
         ))
         self.assertFalse(zerg_macro_observer_yields_to_immortals(
-            opp_race="zerg", ai_build="macro", now=490.0, immortals=3,
+            opp_race="zerg", ai_build="macro", now=490.0, immortals=2,
+            observers=1,
+        ))
+        self.assertFalse(zerg_macro_observer_yields_to_immortals(
+            opp_race="zerg", ai_build="macro", now=490.0, immortals=2,
+            observers=2, detection_threat=True,
         ))
         self.assertTrue(zerg_macro_templar_yields_to_immortals(
             opp_race="zerg", ai_build="macro", now=650.0, immortals=3,
@@ -7789,13 +7795,13 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertTrue(zerg_macro_late_screen_yields_to_primary(
-            voidrays_or_pending=10, primary_or_pending=7,
+            voidrays_or_pending=8, primary_or_pending=7,
         ))
         self.assertFalse(zerg_macro_late_screen_yields_to_primary(
-            voidrays_or_pending=9, primary_or_pending=7,
+            voidrays_or_pending=7, primary_or_pending=7,
         ))
         self.assertFalse(zerg_macro_late_screen_yields_to_primary(
-            voidrays_or_pending=10, primary_or_pending=8,
+            voidrays_or_pending=8, primary_or_pending=8,
         ))
         self.assertTrue(
             zerg_macro_voidray_direct_train_needed(
@@ -7810,19 +7816,19 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=7), 4)
-        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 10)
-        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=15), 12)
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=8), 8)
+        self.assertEqual(zerg_macro_voidray_target(visible_enemy_air=15), 8)
         self.assertEqual(zerg_macro_voidray_target(
             visible_enemy_air=0, preemptive=True, now=699.9,
-        ), 10)
+        ), 6)
         self.assertEqual(zerg_macro_voidray_target(
             visible_enemy_air=0, preemptive=True, now=700.0,
-        ), 12)
+        ), 8)
         self.assertEqual(
             zerg_macro_voidray_target(
                 visible_enemy_air=0, preemptive=True
             ),
-            10,
+            6,
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
@@ -7956,13 +7962,13 @@ class TestO381Plans(unittest.TestCase):
         ))
         primary_rebuild = dict(
             opp_race="zerg", ai_build="macro", preemptive_armed=True,
-            voidrays_or_pending=10, primary_or_pending=4,
+            voidrays_or_pending=8, primary_or_pending=4,
         )
         self.assertTrue(zerg_macro_primary_rebuild_fund_active(
             **primary_rebuild
         ))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
-            **{**primary_rebuild, "voidrays_or_pending": 9}
+            **{**primary_rebuild, "voidrays_or_pending": 7}
         ))
         self.assertFalse(zerg_macro_primary_rebuild_fund_active(
             **{**primary_rebuild, "primary_or_pending": 14}
@@ -7994,22 +8000,22 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertTrue(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_onfield=15, voidrays_onfield=12,
+            primary_onfield=15, voidrays_onfield=8,
         ))
         self.assertFalse(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=699.9,
-            primary_onfield=15, voidrays_onfield=12,
+            primary_onfield=15, voidrays_onfield=8,
         ))
         self.assertFalse(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_onfield=16, voidrays_onfield=12,
+            primary_onfield=16, voidrays_onfield=8,
         ))
         self.assertTrue(zerg_macro_late_fleet_blocks_ground(
             opp_race="zerg", ai_build="macro", now=700.0,
-            primary_onfield=16, voidrays_onfield=11,
+            primary_onfield=16, voidrays_onfield=7,
         ))
-        self.assertTrue(zerg_macro_voidray_screen_orders_committed(10))
-        self.assertFalse(zerg_macro_voidray_screen_orders_committed(9))
+        self.assertTrue(zerg_macro_voidray_screen_orders_committed(8))
+        self.assertFalse(zerg_macro_voidray_screen_orders_committed(7))
         for spending in (
             "spawn", "ground", "static", "upgrade", "expand", "support",
             "probe", "production",
@@ -8116,7 +8122,7 @@ class TestO381Plans(unittest.TestCase):
         ), 400.0)
         self.assertFalse(zerg_macro_voidray_fund_expand_due(
             fund_active=True, current_bases=2, peak_bases=3,
-            primary_fleet_onfield=10, voidrays_onfield=9,
+            primary_fleet_onfield=10, voidrays_onfield=7,
             max_bases=4, minerals=400.0, vespene=500.0,
         ))
         self.assertTrue(zerg_macro_voidray_fund_expand_due(
@@ -8127,7 +8133,7 @@ class TestO381Plans(unittest.TestCase):
         self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
             fund_active=True, vespene=500.0, current_bases=2,
             peak_bases=3, primary_fleet_onfield=10,
-            voidrays_onfield=9, max_bases=4,
+            voidrays_onfield=7, max_bases=4,
         ), 250.0)
         self.assertEqual(zerg_macro_voidray_rebuild_mineral_reserve(
             fund_active=True, vespene=500.0, current_bases=2,
@@ -9094,7 +9100,7 @@ class TestO381Plans(unittest.TestCase):
         )
         screened = dict(
             opp_race="zerg", ai_build="macro", now=1500.0,
-            current_bases=4, primary_fleet=16, voidrays_onfield=12,
+            current_bases=4, primary_fleet=16, voidrays_onfield=8,
             visible_enemy_air=0, visible_hard_aa=0, known_enemy_bases=3,
         )
         self.assertTrue(zerg_macro_screened_pressure_window(**screened))
@@ -9102,7 +9108,7 @@ class TestO381Plans(unittest.TestCase):
             **{**screened, "primary_fleet": 15}
         ))
         self.assertFalse(zerg_macro_screened_pressure_window(
-            **{**screened, "voidrays_onfield": 11}
+            **{**screened, "voidrays_onfield": 7}
         ))
         self.assertFalse(zerg_macro_screened_pressure_window(
             **{**screened, "visible_enemy_air": 1}

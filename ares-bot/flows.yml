@@ -98,8 +98,8 @@ flows:
   # 航母黄金舰队(新,待跑局验证):科技链与暴风舰完全相同,航母主 C、暴风舰副 C
   carrier:
     spawn:
-      TEMPEST: {proportion: 0.85, priority: 0}   # O62(VeryHard Zerg Power 0-2 实证):航母 250 气/艘吃掉暴风产能(1 航母≈3.5 暴风的气),中局压强局(Power)必须先把暴风堆到临界质量
-      CARRIER: {proportion: 0.15, priority: 1}   # 航母转纯后期补刀;中局被腐化+飞蛇猎杀,到不了临界质量
+      TEMPEST: {proportion: 0.65, priority: 0}   # 人机共驾尸检:保留暴风远程侦察/点杀，但不再让85%高优先配方把航母饿成0
+      CARRIER: {proportion: 0.35, priority: 1}   # Zerg Macro另有1→2→4艘直产硬地板，恢复真实航母混编
     core_structures: [GATEWAY, CYBERNETICSCORE, STARGATE, FLEETBEACON]
     upgrades:                     # O10 补全:L1→L3 全链(空攻/空防前置=舰队航标已在链;
       - PROTOSSAIRWEAPONSLEVEL1   # 盾 L2/L3 前置=暮光议会,L1 完成后由守卫路径补建)。

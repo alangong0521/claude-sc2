@@ -37,6 +37,7 @@ from bot.production_plans import (
     fleet_no_recall_threshold,
     zerg_macro_push_recall_threshold,
     carrier_rally_against_aa,
+    carrier_tempest_scout_harass_active,
     defense_anchor_index,
     air_retreat_anchor_index,
     defensive_rally_point,
@@ -199,6 +200,7 @@ class CombatManager(Manager):
         self._o380_desperation_until: float = 0.0
         # O382-④:Terran 制空后打分矿窗的边沿簿记。
         self._o382_economic_strike_active: bool = False
+        self._codrive_tempest_scout_active: bool = False
         # O386-②:经济打击时地面守军清抄家、舰队继续斩经济的分流边沿。
         self._o386_strike_split_active: bool = False
         # O226:残敌清剿 3s 收尾滞回(防 attack_target 每帧翻转 yo-yo)
@@ -1659,10 +1661,14 @@ class CombatManager(Manager):
             and not (_fleet_now >= 8 and getattr(self.ai, "time", 0.0) > 540.0)
         )
         _terminal_cleanup = self._terminal_cleanup_active()
+        _rally_holding = (
+            order.get("stance") is None
+            and 0 < self._own_army_count() < _rally
+        )
         if (
             not _terminal_cleanup
             and (
-                (order.get("stance") is None and 0 < self._own_army_count() < _rally)
+                _rally_holding
                 or _aa_hold
                 or _home_guard
             )
@@ -1992,6 +1998,40 @@ class CombatManager(Manager):
                     ),
                 )
             ]
+        _tempest_scout_target = None
+        _tempest_count = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.TEMPEST, include_pending=False
+        )
+        if carrier_tempest_scout_harass_active(
+            flow_name=self._flow.name,
+            explicit_stance=order.get("stance") is not None,
+            rally_holding=_rally_holding,
+            tempests=_tempest_count,
+            base_threat=(hot_all is not None or _intruder is not None),
+            air_recall=(
+                _air_recall is not None
+                or _strategic_air_retreat
+                or self._o447_economic_collapse_recall
+            ),
+        ):
+            _known_hatches = self._known_enemy_townhalls()
+            _tempest_scout_target = (
+                _known_hatches.closest_to(self.ai.start_location).position
+                if _known_hatches
+                else self.ai.focused_enemy_start()
+            )
+            if not self._codrive_tempest_scout_active:
+                self._codrive_tempest_scout_active = True
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "共驾修复:首暴风低风险骚扰侦察"
+                        f"(目标=({_tempest_scout_target.x:.0f},"
+                        f"{_tempest_scout_target.y:.0f}))"
+                    ),
+                })
+        else:
+            self._codrive_tempest_scout_active = False
         for spec in self._army.by_role("ATTACKING"):
             combat = self._combat_dispatch.get(spec.combat)
             if combat is None:
@@ -2100,6 +2140,10 @@ class CombatManager(Manager):
                     commit_push=getattr(self, "_push_committed", False),
                     strategic_air_retreat=_strategic_air_retreat,
                     air_retreat_target=_strategic_air_retreat_target,
+                    scout_harass_target=(
+                        _tempest_scout_target
+                        if unit_id == UnitID.TEMPEST else None
+                    ),
                 )
 
     def _enemy_aa_count(self) -> int:

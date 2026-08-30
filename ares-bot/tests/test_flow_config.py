@@ -129,11 +129,10 @@ class TestShippedFlowsUnchanged(unittest.TestCase):
     def test_carrier_flow(self):
         _yaml_or_skip(self)
         fc = FlowConfig.load("carrier")
-        # O60(Harder Zerg AA 墙实证):暴风主 C(射程 10 压腐化 6),航母转副 C;
-        # O62(VeryHard Power 实证):再压航母配比(250 气吃暴风产能),先堆暴风临界质量
+        # Newkirk 共驾尸检:恢复真实航母混编，另有Macro直产硬地板。
         self.assertEqual(fc.spawn, {
-            "TEMPEST": {"proportion": 0.85, "priority": 0},
-            "CARRIER": {"proportion": 0.15, "priority": 1},
+            "TEMPEST": {"proportion": 0.65, "priority": 0},
+            "CARRIER": {"proportion": 0.35, "priority": 1},
         })
         # 与暴风舰同科技链;暴风优先(priority 0 → chrono/primary 判断指向它)
         self.assertEqual(fc.core_structures,

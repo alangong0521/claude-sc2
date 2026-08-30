@@ -1,0 +1,94 @@
+"""2026-08-30 Newkirk 人机共驾败局的纯逻辑回归。"""
+
+from bot.production_plans import (
+    carrier_early_gas_allowed,
+    carrier_tempest_scout_harass_active,
+    worker_transfer_effective_count,
+    zerg_macro_carrier_direct_train_needed,
+    zerg_macro_carrier_floor_target,
+    zerg_macro_frontline_defense_targets,
+    zerg_macro_frontline_expand_blocked,
+)
+
+
+def test_o266_pending_workers_count_toward_destination():
+    assert worker_transfer_effective_count(9, incoming=3) == 12
+    assert worker_transfer_effective_count(16, outgoing=3) == 13
+    assert worker_transfer_effective_count(1, outgoing=4) == 0
+
+
+def test_carrier_first_gas_opens_after_gateway_is_committed():
+    assert carrier_early_gas_allowed(
+        flow_name="carrier", gateway_present_or_pending=True,
+        workers=12, current_gas_buildings=0,
+    )
+    assert not carrier_early_gas_allowed(
+        flow_name="carrier", gateway_present_or_pending=False,
+        workers=20, current_gas_buildings=0,
+    )
+    assert not carrier_early_gas_allowed(
+        flow_name="carrier", gateway_present_or_pending=True,
+        workers=12, current_gas_buildings=1,
+    )
+
+
+def test_frontline_static_targets_and_expand_gate():
+    base = dict(
+        opp_race="zerg", ai_build="macro", now=590.0,
+        current_bases=3, defense_weight=1.0,
+    )
+    assert zerg_macro_frontline_defense_targets(
+        **base, enemy_ground_supply=30.0,
+    ) == (6, 3)
+    assert zerg_macro_frontline_defense_targets(
+        **base, enemy_ground_supply=40.0,
+    ) == (8, 4)
+    assert zerg_macro_frontline_defense_targets(
+        **{**base, "now": 800.0}, enemy_ground_supply=99.0,
+    ) == (0, 0)
+    assert zerg_macro_frontline_expand_blocked(
+        opp_race="zerg", ai_build="macro", now=750.0,
+        current_bases=3, cannons_ready_or_pending=1,
+        batteries_ready_or_pending=1, cannon_target=6, battery_target=3,
+    )
+    assert not zerg_macro_frontline_expand_blocked(
+        opp_race="zerg", ai_build="macro", now=750.0,
+        current_bases=3, cannons_ready_or_pending=6,
+        batteries_ready_or_pending=3, cannon_target=6, battery_target=3,
+    )
+
+
+def test_real_carrier_floor_and_direct_train():
+    assert zerg_macro_carrier_floor_target(
+        opp_race="zerg", ai_build="macro", now=419.9,
+    ) == 0
+    assert zerg_macro_carrier_floor_target(
+        opp_race="zerg", ai_build="macro", now=420.0,
+    ) == 1
+    assert zerg_macro_carrier_floor_target(
+        opp_race="zerg", ai_build="macro", now=540.0,
+    ) == 2
+    assert zerg_macro_carrier_floor_target(
+        opp_race="zerg", ai_build="macro", now=700.0,
+    ) == 4
+    assert zerg_macro_carrier_direct_train_needed(
+        opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
+        carriers_or_pending=3, voidrays_onfield=4,
+        voidray_conversion_active=True, can_afford=True,
+    )
+    assert not zerg_macro_carrier_direct_train_needed(
+        opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
+        carriers_or_pending=3, voidrays_onfield=3,
+        voidray_conversion_active=True, can_afford=True,
+    )
+
+
+def test_first_tempest_can_scout_while_rest_of_army_rallies():
+    assert carrier_tempest_scout_harass_active(
+        flow_name="carrier", explicit_stance=False, rally_holding=True,
+        tempests=1, base_threat=False, air_recall=False,
+    )
+    assert not carrier_tempest_scout_harass_active(
+        flow_name="carrier", explicit_stance=False, rally_holding=True,
+        tempests=1, base_threat=True, air_recall=False,
+    )

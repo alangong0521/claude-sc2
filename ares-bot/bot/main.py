@@ -26,6 +26,7 @@ from bot.production_plans import (
     worker_last_stand_hopeless,
     last_stand_demand_cap,
     worker_transfer_count,
+    worker_transfer_effective_count,
 )
 from bot.shield_battery import restore_with_batteries
 from bot.selftune import SelfTuner
@@ -554,6 +555,15 @@ def update_worker_transfer(ai) -> None:
         return
     th_of_worker = ai.mediator.get_worker_tag_to_townhall_tag
     on_minerals = ai.mediator.get_worker_to_mineral_patch_dict
+    pending: dict[int, tuple[int, int, float]] = ai._transfer_pending
+    alive_tags = {w.tag for w in ai.workers}
+    for tag, (_src_tag, dst_tag, expires_at) in list(pending.items()):
+        if (
+            tag not in alive_tags
+            or th_of_worker.get(tag) == dst_tag
+            or ai.time >= expires_at
+        ):
+            pending.pop(tag, None)
     worker_types = {UnitID.SCV, UnitID.PROBE, UnitID.DRONE, UnitID.MULE}
 
     def _enemy_ground_near(pos, r=20.0) -> int:
@@ -566,7 +576,13 @@ def update_worker_transfer(ai) -> None:
             and u.position.distance_to(pos) < r
         )
 
-    # 每基地:矿线农民数 / 饱和目标(2×矿点)
+    incoming = Counter(dst for _src, dst, _until in pending.values())
+    outgoing = Counter(
+        src
+        for tag, (src, _dst, _until) in pending.items()
+        if th_of_worker.get(tag) == src and tag in on_minerals
+    )
+    # 每基地:已落账矿工 / 含在途承诺的有效矿工 / 饱和目标(2×矿点)
     stats = []
     for th in ready_ths:
         patches = ai.mineral_field.closer_than(10, th).amount
@@ -577,17 +593,22 @@ def update_worker_transfer(ai) -> None:
             for tag, th_tag in th_of_worker.items()
             if th_tag == th.tag and tag in on_minerals
         )
-        stats.append((th, count, patches * 2))
+        effective = worker_transfer_effective_count(
+            count,
+            incoming=incoming.get(th.tag, 0),
+            outgoing=outgoing.get(th.tag, 0),
+        )
+        stats.append((th, count, effective, patches * 2))
     if len(stats) < 2:
         return
     tracker = ai.mediator.get_building_tracker_dict
     cd: dict = ai._transfer_cd
     gathering = set(ai.mediator.get_unit_role_dict[UnitRole.GATHERING])
-    for dst, dst_count, dst_target in sorted(stats, key=lambda s: s[1]):
+    for dst, dst_raw, dst_count, dst_target in sorted(stats, key=lambda s: s[2]):
         if _enemy_ground_near(dst.position):
             continue  # 目标基地被踩,不往里调
-        for src, src_count, src_target in sorted(
-            stats, key=lambda s: -s[1]
+        for src, src_raw, src_count, src_target in sorted(
+            stats, key=lambda s: -s[2]
         ):
             n = worker_transfer_count(
                 src_count, src_target, dst_count, dst_target
@@ -604,6 +625,8 @@ def update_worker_transfer(ai) -> None:
                     continue
                 if w.tag in tracker or w.tag in ai._player_ctrl:
                     continue
+                if w.tag in pending:
+                    continue
                 if cd.get(w.tag, 0.0) > ai.time:
                     continue
                 if w.tag not in gathering:
@@ -611,14 +634,16 @@ def update_worker_transfer(ai) -> None:
                 ai.mediator.remove_worker_from_mineral(worker_tag=w.tag)
                 w.gather(ai.mineral_field.closest_to(dst.position))
                 cd[w.tag] = ai.time + 30.0
+                pending[w.tag] = (src.tag, dst.tag, ai.time + 30.0)
                 moved += 1
             if moved:
                 ai._events.append({
                     "t": round(ai.time, 1),
                     "msg": (
                         f"O266:农民调拨 {moved} 人"
-                        f"(矿线 {src_count}→{src_count - moved},"
-                        f"新矿 {dst_count}→{dst_count + moved})"
+                        f"(矿线有效 {src_count}→{src_count - moved},"
+                        f"新矿有效 {dst_count}→{dst_count + moved},"
+                        f"在途={len(pending)})"
                     ),
                 })
                 dst_count += moved
@@ -805,6 +830,9 @@ class MyBot(AresBot):
         self._last_stand: set[int] = set()
         # O266:农民调拨冷却(tag → 解锁时刻;防满载/欠饱和边界往返)
         self._transfer_cd: dict[int, float] = {}
+        # 人机共驾尸检:tag → (来源基地,目标基地,超时)。目标矿线在途承诺
+        # 入账，避免 ResourceManager 尚未更新的3秒窗口连续抽走全矿农民。
+        self._transfer_pending: dict[int, tuple[int, int, float]] = {}
         # O162:每局重置开局自动 scout 标记
         self._auto_scout_done = False
         # O19 idle_builder 检测:tag -> [干等起点时间, 本 episode 已发过事件]

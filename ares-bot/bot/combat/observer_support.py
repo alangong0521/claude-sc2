@@ -14,6 +14,7 @@ from bot.combat.base_unit import BaseUnit
 from bot.combat.observer_logic import (
     observer_anchor,
     observer_in_danger,
+    observer_reserve_anchor,
     observer_should_scout_expansions,
 )
 
@@ -79,7 +80,12 @@ class ObserverSupport(BaseUnit):
             visible_threats=_visible_threats,
             known_enemy_bases=_known_enemy_bases,
         )
-        for unit in units:
+        ordered_units = sorted(units, key=lambda u: u.tag)
+        _base_anchors = sorted(
+            [(th.position.x, th.position.y) for th in self.ai.townhalls.ready],
+            key=lambda p: Point2(p).distance_to(self.ai.focused_enemy_start()),
+        )
+        for slot, unit in enumerate(ordered_units):
             plan = CombatManeuver()
             air_threat_distances = [
                 unit.distance_to(e)
@@ -94,15 +100,24 @@ class ObserverSupport(BaseUnit):
                     if not self.ai.is_visible(p)
                     and all(p.distance_to(th) > 10.0 for th in self.ai.townhalls)
                 ] if _scout_expansions else []
-                anchor = (
-                    min(_unknown_expansions, key=lambda p: unit.distance_to(p))
-                    if _unknown_expansions
-                    else Point2(observer_anchor(
+                _army_anchor = observer_anchor(
                         army_center=army_xy,
                         attack_target=target_xy,
                         detection_targets=[(p.x, p.y) for p in detection_targets],
+                    )
+                if slot == 0:
+                    anchor = Point2(_army_anchor)
+                elif _unknown_expansions and slot >= len(_base_anchors) + 1:
+                    anchor = _unknown_expansions[
+                        (slot - len(_base_anchors) - 1)
+                        % len(_unknown_expansions)
+                    ]
+                else:
+                    anchor = Point2(observer_reserve_anchor(
+                        slot=slot,
+                        base_anchors=_base_anchors,
+                        fallback=_army_anchor,
                     ))
-                )
                 plan.add(
                     PathUnitToTarget(
                         unit, self.mediator.get_air_grid, anchor
