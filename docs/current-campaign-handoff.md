@@ -1,21 +1,23 @@
-# VeryHard carrier / Zerg Macro 集中交接（O563有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O564有效败局修复闭环后）
 
-更新日期：2026-08-30（America/New_York）
+更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O563 早气全入口封帽 + 前沿供电/1200s巩固门 + 航母精确账/
-  独占基金 + O266路线节流**。
-- 当前无正在运行的对局；工作区clean后可启动O564。
+- 最新已闭环代码：**O564 同帧早气承诺节流 + opener分阶段watchdog + 全扩张出口前沿门 +
+  前沿建造槽集中 + 航母统一战略撤退**。
+- 当前无正在运行的对局；工作区clean后可启动O565。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **668 passed**；完整 **977 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **648 passed**；完整 **979 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
 - O562：**Defeat 1300.5s**；正式累计O522-O562为40个有效样本：8胜31负1平。
 - O563：首跑2144.5s Q5离场无结果，bench自动重试；重试正式 **Defeat 1955.4s**。
   正式累计O522-O563为41个有效样本：8胜32负1平；最近5局O559-O563为1胜4负。
+- O564：正式 **Defeat 1710.7s**；累计O522-O564为42个有效样本：8胜33负1平；
+  最近5局O560-O564为1胜4负。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -65,6 +67,21 @@
   1200s；航母按实场+pending各一次计数并冻结普通兵/探机/升级/扩张/扩产/bank；
   O266同路线等待12s、全局最多8名在途。
 - 验证：定向668 passed；完整977 passed, 1 skipped；py_compile、import smoke、diff check通过。
+
+## O564结果与已落地
+
+- 正向兑现：航母地板500/600/700s依次精确`0→1/1→2/2→4/4`，基金期零普通消费旁路；
+  首Observer 433.9s、506s已有2个；505.8/598.8s首暴风低风险侦察；O266全局零事件。
+- 早气仍有同帧竞态：首气196.9s，但225s首SG前已有2气；Gateway 184.8s后runner仍等待
+  120s，Core/SG拖到333.5/369.6s，337s矿930气474且零舰队。
+- 前沿动态门700–820s持续正确拒绝扩张，但`_spend_bank`旁路在831.9s开四矿；
+  1046/1076s后方O337仍抢轮次并返回`primary_rebuild_fund`。
+- 1430.4s敌7腐化+16飞龙显形后战略撤退生效，但CarrierOffensive未读统一撤退点；
+  1442–1446s四航母4秒全灭，Tempest 13艘同期不减。
+- 修复：补气派工1s承诺节流；CarrierOpener Gateway前120s/Gateway后45s watchdog；
+  动态与bank扩张共用前沿blocker；前沿缺口期后方已有塔基地让出静态槽；航母微操直接服从
+  `strategic_air_retreat/air_retreat_target`。
+- 验证：定向648 passed；完整979 passed, 1 skipped；py_compile、import smoke、diff check通过。
 
 ## O556 结果与验收
 
@@ -241,6 +258,11 @@
 41. O563：前沿供电水晶享受生存豁免；6炮3电/8炮4电目标与扩张门延长到1200s。
 42. O563：`_ensure_expansion_gas`接入首SG前1气/FB前2气全局帽；O266同路线12s等待，
     全局调拨在途最多8人。
+43. O564：Carrier气矿派工增加1s承诺可见性节流，同帧多入口最多共同派一座。
+44. O564：CarrierOpener watchdog按Gateway承诺分段为120s/45s。
+45. O564：动态开矿与`_spend_bank`共用前沿阵地扩张blocker。
+46. O564：前沿缺口期后方已有塔基地让出O337/O363建造槽，零塔首座保命仍允许。
+47. O564：CarrierOffensive与Tempest/Void Ray共同服从统一战略撤退点。
 
 ### O550终结搜索
 
@@ -255,7 +277,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## O564必须验收
+## O565必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -266,28 +288,31 @@
 5. O559基金期首塔、负人口并发两项继续等待对应窗口。
 6. O558统一撤退、O370生存豁免、O517零塔不扩、16+8地面门保持。
 7. O529情报门、O531集中终结和O550稳定并行搜索保持。
-8. O266同路线不得12s内重复，全图在途不得超过8；Gateway/第一气保持提前。
-9. 前沿矿应达到至少6炮3电；阵地不足在1200s前不得开下一矿。
+8. O266同路线不得12s内重复，全图在途不得超过8；不应在18/14边界搬运。
+9. 前沿矿应达到至少6炮3电；阵地不足在1200s前动态与bank出口均不得开下一矿。
 10. 首艘Tempest应出现低风险骚扰侦察事件，并取得敌主力/经济情报。
 11. 600s附近至少2 Carrier含在产；700s后向4 Carrier恢复；Void Ray目标不超过8。
 12. 340s后启动Robo/Observer链并形成至少2 Observer；见潜伏者后补到4且保持实场侦测。
-13. 首SG前最多1个实体/在途气矿、FB完成前最多2个；225–337s不再出现2–4气/
-    500+气/零舰队。
+13. 首SG前最多1个实体/在途气矿、FB完成前最多2个；同帧多入口不得派双气。
 14. 280s起两矿前沿进入6炮3电目标；O337不得再返回`voidray_rebuild_fund`/
     `primary_rebuild_fund`，512s同型首波前阵地应已成型。
 15. 4V后若Carrier低于500/600/700s地板，应出现`基金启动→直产→精确成交`；事件不得
     再有`0/1→2/1`或`3/4→5/4`，基金活动期零O417/O426/Immortal/高模旁路。
 16. 340s后Robo/Observer链启动；前2 Observer不得被任何基金或首塔路线挡住。
 17. 首Tempest出生后应记录低风险骚扰侦察；O266不再在18/14、19/14边界搬运。
+18. Gateway实体/在途后runner同一步stall最多45s；Core/SG不再拖到333/370s。
+19. 前沿缺口活动时，后方已有塔基地不得用O337/O363抢静态建造槽；零塔首座仍保留。
+20. O557/O558战略AA撤退触发后，Carrier/Tempest/Void Ray应共同到达同一掩护点；
+    不得再出现Carrier 4秒4→0而Tempest不减的微操分裂。
 
-## 启动 O564
+## 启动 O565
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o564-vh-zerg-macro --replay
+  -n 1 --tag o565-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

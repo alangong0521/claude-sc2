@@ -14,6 +14,13 @@ WOUNDED_RECOVER_PERC: float = 0.55
 LAUNCH_RANGE: float = 8.0
 
 
+def carrier_strategic_retreat_active(
+    *, retreat_latched: bool, target_available: bool,
+) -> bool:
+    """O564:战略层已锁定统一撤退点时，航母微操必须直接服从。"""
+    return retreat_latched and target_available
+
+
 def is_wounded(shield_health_perc: float, threshold: float = WOUNDED_PERC) -> bool:
     """残血判定(O14):shield+health 合计百分比 < threshold → 后撤到阵后。"""
     return shield_health_perc < threshold

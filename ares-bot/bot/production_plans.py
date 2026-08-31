@@ -504,6 +504,19 @@ def carrier_opening_gas_needed(
     )
 
 
+def carrier_gas_dispatch_allowed(
+    *, flow_name: str, now: float, last_dispatch_at: float,
+    min_interval: float = 1.0,
+) -> bool:
+    """O564:同帧多个补气入口只能共同派出一座气矿。
+
+    ``build_with_specific_worker`` 的 tracker 承诺要到下一帧才稳定可见；
+    Carrier 的 flow 结构链和分矿补气链若在同帧各读一次旧账，会同时派出
+    两座气矿，绕过首 SG 前 1 气帽。短节流只覆盖这段承诺可见性空窗。
+    """
+    return flow_name != "carrier" or now - last_dispatch_at >= min_interval
+
+
 def upgrade_tech_buildings(upgrade_ids: list, done=frozenset()) -> list:
     """升级链当前该补的科技建筑（去重保序）。
 
@@ -9092,6 +9105,18 @@ def zerg_macro_frontline_expand_blocked(
     )
 
 
+def frontline_static_base_allowed(
+    *, frontline_deficit_active: bool, is_frontline: bool,
+    zero_cannon_survival: bool,
+) -> bool:
+    """O564:前沿未成时集中建造槽，同时保留任意基地的零塔首座。"""
+    return (
+        not frontline_deficit_active
+        or is_frontline
+        or zero_cannon_survival
+    )
+
+
 def terran_macro_fourth_blocked(
     *,
     opp_race: str,
@@ -10076,6 +10101,16 @@ def build_runner_step_stalled(
 ) -> bool:
     """O419:opening同一步超过45s未前进时交棒bot生产层。"""
     return not build_completed and stalled_age >= timeout
+
+
+def carrier_opener_watchdog_timeout(
+    *, opening: str, gateway_present_or_pending: bool,
+    pre_gateway_timeout: float = 120.0, post_gateway_timeout: float = 45.0,
+) -> float:
+    """O564:经济opener只在首兵营前放宽，首兵营后快速交棒科技链。"""
+    if opening == "CarrierOpener" and not gateway_present_or_pending:
+        return pre_gateway_timeout
+    return post_gateway_timeout
 
 
 def expansion_defense_guard_active(opp_race: str, ai_build: str) -> bool:

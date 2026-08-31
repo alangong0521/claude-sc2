@@ -171,6 +171,52 @@
    production/combat/support/main import smoke与diff check通过。下一局O564验收：首SG前≤1气、
    前沿6/3在1200s前成交、基金事件不再虚高且活动期零O417/O426等旁路、O266在途≤8。
 
+## O564 Zerg Macro 第一百五十一轮（Defeat 1710.7s；滚雪球扩张旁路与航母撤退微操断链）
+
+- 正式有效 **Defeat 1710.7s**，无运行错误；autopsy、12个关键state和录像基地时间线
+  完成。正式累计O522–O564为42个有效样本：8胜33负1平；最近5局O560–O564为
+  1胜4负。终局0基地、1农、仅3 Observer。
+- 我方二/三/四矿录像开工148.0/387.8/831.9s，后续1265.3/1428.8s重建；敌二矿
+  102.1s，后续396.5/572.9/754.1/930.4/1013.7/1218.3/1303.6/1630.8s持续扩张。
+- O563航母链正向兑现：500.0s `0/1`启动→511.4s直产→511.5s `1/1`解除；
+  651.3s `1/2`→660.7s直产→660.8s `2/2`；700.0s `2/4`直产→712.7s
+  `4/4`解除。基金活动窗内没有O417/O426/Immortal/高模旁路，事件不再出现虚高计数。
+- Observer/侦察/O266保持：415.0/432.9s连续点前2 Observer，433.9s首个实场；
+  505.8/598.8s出现首暴风低风险骚扰侦察；整局O266事件0，未复发18/14边界搬运。
+- 12帧关键曲线：225s两矿2气/零SG；337s矿930气474/2气/零SG；450s三矿1 Obs、
+  1 SG/15塔；506s 1T+2 Obs并首次侦察；699s 1C+2T+7V；799s 4C+6T+8V、敌9腐化；
+  900s 4C+12T+8V满人口；992s仍4C+12T+8V但敌12腐化且四矿被抄；1121s掉两矿仍
+  4C+12T+8V；1254s两矿满人口；1406s恢复4C+13T+8V；1466s仅7T+8V、航母归0。
+- 三条决定性机制缺口：① 196.9s首气后，同帧两个补气入口各读旧tracker账，225s已2气，
+  仍绕过首SG前1气帽；Gateway 184.8s已落但runner继续等满120s，Core/SG拖到
+  333.5/369.6s，形成337s高银行零舰队。② 700–820s动态开矿门持续记录前沿未成，
+  但`_spend_bank`未复用该门，矿物985的滚雪球出口仍在831.9s拍四矿。③ 1430.4s敌
+  7腐化+16飞龙显形，战略层触发O557撤往(162,22)，CarrierOffensive却忽略统一撤退锁并走
+  “主基受压→接近敌群中心”；1442–1446s四艘航母4秒全灭，13 Tempest同期不减。
+- 前沿静态另有调度浪费：1046.7/1076.8s后方已有塔基地的O337仍撞
+  `primary_rebuild_fund`，真正前沿要等后续轮次才派工；全局虽零
+  `carrier_support_cannon_cap/zerg_macro_capped`，但建造槽没有在6炮3电缺口期集中。
+  归类：**机制bug（气矿承诺可见性、runner分阶段交棒、bank扩张旁路、前沿槽竞争、
+  航母微操漏接战略撤退）**。
+
+### O564 已落地（有效败局的5项优化）
+
+1. **补气派工加入承诺可见性节流**：新增`carrier_gas_dispatch_allowed`；Carrier同帧多个
+   补气入口最多共同派一座，等待tracker稳定后再按全局实体+在途帽评估。
+2. **CarrierOpener watchdog分阶段**：Gateway实体/在途前保留120s，Gateway后恢复45s；
+   防止首兵营已兑现后仍空等120s，Core/SG由bot层更早接管。
+3. **所有常态扩张出口共用前沿封锁画像**：新增
+   `_zerg_macro_frontline_expand_blocker`，动态ExpansionController和`_spend_bank`滚雪球
+   出口共同读取；1200s前6炮3电/8炮4电未成时不再旁路开下一矿。
+4. **前沿缺口期集中静态建造槽**：新增`frontline_static_base_allowed`；前沿未成时只允许
+   前沿和任意基地零塔首座参与O337/O363，后方已有塔基地暂缓，达标后自动恢复。
+5. **航母微操接入统一战略撤退**：新增`carrier_strategic_retreat_active`；锁定期航母与
+   Tempest/Void Ray一样直接寻路`air_retreat_target`，不再被“接近敌群中心”分支覆盖。
+6. 定向 **648 passed**；完整 **979 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。下一局O565验收：首SG前≤1气、
+   Gateway后stall≤45s交棒；前沿未成时零bank四矿；后方O337不再抢前沿轮次；AA撤退后
+   Carrier/Tempest/Void Ray共同脱离，航母不再4秒清零。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

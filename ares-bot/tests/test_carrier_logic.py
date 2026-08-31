@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from bot.combat.carrier_logic import (  # noqa: E402
     anchor_score,
     best_anchor,
+    carrier_strategic_retreat_active,
     carrier_target_priority,
     is_wounded,
     wounded_state,
@@ -146,6 +147,23 @@ class TestCarrierTargetPriority(unittest.TestCase):
         self.assertGreater(
             carrier_target_priority("THOR"), carrier_target_priority("MARINE")
         )
+
+
+class TestCarrierStrategicRetreat(unittest.TestCase):
+    """O564:统一撤退锁与目标缺一不可。"""
+
+    def test_latched_target_enables_direct_retreat(self):
+        self.assertTrue(carrier_strategic_retreat_active(
+            retreat_latched=True, target_available=True,
+        ))
+
+    def test_missing_latch_or_target_keeps_normal_micro(self):
+        self.assertFalse(carrier_strategic_retreat_active(
+            retreat_latched=False, target_available=True,
+        ))
+        self.assertFalse(carrier_strategic_retreat_active(
+            retreat_latched=True, target_available=False,
+        ))
 
 
 if __name__ == "__main__":

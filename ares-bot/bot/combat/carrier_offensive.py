@@ -15,6 +15,7 @@ from bot.combat.base_unit import BaseUnit
 from bot.combat.carrier_logic import (
     LAUNCH_RANGE,
     best_anchor,
+    carrier_strategic_retreat_active,
     carrier_target_priority,
     wounded_state,
 )
@@ -62,6 +63,11 @@ class CarrierOffensive(BaseUnit):
         assert "attack_target" in kwargs, "No attack_target passed into kwargs."
         attack_target: Point2 = kwargs["attack_target"]
         focus = kwargs.get("focus")
+        air_retreat_target = kwargs.get("air_retreat_target")
+        strategic_retreat = carrier_strategic_retreat_active(
+            retreat_latched=kwargs.get("strategic_air_retreat", False),
+            target_available=air_retreat_target is not None,
+        )
 
         everything_near: dict[int, Units] = self.mediator.get_units_in_range(
             start_points=units,
@@ -95,6 +101,18 @@ class CarrierOffensive(BaseUnit):
         for unit in units:
             maneuver: CombatManeuver = CombatManeuver()
             near: Units = everything_near[unit.tag].filter(lambda u: not u.is_memory)
+
+            # O564:与 O558 的 Tempest/Void Ray 同步服从战略撤退点。
+            # 旧航母微操忽略该锁，在撤退点靠近主基时反而走下方
+            # “被推家→接近敌重心”分支；O564 4 航母在 4 秒内全灭。
+            if strategic_retreat:
+                maneuver.add(
+                    PathUnitToTarget(
+                        unit, self.mediator.get_air_grid, air_retreat_target
+                    )
+                )
+                self.ai.register_behavior(maneuver)
+                continue
 
             engage: list[Unit] = [
                 e for e in near

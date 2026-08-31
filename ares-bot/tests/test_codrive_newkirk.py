@@ -2,9 +2,11 @@
 
 from bot.production_plans import (
     carrier_early_gas_allowed,
+    carrier_gas_dispatch_allowed,
     carrier_opening_gas_cap,
     carrier_opening_gas_needed,
     carrier_tempest_scout_harass_active,
+    frontline_static_base_allowed,
     worker_transfer_effective_count,
     worker_transfer_route_allowed,
     zerg_macro_carrier_direct_train_needed,
@@ -68,6 +70,15 @@ def test_carrier_first_gas_opens_after_gateway_is_committed():
         flow_name="carrier", committed_gas=1, normal_target=4,
         stargate_present_or_pending=True, fleet_beacon_ready=False,
     )
+    assert not carrier_gas_dispatch_allowed(
+        flow_name="carrier", now=225.0, last_dispatch_at=225.0,
+    )
+    assert carrier_gas_dispatch_allowed(
+        flow_name="carrier", now=226.0, last_dispatch_at=225.0,
+    )
+    assert carrier_gas_dispatch_allowed(
+        flow_name="stalker", now=225.0, last_dispatch_at=225.0,
+    )
 
 
 def test_frontline_static_targets_and_expand_gate():
@@ -101,6 +112,22 @@ def test_frontline_static_targets_and_expand_gate():
         opp_race="zerg", ai_build="macro", now=900.0,
         current_bases=3, cannons_ready_or_pending=1,
         batteries_ready_or_pending=1, cannon_target=6, battery_target=3,
+    )
+    assert frontline_static_base_allowed(
+        frontline_deficit_active=True, is_frontline=True,
+        zero_cannon_survival=False,
+    )
+    assert frontline_static_base_allowed(
+        frontline_deficit_active=True, is_frontline=False,
+        zero_cannon_survival=True,
+    )
+    assert not frontline_static_base_allowed(
+        frontline_deficit_active=True, is_frontline=False,
+        zero_cannon_survival=False,
+    )
+    assert frontline_static_base_allowed(
+        frontline_deficit_active=False, is_frontline=False,
+        zero_cannon_survival=False,
     )
 
 

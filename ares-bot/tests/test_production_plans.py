@@ -195,6 +195,7 @@ from bot.production_plans import (  # noqa: E402
     cyber_core_build_allowed,
     build_runner_owns_unique_core,
     build_runner_step_stalled,
+    carrier_opener_watchdog_timeout,
     expansion_defense_guard_active,
     timing_defense_chain_active,
     push_enemy_army_gate,
@@ -5802,6 +5803,25 @@ class TestO365Fixes(unittest.TestCase):
             build_runner_step_stalled(
                 build_completed=True, stalled_age=300.0
             )
+        )
+        self.assertEqual(
+            carrier_opener_watchdog_timeout(
+                opening="CarrierOpener", gateway_present_or_pending=False,
+            ),
+            120.0,
+        )
+        self.assertEqual(
+            carrier_opener_watchdog_timeout(
+                opening="CarrierOpener", gateway_present_or_pending=True,
+            ),
+            45.0,
+        )
+        self.assertEqual(
+            carrier_opener_watchdog_timeout(
+                opening="CarrierOpenerZergTiming",
+                gateway_present_or_pending=False,
+            ),
+            45.0,
         )
 
     def test_evac_return_gas_stop_remark(self):

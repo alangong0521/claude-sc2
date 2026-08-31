@@ -219,6 +219,7 @@ from bot.production_plans import (
     cyber_core_build_allowed,
     build_runner_owns_unique_core,
     build_runner_step_stalled,
+    carrier_opener_watchdog_timeout,
     expansion_defense_guard_active,
     timing_defense_chain_active,
     cyber_core_np_default_fallback,
@@ -311,6 +312,7 @@ from bot.production_plans import (
     zerg_macro_next_expand_defense_blocked,
     zerg_macro_frontline_defense_targets,
     zerg_macro_frontline_expand_blocked,
+    frontline_static_base_allowed,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -386,6 +388,7 @@ from bot.production_plans import (
     carrier_early_gas_allowed,
     carrier_opening_gas_cap,
     carrier_opening_gas_needed,
+    carrier_gas_dispatch_allowed,
     forge_before_first_gateway,
     gateway_chain_after_first_zealot,
     gateway_yields_tech_slots,
@@ -995,6 +998,7 @@ class ProductionManager(Manager):
         # O504:每个气口最近派工时刻；双气口按最久未试优先轮转，
         # 避免落点失败后永远重撞离 Nexus 最近的同一口。
         self._o504_gas_target_last: dict[tuple[int, int], float] = {}
+        self._o564_last_gas_dispatch_at: float = -9999.0
         # O328:口袋矿选址缓存(townhalls==1 期静态;选址含 24 点环采样,
         # 不缓存则每帧多处调用重复算)
         self._pocket_target_cache = None
@@ -1867,6 +1871,15 @@ class ProductionManager(Manager):
                 _cn_if = self._in_flight_near(
                     UnitID.PHOTONCANNON, _exp_th.position
                 )
+                if not frontline_static_base_allowed(
+                    frontline_deficit_active=_frontline_deficit_active,
+                    is_frontline=(
+                        _frontline_profile is not None
+                        and _bk == _frontline_profile[1]
+                    ),
+                    zero_cannon_survival=(_cn_near + _cn_if == 0),
+                ):
+                    continue
                 _local_cannon_target = (
                     weighted_expansion_cannon_floor(
                         defense_weight=_exp_defense_weight,
@@ -12150,21 +12163,30 @@ class ProductionManager(Manager):
             battery_target,
         )
 
-    def _want_dynamic_expand(self) -> bool:
-        """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
-        E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
-        self._zt_pocket_expand_debug()  # O283d:激活判据节流记账(排查期)
-        _frontline = self._zerg_macro_frontline_profile()
-        if _frontline is not None and zerg_macro_frontline_expand_blocked(
+    def _zerg_macro_frontline_expand_blocker(self):
+        """O564:返回当前会封锁所有扩张出口的前沿阵地画像。"""
+        profile = self._zerg_macro_frontline_profile()
+        if profile is None:
+            return None
+        if zerg_macro_frontline_expand_blocked(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
             now=self.ai.time,
             current_bases=self.ai.townhalls.amount,
-            cannons_ready_or_pending=_frontline[2],
-            batteries_ready_or_pending=_frontline[3],
-            cannon_target=_frontline[4],
-            battery_target=_frontline[5],
+            cannons_ready_or_pending=profile[2],
+            batteries_ready_or_pending=profile[3],
+            cannon_target=profile[4],
+            battery_target=profile[5],
         ):
+            return profile
+        return None
+
+    def _want_dynamic_expand(self) -> bool:
+        """动态开矿是否已触发(配了 max_bases 的流派,rush 内建门)。
+        E3k:update 头部算一次,ExpansionController 注册与攒钱预留共用。"""
+        self._zt_pocket_expand_debug()  # O283d:激活判据节流记账(排查期)
+        _frontline = self._zerg_macro_frontline_expand_blocker()
+        if _frontline is not None:
             self._o517_voidray_fund_expand_override = False
             self._o520_voidray_fund_expand_target_bases = None
             if event_throttle_ok(
@@ -14771,6 +14793,11 @@ class ProductionManager(Manager):
         if (
             not self.ai.can_afford(UnitID.ASSIMILATOR)
             or not self.ai.townhalls
+            or not carrier_gas_dispatch_allowed(
+                flow_name=self._flow.name,
+                now=self.ai.time,
+                last_dispatch_at=self._o564_last_gas_dispatch_at,
+            )
         ):
             return
         ref = near.position if near is not None else self.ai.start_location
@@ -14802,6 +14829,7 @@ class ProductionManager(Manager):
                 pos=_gas_target,
             )
             self._o504_gas_target_last[_gas_keys[_gas_idx]] = self.ai.time
+            self._o564_last_gas_dispatch_at = self.ai.time
             self.ai.mediator.assign_role(tag=worker.tag, role=UnitRole.BUILDING)
 
     def _ensure_expansion_gas(self) -> None:
@@ -15334,6 +15362,10 @@ class ProductionManager(Manager):
             and self.ai.townhalls.amount < 4
             and self.ai.can_afford(UnitID.NEXUS)
             and not _fb_missing_starved
+            # O564:滚雪球开矿必须复用动态开矿的前沿6炮3电门。
+            # O564 实场 700-820s 主门持续拒绝，但本出口在 831.9s
+            # 仍绕开阵地门拍出四矿，直接摊薄前沿。
+            and self._zerg_macro_frontline_expand_blocker() is None
             # O406:_spend_bank 是主 MacroPlan 之外的第二个开矿出口；
             # O405a 在双不朽未齐时仍由此用800矿直接拍三矿。与最终
             # ExpansionController 硬钳同口径，Timing/Power 开局都读。
@@ -15655,17 +15687,23 @@ class ProductionManager(Manager):
         if getattr(self, "_o324_runner_stalled", False):
             return
         opening = getattr(bor, "chosen_opening", "")
+        timeout = carrier_opener_watchdog_timeout(
+            opening=opening,
+            gateway_present_or_pending=self._structure_present_or_pending(
+                UnitID.GATEWAY
+            ),
+        )
         if not build_runner_step_stalled(
             build_completed=bor.build_completed,
             stalled_age=self.ai.time - since,
-            timeout=120.0 if opening == "CarrierOpener" else 45.0,
+            timeout=timeout,
         ):
             return
         self._o324_runner_stalled = True
         if opening == "CarrierOpener":
             bor.set_build_completed()
             msg = (
-                f"O419:经济opener步#{step}卡死>45s,"
+                f"O419:经济opener步#{step}卡死>{timeout:.0f}s,"
                 "终止runner并交棒bot科技链"
             )
         else:
