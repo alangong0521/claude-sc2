@@ -83,6 +83,8 @@ from bot.production_plans import (
     economic_collapse_last_base_escape,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
+    economic_collapse_carrier_breakout,
+    carrier_primary_pressure_strength,
     economic_strike_collapse_override_active,
     zerg_macro_economic_air_support_ready,
     enemy_townhall_matches_focused_start,
@@ -1755,6 +1757,10 @@ class CombatManager(Manager):
             1 for u in self.ai.enemy_units
             if u.is_flying and is_combat_type(u.type_id)
         )
+        _visible_hard_aa_for_breakout = sum(
+            1 for u in self.ai.enemy_units
+            if not u.is_structure and u.type_id in self._HARD_AA
+        )
         _old_abort_until = self._o446_economic_air_abort_until
         self._o446_economic_air_abort_until = economic_strike_air_abort_until(
             strike_active=_economic_strike_active,
@@ -1802,6 +1808,15 @@ class CombatManager(Manager):
         _collapse_fleet_count = _fleet_now + self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
         )
+        _collapse_tempests = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.TEMPEST, include_pending=False
+        )
+        _collapse_carriers = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.CARRIER, include_pending=False
+        )
+        _collapse_voidrays = self.manager_mediator.get_own_unit_count(
+            unit_type_id=UnitID.VOIDRAY, include_pending=False
+        )
         _collapse_ground_defenders = sum(
             self.manager_mediator.get_own_unit_count(
                 unit_type_id=uid, include_pending=False
@@ -1838,9 +1853,18 @@ class CombatManager(Manager):
                 unit_type_id=UnitID.VOIDRAY, include_pending=False
             ),
         )
+        _carrier_breakout = economic_collapse_carrier_breakout(
+            current_bases=self.ai.townhalls.amount,
+            tempests_onfield=_collapse_tempests,
+            carriers_onfield=_collapse_carriers,
+            voidrays_onfield=_collapse_voidrays,
+            visible_enemy_air=_visible_enemy_air_for_abort,
+            visible_hard_aa=_visible_hard_aa_for_breakout,
+        )
         if self._o447_economic_collapse_recall and (
             _last_base_escape
             or _last_known_base_breakout
+            or _carrier_breakout
             or economic_strike_collapse_timebox_release(
                 now=self.ai.time,
                 collapse_since=self._o451_collapse_since,
@@ -1857,22 +1881,32 @@ class CombatManager(Manager):
             self._o447_economic_collapse_recall = False
             self._o451_collapse_since = None
             self._o451_collapse_override_until = self.ai.time + 120.0
-            if _last_base_escape or _last_known_base_breakout:
+            if (
+                _last_base_escape
+                or _last_known_base_breakout
+                or _carrier_breakout
+            ):
                 self._o559_last_base_escape_until = self.ai.time + 120.0
             _release_msg = (
                 "O561:敌军清零最后基地突破经济召回120s"
                 if _last_known_base_breakout
                 else (
-                    "O559:单矿薄掩护成型空军开放120s换家窗"
-                    if _last_base_escape
-                    else "O451:经济崩塌守家180s后开放120s受控出击窗"
+                    "O565:四航母成型舰队突破经济召回120s"
+                    if _carrier_breakout
+                    else (
+                        "O559:单矿薄掩护成型空军开放120s换家窗"
+                        if _last_base_escape
+                        else "O451:经济崩塌守家180s后开放120s受控出击窗"
+                    )
                 )
             )
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
                 "msg": (
                     _release_msg
-                    + f"(基地={self.ai.townhalls.amount},舰队={_collapse_fleet_count})"
+                    + f"(基地={self.ai.townhalls.amount},舰队={_collapse_fleet_count},"
+                    "主舰强度="
+                    f"{carrier_primary_pressure_strength(tempests_onfield=_collapse_tempests, carriers_onfield=_collapse_carriers)})"
                 ),
             })
         elif not self._o447_economic_collapse_recall and not _collapse_override_active:

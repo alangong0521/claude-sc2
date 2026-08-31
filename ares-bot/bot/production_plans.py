@@ -9089,19 +9089,63 @@ def zerg_macro_frontline_defense_targets(
 
 def zerg_macro_frontline_expand_blocked(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
-    cannons_ready_or_pending: int, batteries_ready_or_pending: int,
+    cannons_placed: int, batteries_placed: int,
     cannon_target: int, battery_target: int,
     end_at: float = 1200.0,
 ) -> bool:
-    """O563:前两轮主波期阵地未兑现前不继续摊薄经济。"""
+    """O563/O565:前两轮主波期阵地未真实落地前不继续摊薄经济。
+
+    O565 的自然矿只有 2 座真实炮塔时，未落位 tracker 路线把承诺账
+    短暂抬到 6，健康矿区出口便在 426.9s 放行三矿。扩张门只认已经
+    出现在战场上的建筑实体（就绪或在建），派工走位不再冒充阵地。
+    """
     return (
         opp_race == "zerg" and ai_build == "macro"
         and current_bases >= 2 and now <= end_at
         and cannon_target > 0
         and (
-            cannons_ready_or_pending < cannon_target
-            or batteries_ready_or_pending < battery_target
+            cannons_placed < cannon_target
+            or batteries_placed < battery_target
         )
+    )
+
+
+def carrier_primary_pressure_strength(
+    *, tempests_onfield: int, carriers_onfield: int,
+) -> int:
+    """O565:Carrier 模式的反压强度；每两艘航母折算一艘额外主舰。
+
+    生产恢复与地面人口硬门仍使用真实主舰数量；只有受控经济反压读
+    本强度，避免 4 Carrier + 10/11 Tempest 因单位数少 1 永久蹲家。
+    """
+    tempests = max(0, int(tempests_onfield))
+    carriers = max(0, int(carriers_onfield))
+    return tempests + carriers + carriers // 2
+
+
+def economic_collapse_carrier_breakout(
+    *, current_bases: int, tempests_onfield: int, carriers_onfield: int,
+    voidrays_onfield: int, visible_enemy_air: int, visible_hard_aa: int,
+    min_bases: int = 2, min_carriers: int = 4,
+    min_primary_strength: int = 16, min_voidrays: int = 8,
+) -> bool:
+    """O565:四航母成型舰队在制空窗口突破 O449 经济召回 120s。
+
+    O565 934-1534s 长期保有 4C+10/11T+8V，却因真实主舰数 15 和
+    O449 每次掉矿重置召回，完全没有反压窗口；虫族遂用 4-15 地面兵
+    轮流拆矿。只在仍有双矿、四航母硬地板兑现且当前无可见空军/硬AA
+    时放行，敌空军再现仍由既有 O372/O446 统一撤退接管。
+    """
+    return (
+        current_bases >= min_bases
+        and carriers_onfield >= min_carriers
+        and carrier_primary_pressure_strength(
+            tempests_onfield=tempests_onfield,
+            carriers_onfield=carriers_onfield,
+        ) >= min_primary_strength
+        and voidrays_onfield >= min_voidrays
+        and visible_enemy_air <= 0
+        and visible_hard_aa <= 0
     )
 
 

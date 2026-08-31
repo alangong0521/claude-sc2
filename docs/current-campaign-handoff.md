@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O564有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O565有效败局修复闭环后）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O564 同帧早气承诺节流 + opener分阶段watchdog + 全扩张出口前沿门 +
-  前沿建造槽集中 + 航母统一战略撤退**。
-- 当前无正在运行的对局；工作区clean后可启动O565。
+- 最新已闭环代码：**O565 前沿落地实体扩张门 + 主基O547前沿让槽 +
+  四航母成型舰队120s受控反压**。
+- 当前无正在运行的对局；工作区clean后可启动O566。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **648 passed**；完整 **979 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **630 passed**；完整 **980 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -18,6 +18,8 @@
   正式累计O522-O563为41个有效样本：8胜32负1平；最近5局O559-O563为1胜4负。
 - O564：正式 **Defeat 1710.7s**；累计O522-O564为42个有效样本：8胜33负1平；
   最近5局O560-O564为1胜4负。
+- O565：正式 **Defeat 1634.3s**；累计O522-O565为43个有效样本：8胜34负1平；
+  最近5局O561-O565为0胜5负。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -82,6 +84,21 @@
   动态与bank扩张共用前沿blocker；前沿缺口期后方已有塔基地让出静态槽；航母微操直接服从
   `strategic_air_retreat/air_retreat_target`。
 - 验证：定向648 passed；完整979 passed, 1 skipped；py_compile、import smoke、diff check通过。
+
+## O565结果与已落地
+
+- 正向：225s只有1气；Gateway/Core/SG/FB为76.3/144.6/301.3/365.6s；首Tempest
+  437.9s、首Observer 413.8s；航母500/600/700地板继续精确，783s达到4C+8V。
+- O564撤退接线成立：947–1534s多次统一撤退，4 Carrier长期保留，没有再次4秒单独清零。
+- 失败1：前沿扩张门读含tracker承诺；真实自然仅2炮时承诺短暂满额，426.9s O381放行、
+  435.1s三矿开工，随后748–920s被10–15地面兵连抄。
+- 失败2：主基O547未读前沿让槽；335–357s连续派工，408.6s主基7/6而自然2/6；
+  全局峰值23塔仍未形成可靠前沿。
+- 失败3：934–1534s长期4C+10/11T+8V但真实主舰数15，O449每次掉矿都无限召回，
+  零O519/O556/O403；敌以小股地面轮拆经济，最终静态崩塌后主舰清零。
+- 修复：扩张门只认落地实体；主基已有塔时同样让出前沿槽；4C+10T按16反压强度，
+  双矿+8V且无可见敌空/硬AA时开放120s O565反压窗，生产/地面门仍保留16真实主舰。
+- 验证：定向630 passed；完整980 passed, 1 skipped；py_compile、import smoke、diff check通过。
 
 ## O556 结果与验收
 
@@ -263,6 +280,9 @@
 45. O564：动态开矿与`_spend_bank`共用前沿阵地扩张blocker。
 46. O564：前沿缺口期后方已有塔基地让出O337/O363建造槽，零塔首座保命仍允许。
 47. O564：CarrierOffensive与Tempest/Void Ray共同服从统一战略撤退点。
+48. O565：前沿扩张门只认落地炮塔/电池，tracker走位只留诊断与派工防重账。
+49. O565：前沿缺口期主基已有塔后暂停O547；主基0塔首座保命仍允许。
+50. O565：4C+10T+8V、至少双矿且当前无敌空/硬AA时，O449开放120s受控反压。
 
 ### O550终结搜索
 
@@ -277,7 +297,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## O565必须验收
+## O566必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -304,15 +324,20 @@
 19. 前沿缺口活动时，后方已有塔基地不得用O337/O363抢静态建造槽；零塔首座仍保留。
 20. O557/O558战略AA撤退触发后，Carrier/Tempest/Void Ray应共同到达同一掩护点；
     不得再出现Carrier 4秒4→0而Tempest不减的微操分裂。
+21. 前沿日志的“落地炮/电”达到目标前，O381、动态与bank出口均不得新增下一矿；
+    含在途达到目标但落地不足时必须继续block。
+22. 前沿缺口活动且主基已有至少1塔时零O547；前沿成交后O547可按动态额度恢复。
+23. O449激活时若4C+10T+8V、至少双矿且敌空/硬AA当前清零，应出现
+    `O565:四航母成型舰队突破经济召回120s`；敌空再现必须恢复统一撤退。
 
-## 启动 O565
+## 启动 O566
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o565-vh-zerg-macro --replay
+  -n 1 --tag o566-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

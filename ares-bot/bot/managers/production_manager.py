@@ -5385,6 +5385,20 @@ class ProductionManager(Manager):
                     self._committed_expansion_cannon_deficit()
                 ),
             )
+            # O565:O564 的“后方让槽”只包住分矿 O337/O363，主基 O547
+            # 仍在 335-357s 前沿缺口期连续派工，408s 主基承诺 7/6，
+            # 同期自然矿仅 2/6。主基已有首塔后同样让出串行建造槽；
+            # 主基零塔保命仍由共用纯函数放行。
+            _o547_main_manual_needed = (
+                _o547_main_manual_needed
+                and frontline_static_base_allowed(
+                    frontline_deficit_active=_frontline_deficit_active,
+                    is_frontline=False,
+                    zero_cannon_survival=(
+                        self._main_production_cannon_ledger() == 0
+                    ),
+                )
+            )
             cannons = zerg_macro_main_psd_target(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -12144,16 +12158,22 @@ class ProductionManager(Manager):
             defense_weight=weight,
             enemy_ground_supply=float(self._visible_enemy_army_supply()),
         )
-        cannons = sum(
+        cannons_placed = sum(
             1 for s in self.ai.structures
             if s.type_id == UnitID.PHOTONCANNON
             and s.position.distance_to(front.position) < 12.0
-        ) + self._in_flight_near(UnitID.PHOTONCANNON, front.position)
-        batteries = sum(
+        )
+        batteries_placed = sum(
             1 for s in self.ai.structures
             if s.type_id == UnitID.SHIELDBATTERY
             and s.position.distance_to(front.position) < 12.0
-        ) + self._in_flight_near(UnitID.SHIELDBATTERY, front.position)
+        )
+        cannons = cannons_placed + self._in_flight_near(
+            UnitID.PHOTONCANNON, front.position
+        )
+        batteries = batteries_placed + self._in_flight_near(
+            UnitID.SHIELDBATTERY, front.position
+        )
         return (
             front,
             (round(front.position.x), round(front.position.y)),
@@ -12161,6 +12181,8 @@ class ProductionManager(Manager):
             batteries,
             cannon_target,
             battery_target,
+            cannons_placed,
+            batteries_placed,
         )
 
     def _zerg_macro_frontline_expand_blocker(self):
@@ -12173,8 +12195,8 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
             current_bases=self.ai.townhalls.amount,
-            cannons_ready_or_pending=profile[2],
-            batteries_ready_or_pending=profile[3],
+            cannons_placed=profile[6],
+            batteries_placed=profile[7],
             cannon_target=profile[4],
             battery_target=profile[5],
         ):
@@ -12199,8 +12221,9 @@ class ProductionManager(Manager):
                     "t": round(self.ai.time, 1),
                     "msg": (
                         "共驾修复:前沿阵地未成暂停扩张"
-                        f"(基地={_frontline[1]},炮={_frontline[2]}/{_frontline[4]},"
-                        f"电={_frontline[3]}/{_frontline[5]})"
+                        f"(基地={_frontline[1]},落地炮={_frontline[6]}/{_frontline[4]},"
+                        f"落地电={_frontline[7]}/{_frontline[5]},"
+                        f"含在途={_frontline[2]}/{_frontline[3]})"
                     ),
                 })
             return False

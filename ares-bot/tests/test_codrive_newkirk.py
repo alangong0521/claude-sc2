@@ -3,10 +3,12 @@
 from bot.production_plans import (
     carrier_early_gas_allowed,
     carrier_gas_dispatch_allowed,
+    carrier_primary_pressure_strength,
     carrier_opening_gas_cap,
     carrier_opening_gas_needed,
     carrier_tempest_scout_harass_active,
     frontline_static_base_allowed,
+    economic_collapse_carrier_breakout,
     worker_transfer_effective_count,
     worker_transfer_route_allowed,
     zerg_macro_carrier_direct_train_needed,
@@ -100,18 +102,24 @@ def test_frontline_static_targets_and_expand_gate():
     ) == (0, 0)
     assert zerg_macro_frontline_expand_blocked(
         opp_race="zerg", ai_build="macro", now=750.0,
-        current_bases=3, cannons_ready_or_pending=1,
-        batteries_ready_or_pending=1, cannon_target=6, battery_target=3,
+        current_bases=3, cannons_placed=1,
+        batteries_placed=1, cannon_target=6, battery_target=3,
     )
     assert not zerg_macro_frontline_expand_blocked(
         opp_race="zerg", ai_build="macro", now=750.0,
-        current_bases=3, cannons_ready_or_pending=6,
-        batteries_ready_or_pending=3, cannon_target=6, battery_target=3,
+        current_bases=3, cannons_placed=6,
+        batteries_placed=3, cannon_target=6, battery_target=3,
     )
     assert zerg_macro_frontline_expand_blocked(
         opp_race="zerg", ai_build="macro", now=900.0,
-        current_bases=3, cannons_ready_or_pending=1,
-        batteries_ready_or_pending=1, cannon_target=6, battery_target=3,
+        current_bases=3, cannons_placed=1,
+        batteries_placed=1, cannon_target=6, battery_target=3,
+    )
+    # O565:未落位路线即使把承诺账抬到6，也不能替两座真实炮塔放行。
+    assert zerg_macro_frontline_expand_blocked(
+        opp_race="zerg", ai_build="macro", now=426.9,
+        current_bases=2, cannons_placed=2,
+        batteries_placed=3, cannon_target=6, battery_target=3,
     )
     assert frontline_static_base_allowed(
         frontline_deficit_active=True, is_frontline=True,
@@ -128,6 +136,28 @@ def test_frontline_static_targets_and_expand_gate():
     assert frontline_static_base_allowed(
         frontline_deficit_active=False, is_frontline=False,
         zero_cannon_survival=False,
+    )
+
+
+def test_four_carrier_fleet_can_break_economic_recall():
+    assert carrier_primary_pressure_strength(
+        tempests_onfield=10, carriers_onfield=4,
+    ) == 16
+    assert economic_collapse_carrier_breakout(
+        current_bases=2, tempests_onfield=10, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
+    )
+    assert not economic_collapse_carrier_breakout(
+        current_bases=2, tempests_onfield=9, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
+    )
+    assert not economic_collapse_carrier_breakout(
+        current_bases=2, tempests_onfield=10, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=1, visible_hard_aa=0,
+    )
+    assert not economic_collapse_carrier_breakout(
+        current_bases=1, tempests_onfield=11, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
     )
 
 
