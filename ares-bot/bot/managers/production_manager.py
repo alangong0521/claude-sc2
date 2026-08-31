@@ -312,6 +312,7 @@ from bot.production_plans import (
     zerg_macro_next_expand_defense_blocked,
     zerg_macro_frontline_defense_targets,
     zerg_macro_frontline_expand_blocked,
+    frontline_static_deficit_active,
     frontline_static_base_allowed,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
@@ -1804,9 +1805,11 @@ class ProductionManager(Manager):
         _frontline_profile = self._zerg_macro_frontline_profile()
         _frontline_deficit_active = bool(
             _frontline_profile is not None
-            and (
-                _frontline_profile[2] < _frontline_profile[4]
-                or _frontline_profile[3] < _frontline_profile[5]
+            and frontline_static_deficit_active(
+                cannons_placed=_frontline_profile[6],
+                batteries_placed=_frontline_profile[7],
+                cannon_target=_frontline_profile[4],
+                battery_target=_frontline_profile[5],
             )
         )
         if (
@@ -2572,6 +2575,9 @@ class ProductionManager(Manager):
             ) >= 4
             for th in self.ai.ready_townhalls
         )
+        _zerg_frontline_fund_blocked = (
+            self._zerg_macro_frontline_expand_blocker() is not None
+        )
         _zerg_third_candidate = zerg_macro_third_fund_active(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
@@ -2583,6 +2589,7 @@ class ProductionManager(Manager):
             fleet_onfield=_rebuild_fleet_onfield,
             minerals=self.ai.minerals,
             threat_active=(self._threat_active or _live_base_threat),
+            frontline_blocked=_zerg_frontline_fund_blocked,
         )
         self._o477_third_fund_latched = zerg_macro_third_fund_latch_active(
             was_active=self._o477_third_fund_latched,
@@ -2594,6 +2601,7 @@ class ProductionManager(Manager):
                 any(not th.is_ready for th in self.ai.townhalls)
             ),
             base_threat_active=(self._threat_active or _live_base_threat),
+            frontline_blocked=_zerg_frontline_fund_blocked,
         )
         _zerg_third_fund = self._o477_third_fund_latched
         _fleet_reserve = _fleet_reserve or _zerg_third_fund

@@ -8965,6 +8965,7 @@ def zerg_macro_third_fund_active(
     start_at: float = 600.0, min_fleet: int = 4,
     fourth_min_fleet: int = 10,
     nexus_cost: float = 400.0,
+    frontline_blocked: bool = False,
 ) -> bool:
     """O474/O496:二矿攒三矿，三矿+12主舰后同样硬攒四矿。"""
     third_stage = (
@@ -8979,15 +8980,22 @@ def zerg_macro_third_fund_active(
         opp_race == "zerg" and ai_build == "macro"
         and (third_stage or fourth_stage)
         and minerals < nexus_cost and not threat_active
+        and not frontline_blocked
     )
 
 
 def zerg_macro_third_fund_latch_active(
     *, was_active: bool, candidate_active: bool, current_bases: int,
     nexus_pending: bool, base_threat_active: bool,
+    frontline_blocked: bool = False,
 ) -> bool:
     """O477:基金锁到Nexus进入台账；基地威胁/开工/离开两矿立即破锁。"""
-    if current_bases not in (2, 3) or nexus_pending or base_threat_active:
+    if (
+        current_bases not in (2, 3)
+        or nexus_pending
+        or base_threat_active
+        or frontline_blocked
+    ):
         return False
     return was_active or candidate_active
 
@@ -9123,18 +9131,31 @@ def carrier_primary_pressure_strength(
     return tempests + carriers + carriers // 2
 
 
+def frontline_static_deficit_active(
+    *, cannons_placed: int, batteries_placed: int,
+    cannon_target: int, battery_target: int,
+) -> bool:
+    """O566:静态建造槽与扩张门共用落地实体缺口口径。"""
+    return (
+        cannons_placed < cannon_target
+        or batteries_placed < battery_target
+    )
+
+
 def economic_collapse_carrier_breakout(
     *, current_bases: int, tempests_onfield: int, carriers_onfield: int,
     voidrays_onfield: int, visible_enemy_air: int, visible_hard_aa: int,
+    hard_aa_quiet_for: float = 9999.0,
     min_bases: int = 2, min_carriers: int = 4,
     min_primary_strength: int = 16, min_voidrays: int = 8,
+    min_hard_aa_quiet: float = 90.0,
 ) -> bool:
     """O565:四航母成型舰队在制空窗口突破 O449 经济召回 120s。
 
     O565 934-1534s 长期保有 4C+10/11T+8V，却因真实主舰数 15 和
     O449 每次掉矿重置召回，完全没有反压窗口；虫族遂用 4-15 地面兵
     轮流拆矿。只在仍有双矿、四航母硬地板兑现且当前无可见空军/硬AA
-    时放行，敌空军再现仍由既有 O372/O446 统一撤退接管。
+    且硬AA信用已安静90s时放行，敌空军再现仍由既有O372/O446接管。
     """
     return (
         current_bases >= min_bases
@@ -9146,6 +9167,7 @@ def economic_collapse_carrier_breakout(
         and voidrays_onfield >= min_voidrays
         and visible_enemy_air <= 0
         and visible_hard_aa <= 0
+        and hard_aa_quiet_for >= min_hard_aa_quiet
     )
 
 

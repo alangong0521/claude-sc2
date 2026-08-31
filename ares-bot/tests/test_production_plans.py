@@ -8776,6 +8776,16 @@ class TestO381Plans(unittest.TestCase):
             was_active=True, candidate_active=False, current_bases=2,
             nexus_pending=False, base_threat_active=True,
         ))
+        self.assertFalse(zerg_macro_third_fund_active(
+            opp_race="zerg", ai_build="macro", now=903.7,
+            current_bases=3, peak_bases=3, fleet_onfield=16,
+            minerals=200.0, threat_active=False, frontline_blocked=True,
+        ))
+        self.assertFalse(zerg_macro_third_fund_latch_active(
+            was_active=True, candidate_active=False, current_bases=3,
+            nexus_pending=False, base_threat_active=False,
+            frontline_blocked=True,
+        ))
         self.assertTrue(zerg_macro_third_fund_blocks_gateway(
             fund_active=True, unit_name="ZEALOT"
         ))

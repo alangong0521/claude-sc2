@@ -1860,6 +1860,9 @@ class CombatManager(Manager):
             voidrays_onfield=_collapse_voidrays,
             visible_enemy_air=_visible_enemy_air_for_abort,
             visible_hard_aa=_visible_hard_aa_for_breakout,
+            hard_aa_quiet_for=(
+                self.ai.time - getattr(self, "_o374_aa_peak_at", -9999.0)
+            ),
         )
         if self._o447_economic_collapse_recall and (
             _last_base_escape

@@ -8,6 +8,7 @@ from bot.production_plans import (
     carrier_opening_gas_needed,
     carrier_tempest_scout_harass_active,
     frontline_static_base_allowed,
+    frontline_static_deficit_active,
     economic_collapse_carrier_breakout,
     worker_transfer_effective_count,
     worker_transfer_route_allowed,
@@ -133,6 +134,14 @@ def test_frontline_static_targets_and_expand_gate():
         frontline_deficit_active=True, is_frontline=False,
         zero_cannon_survival=False,
     )
+    assert frontline_static_deficit_active(
+        cannons_placed=5, batteries_placed=2,
+        cannon_target=6, battery_target=3,
+    )
+    assert not frontline_static_deficit_active(
+        cannons_placed=6, batteries_placed=3,
+        cannon_target=6, battery_target=3,
+    )
     assert frontline_static_base_allowed(
         frontline_deficit_active=False, is_frontline=False,
         zero_cannon_survival=False,
@@ -158,6 +167,12 @@ def test_four_carrier_fleet_can_break_economic_recall():
     assert not economic_collapse_carrier_breakout(
         current_bases=1, tempests_onfield=11, carriers_onfield=4,
         voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
+    )
+    # O566:当帧视野清零不够；距上一轮硬AA只有41s时不得反压。
+    assert not economic_collapse_carrier_breakout(
+        current_bases=2, tempests_onfield=12, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
+        hard_aa_quiet_for=41.0,
     )
 
 
