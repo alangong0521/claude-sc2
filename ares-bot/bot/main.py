@@ -14,6 +14,7 @@ from bot.production_plans import (
     idle_builder_alarm,
     is_combat_type,
     nexus_rebuild_viable,
+    nexus_recovery_preposition_allowed,
     q5_last_stand_deadline,
     q5_last_stand_active,
     pick_evacuation_base,
@@ -1162,6 +1163,18 @@ class MyBot(AresBot):
 
         age = self.time - commenced
         started = self._building_started_near(sid, target)
+
+        # O567:1-4个农的单矿恢复局不能让 Nexus 驻点工再空转15s。
+        if (
+            sid in TOWNHALL_TYPES
+            and age > 1.0
+            and not nexus_recovery_preposition_allowed(
+                workers=self.supply_workers,
+                minerals=self.minerals,
+            )
+            and not started
+        ):
+            return True
 
         # O213:FORGE/TOWNHALL 保留 30s 硬顶(攒钱预走位语义),
         # 其余结构降到 20s,进一步压缩 idle_builder 吸血窗口。

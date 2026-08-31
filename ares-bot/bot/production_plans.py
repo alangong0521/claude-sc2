@@ -9023,11 +9023,26 @@ def zerg_macro_third_fund_probe_yield(
 
 def zerg_macro_third_fund_blocks_static(
     *, fund_active: bool, structure_name: str,
+    survival_static: bool = False,
 ) -> bool:
-    """O480:三矿基金锁期间，塔/水晶/电池不得从手动派工口抢400矿。"""
-    return fund_active and structure_name.upper() in {
+    """O480/O567:三四矿基金不得抢普通静态，但生存线恒豁免。
+
+    O567 1108.7s 前沿落地0炮、分矿缺口2，update 中静态守卫早于
+    本帧基金 latch 解除，因而 O337/O344 仍读到上帧 ``third_fund``。
+    生存豁免使调用方对这种同帧陈旧状态幂等，普通后方投资仍冻结。
+    """
+    return fund_active and not survival_static and structure_name.upper() in {
         "PHOTONCANNON", "PYLON", "SHIELDBATTERY"
     }
+
+
+def frontline_static_dispatch_interval(
+    *, frontline_deficit_active: bool,
+    normal_interval: float = 30.0,
+    deficit_interval: float = 10.0,
+) -> float:
+    """O567:前沿落地缺口活动时加快静态路线失败重试。"""
+    return deficit_interval if frontline_deficit_active else normal_interval
 
 
 def new_base_cannon_fund_pauses_spawn(
@@ -9492,8 +9507,9 @@ def economic_collapse_last_base_escape(
     min_primary: int = 12,
     min_voidrays: int = 8,
     max_static_cover: int = 2,
+    recovery_exhausted: bool = False,
 ) -> bool:
-    """O559/O561:仅剩一个有效矿区且薄掩护时停止必死守家。"""
+    """O559/O561/O567:单有效矿区薄掩护或经济无法恢复时换家。"""
     effective_bases = (
         current_bases if viable_bases is None
         else min(current_bases, max(0, viable_bases))
@@ -9502,8 +9518,28 @@ def economic_collapse_last_base_escape(
         effective_bases <= max_bases
         and primary_fleet >= min_primary
         and voidrays_onfield >= min_voidrays
-        and static_cover <= max_static_cover
+        and (static_cover <= max_static_cover or recovery_exhausted)
     )
+
+
+def economic_collapse_recovery_exhausted(
+    *, current_bases: int, workers: int, minerals: float,
+    max_workers: int = 4, nexus_cost: float = 400.0,
+) -> bool:
+    """O567:单矿且≤4农、还买不起 Nexus 时不再把成型空军锁家。"""
+    return (
+        current_bases <= 1
+        and workers <= max_workers
+        and minerals < nexus_cost
+    )
+
+
+def nexus_recovery_preposition_allowed(
+    *, workers: int, minerals: float,
+    min_mining_workers: int = 4, nexus_cost: float = 400.0,
+) -> bool:
+    """O567:低农恢复期不抽走最后收入工驻点等 400 矿。"""
+    return workers > min_mining_workers or minerals >= nexus_cost
 
 
 def economic_collapse_viable_bases(

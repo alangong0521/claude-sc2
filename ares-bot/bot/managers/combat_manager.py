@@ -81,6 +81,7 @@ from bot.production_plans import (
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_collapse_last_base_escape,
+    economic_collapse_recovery_exhausted,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
     economic_collapse_carrier_breakout,
@@ -1828,6 +1829,11 @@ class CombatManager(Manager):
                 UnitID.ARCHON,
             )
         )
+        _collapse_recovery_exhausted = economic_collapse_recovery_exhausted(
+            current_bases=self.ai.townhalls.amount,
+            workers=self.ai.supply_workers,
+            minerals=self.ai.minerals,
+        )
         _last_base_escape = economic_collapse_last_base_escape(
             current_bases=self.ai.townhalls.amount,
             viable_bases=economic_collapse_viable_bases(
@@ -1844,6 +1850,7 @@ class CombatManager(Manager):
                 1 for s in self.ai.structures.ready
                 if s.type_id in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
             ),
+            recovery_exhausted=_collapse_recovery_exhausted,
         )
         _last_known_base_breakout = economic_collapse_last_known_base_breakout(
             known_enemy_bases=self._known_enemy_townhalls().amount,
@@ -1897,7 +1904,11 @@ class CombatManager(Manager):
                     "O565:四航母成型舰队突破经济召回120s"
                     if _carrier_breakout
                     else (
-                        "O559:单矿薄掩护成型空军开放120s换家窗"
+                        (
+                            "O567:低农经济恢复耗尽开放120s换家窗"
+                            if _collapse_recovery_exhausted
+                            else "O559:单矿薄掩护成型空军开放120s换家窗"
+                        )
                         if _last_base_escape
                         else "O451:经济崩塌守家180s后开放120s受控出击窗"
                     )

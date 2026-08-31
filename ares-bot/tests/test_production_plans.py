@@ -220,6 +220,7 @@ from bot.production_plans import (  # noqa: E402
     aa_peak_sticky,
     f2_target_literal,
     nexus_repin_afford_ok,
+    nexus_recovery_preposition_allowed,
     transition_push_hold,
     wave_cannon_floor_active,
     wave_cannon_floor_trigger,
@@ -284,6 +285,7 @@ from bot.production_plans import (  # noqa: E402
     economic_strike_economy_safe,
     economic_strike_collapse_timebox_release,
     economic_collapse_last_base_escape,
+    economic_collapse_recovery_exhausted,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
     economic_strike_collapse_override_active,
@@ -388,6 +390,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_third_fund_pauses_spawn,
     zerg_macro_third_fund_probe_yield,
     zerg_macro_third_fund_blocks_static,
+    frontline_static_dispatch_interval,
     new_base_cannon_fund_pauses_spawn,
     new_base_first_cannon_route_blocks_spending,
     terran_macro_fourth_blocked,
@@ -6412,6 +6415,17 @@ class TestO365Fixes(unittest.TestCase):
         # 非 forced 原口径不变
         self.assertFalse(nexus_repin_afford_ok(399.0, forced=False))
 
+    def test_nexus_recovery_preposition_preserves_last_miners(self):
+        self.assertFalse(nexus_recovery_preposition_allowed(
+            workers=4, minerals=399.0,
+        ))
+        self.assertTrue(nexus_recovery_preposition_allowed(
+            workers=5, minerals=0.0,
+        ))
+        self.assertTrue(nexus_recovery_preposition_allowed(
+            workers=1, minerals=400.0,
+        ))
+
     def test_wave_cannon_floor_trigger(self):
         # O375-②:预警触发三态 —— ①信用 supply(含 60s remembered
         # 峰值)≥30 即触发,波进门前立塔(o374a 地板全在波进门后
@@ -8806,8 +8820,18 @@ class TestO381Plans(unittest.TestCase):
             fund_active=True, structure_name="PHOTONCANNON"
         ))
         self.assertFalse(zerg_macro_third_fund_blocks_static(
+            fund_active=True, structure_name="PHOTONCANNON",
+            survival_static=True,
+        ))
+        self.assertFalse(zerg_macro_third_fund_blocks_static(
             fund_active=True, structure_name="NEXUS"
         ))
+        self.assertEqual(frontline_static_dispatch_interval(
+            frontline_deficit_active=True,
+        ), 10.0)
+        self.assertEqual(frontline_static_dispatch_interval(
+            frontline_deficit_active=False,
+        ), 30.0)
         self.assertTrue(new_base_cannon_fund_pauses_spawn(
             fund_active=True, ground_defenders=12, minerals=149.9
         ))
@@ -9333,6 +9357,22 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(economic_collapse_last_base_escape(
             current_bases=1, primary_fleet=12, voidrays_onfield=10,
             static_cover=3,
+        ))
+        self.assertTrue(economic_collapse_last_base_escape(
+            current_bases=1, primary_fleet=12, voidrays_onfield=10,
+            static_cover=32, recovery_exhausted=True,
+        ))
+        self.assertTrue(economic_collapse_recovery_exhausted(
+            current_bases=1, workers=4, minerals=399.0,
+        ))
+        self.assertFalse(economic_collapse_recovery_exhausted(
+            current_bases=1, workers=5, minerals=399.0,
+        ))
+        self.assertFalse(economic_collapse_recovery_exhausted(
+            current_bases=1, workers=4, minerals=400.0,
+        ))
+        self.assertFalse(economic_collapse_recovery_exhausted(
+            current_bases=2, workers=4, minerals=399.0,
         ))
         self.assertEqual(economic_collapse_viable_bases(
             current_bases=2, healthy_expansion_equivalents=0.0,

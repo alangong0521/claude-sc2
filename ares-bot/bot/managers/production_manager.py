@@ -314,6 +314,7 @@ from bot.production_plans import (
     zerg_macro_frontline_expand_blocked,
     frontline_static_deficit_active,
     frontline_static_base_allowed,
+    frontline_static_dispatch_interval,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -378,6 +379,7 @@ from bot.production_plans import (
     terran_post_rebuild_recovery_active,
     fleet_onfield_started,
     healthy_expand_latch_active,
+    nexus_recovery_preposition_allowed,
     anchor_buildable,
     pylon_ring_fallback_anchor,
     tower_sector_fallback_due,
@@ -1478,10 +1480,16 @@ class ProductionManager(Manager):
             bank=self.ai.minerals,
         )
         # E3k:动态开矿触发判定(算一次,EC 注册/攒钱预留共用);rush 内建门,重建优先。
-        _want_expand = (
-            self._want_dynamic_expand() if not _rebuild_nexus else False
+        _nexus_recovery_preposition_ok = nexus_recovery_preposition_allowed(
+            workers=self.ai.supply_workers,
+            minerals=self.ai.minerals,
         )
-        if self._o381_nexus_fund_active:
+        _want_expand = (
+            self._want_dynamic_expand()
+            if not _rebuild_nexus and _nexus_recovery_preposition_ok
+            else False
+        )
+        if self._o381_nexus_fund_active and _nexus_recovery_preposition_ok:
             # 首扩硬截止/分矿恢复不再受 early_core、rush、fleet 或 threat
             # 动态闸否决；生存防御仍由既有 critical 通道并行。
             _want_expand = True
@@ -1941,7 +1949,13 @@ class ProductionManager(Manager):
                 _bk = (round(_exp_th.position.x), round(_exp_th.position.y))
                 if (
                     self.ai.time - self._o363_base_def_last.get(_bk, -9999.0)
-                    <= 30.0
+                    <= frontline_static_dispatch_interval(
+                        frontline_deficit_active=(
+                            _frontline_deficit_active
+                            and _frontline_profile is not None
+                            and _bk == _frontline_profile[1]
+                        )
+                    )
                 ):
                     continue
                 # O339-③(o338a game_01 实证):补电判据加「带电槽=0」——
@@ -3164,13 +3178,16 @@ class ProductionManager(Manager):
         # 到位还等不起的不派(农民照采,Nexus 起建时间不变),不再钉点干等
         # (e7e8 bench:NEXUS 干等 2-7 次/局,终局 1144s 仍有)。
         # 基地重建也需要开矿
-        if (
-            _want_expand
-            and zerg_macro_carrier_floor_spending_allowed(
-                fund_active=self._codrive_carrier_floor_fund_active,
-                purpose="expand",
+        if _nexus_recovery_preposition_ok and (
+            (
+                _want_expand
+                and zerg_macro_carrier_floor_spending_allowed(
+                    fund_active=self._codrive_carrier_floor_fund_active,
+                    purpose="expand",
+                )
             )
-        ) or _base_rebuild:
+            or _base_rebuild
+        ):
             # B7③(QueenBot 扩张动态 max_pending):矿>1250 且离 max_bases 有富余时
             # 允许多片矿同建(治 bank+扩张慢);rush 否决在判据层(should_expand_dynamic)。
             # _pending=1 时与旧行为完全一致(to_count=+1, max_pending=1)。⚠️ 未验证
@@ -13155,6 +13172,7 @@ class ProductionManager(Manager):
         if zerg_macro_third_fund_blocks_static(
             fund_active=self._o477_third_fund_latched,
             structure_name=sid.name,
+            survival_static=survival_exempt,
         ):
             return "third_fund"
         if (
@@ -13907,6 +13925,12 @@ class ProductionManager(Manager):
         驻点等钱成交(max_on_route=99+清保险丝冷却,O370-②b),
         O364/O51/O54 让位继续攒钱,矿到 400 自动开工;与旧驻点
         空转(无强制、被 pop 即 30s 冷却)不同构。"""
+        # O567:单矿≤4农时，驻点会抽走最后收入工；先采到400再派。
+        if not nexus_recovery_preposition_allowed(
+            workers=self.ai.supply_workers,
+            minerals=self.ai.minerals,
+        ):
+            return "low_worker_recovery"
         # O374-③a:矿量门(驻点等钱在本路径已证伪:等钱的条目
         # 被 pop 构成循环,不是「钱到即开工」)
         # O375-⑤a:forced(循环 ≥2 轮)免门 —— no_money 封顶,
