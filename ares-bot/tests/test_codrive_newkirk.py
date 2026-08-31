@@ -3,10 +3,14 @@
 from bot.production_plans import (
     carrier_early_gas_allowed,
     carrier_opening_gas_cap,
+    carrier_opening_gas_needed,
     carrier_tempest_scout_harass_active,
     worker_transfer_effective_count,
+    worker_transfer_route_allowed,
     zerg_macro_carrier_direct_train_needed,
     zerg_macro_carrier_floor_fund_active,
+    zerg_macro_carrier_floor_committed,
+    zerg_macro_carrier_floor_spending_allowed,
     zerg_macro_carrier_floor_target,
     zerg_macro_frontline_defense_targets,
     zerg_macro_frontline_expand_blocked,
@@ -17,6 +21,18 @@ def test_o266_pending_workers_count_toward_destination():
     assert worker_transfer_effective_count(9, incoming=3) == 12
     assert worker_transfer_effective_count(16, outgoing=3) == 13
     assert worker_transfer_effective_count(1, outgoing=4) == 0
+    assert not worker_transfer_route_allowed(
+        now=100.0, last_at=95.0, pending_total=0, pending_on_route=0,
+    )
+    assert not worker_transfer_route_allowed(
+        now=100.0, last_at=0.0, pending_total=8, pending_on_route=0,
+    )
+    assert not worker_transfer_route_allowed(
+        now=100.0, last_at=0.0, pending_total=4, pending_on_route=1,
+    )
+    assert worker_transfer_route_allowed(
+        now=100.0, last_at=80.0, pending_total=4, pending_on_route=0,
+    )
 
 
 def test_carrier_first_gas_opens_after_gateway_is_committed():
@@ -44,6 +60,14 @@ def test_carrier_first_gas_opens_after_gateway_is_committed():
         flow_name="carrier", normal_target=6,
         stargate_present_or_pending=True, fleet_beacon_ready=True,
     ) == 6
+    assert not carrier_opening_gas_needed(
+        flow_name="carrier", committed_gas=1, normal_target=4,
+        stargate_present_or_pending=False, fleet_beacon_ready=False,
+    )
+    assert carrier_opening_gas_needed(
+        flow_name="carrier", committed_gas=1, normal_target=4,
+        stargate_present_or_pending=True, fleet_beacon_ready=False,
+    )
 
 
 def test_frontline_static_targets_and_expand_gate():
@@ -59,6 +83,9 @@ def test_frontline_static_targets_and_expand_gate():
     ) == (8, 4)
     assert zerg_macro_frontline_defense_targets(
         **{**base, "now": 800.0}, enemy_ground_supply=99.0,
+    ) == (8, 4)
+    assert zerg_macro_frontline_defense_targets(
+        **{**base, "now": 1200.1}, enemy_ground_supply=99.0,
     ) == (0, 0)
     assert zerg_macro_frontline_expand_blocked(
         opp_race="zerg", ai_build="macro", now=750.0,
@@ -70,9 +97,17 @@ def test_frontline_static_targets_and_expand_gate():
         current_bases=3, cannons_ready_or_pending=6,
         batteries_ready_or_pending=3, cannon_target=6, battery_target=3,
     )
+    assert zerg_macro_frontline_expand_blocked(
+        opp_race="zerg", ai_build="macro", now=900.0,
+        current_bases=3, cannons_ready_or_pending=1,
+        batteries_ready_or_pending=1, cannon_target=6, battery_target=3,
+    )
 
 
 def test_real_carrier_floor_and_direct_train():
+    assert zerg_macro_carrier_floor_committed(
+        carriers_onfield=1, carriers_pending=1,
+    ) == 2
     assert zerg_macro_carrier_floor_target(
         opp_race="zerg", ai_build="macro", now=499.9,
     ) == 0
@@ -109,6 +144,18 @@ def test_real_carrier_floor_and_direct_train():
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
         carriers_or_pending=4, voidrays_onfield=4,
         voidray_conversion_active=True, can_afford=False,
+    )
+    assert not zerg_macro_carrier_floor_spending_allowed(
+        fund_active=True, purpose="ground",
+    )
+    assert not zerg_macro_carrier_floor_spending_allowed(
+        fund_active=True, purpose="expand",
+    )
+    assert zerg_macro_carrier_floor_spending_allowed(
+        fund_active=True, purpose="observer",
+    )
+    assert zerg_macro_carrier_floor_spending_allowed(
+        fund_active=True, purpose="static", survival=True,
     )
 
 

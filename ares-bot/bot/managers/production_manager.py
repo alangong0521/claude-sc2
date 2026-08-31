@@ -334,8 +334,10 @@ from bot.production_plans import (
     zerg_macro_voidray_preemptive_active,
     zerg_macro_voidray_preemptive_latched,
     zerg_macro_carrier_floor_target,
+    zerg_macro_carrier_floor_committed,
     zerg_macro_carrier_direct_train_needed,
     zerg_macro_carrier_floor_fund_active,
+    zerg_macro_carrier_floor_spending_allowed,
     zerg_macro_voidray_gas_reserve_active,
     zerg_macro_conversion_suppresses_primary,
     zerg_macro_fleet_rebuild_prefers_voidray,
@@ -383,6 +385,7 @@ from bot.production_plans import (
     gas_target,
     carrier_early_gas_allowed,
     carrier_opening_gas_cap,
+    carrier_opening_gas_needed,
     forge_before_first_gateway,
     gateway_chain_after_first_zealot,
     gateway_yields_tech_slots,
@@ -1138,9 +1141,11 @@ class ProductionManager(Manager):
             ai_build=self._ai_build,
             now=self.ai.time,
         )
-        _carrier_floor_total = (
-            self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.CARRIER)
-            + cy_unit_pending(self.ai, UnitID.CARRIER)
+        _carrier_floor_total = zerg_macro_carrier_floor_committed(
+            carriers_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            ),
+            carriers_pending=cy_unit_pending(self.ai, UnitID.CARRIER),
         )
         _carrier_floor_void_target = zerg_macro_voidray_target(
             visible_enemy_air=sum(
@@ -1953,7 +1958,9 @@ class ProductionManager(Manager):
                         UnitID.PYLON, _exp_th.position,
                         closest_to=_exp_th.position, needs_power=False,
                         critical=True, max_on_route=99,
-                        survival_exempt=_pylon_survival_exempt,
+                        survival_exempt=(
+                            _pylon_survival_exempt or _frontline_exempt
+                        ),
                     )
                     if _prc != "dispatched" and (
                         _prc != getattr(self, "_o344_pyl_rc", None)
@@ -3136,7 +3143,13 @@ class ProductionManager(Manager):
         # 到位还等不起的不派(农民照采,Nexus 起建时间不变),不再钉点干等
         # (e7e8 bench:NEXUS 干等 2-7 次/局,终局 1144s 仍有)。
         # 基地重建也需要开矿
-        if _want_expand or _base_rebuild:
+        if (
+            _want_expand
+            and zerg_macro_carrier_floor_spending_allowed(
+                fund_active=self._codrive_carrier_floor_fund_active,
+                purpose="expand",
+            )
+        ) or _base_rebuild:
             # B7③(QueenBot 扩张动态 max_pending):矿>1250 且离 max_bases 有富余时
             # 允许多片矿同建(治 bank+扩张慢);rush 否决在判据层(should_expand_dynamic)。
             # _pending=1 时与旧行为完全一致(to_count=+1, max_pending=1)。⚠️ 未验证
@@ -3478,6 +3491,9 @@ class ProductionManager(Manager):
                 UpgradeId.PSISTORMTECH
             ),
             can_afford=self.ai.can_afford(UpgradeId.PSISTORMTECH),
+        ) and zerg_macro_carrier_floor_spending_allowed(
+            fund_active=self._codrive_carrier_floor_fund_active,
+            purpose="upgrade",
         ):
             _ready_idle_archives[0].research(UpgradeId.PSISTORMTECH)
             self.ai._events.append({
@@ -3506,6 +3522,9 @@ class ProductionManager(Manager):
             fleet_onfield=_support_fleet_onfield,
             minerals=self.ai.minerals,
             vespene=self.ai.vespene,
+        ) and zerg_macro_carrier_floor_spending_allowed(
+            fund_active=self._codrive_carrier_floor_fund_active,
+            purpose="production",
         ):
             _rc_o450 = self._dispatch_structure(
                 UnitID.STARGATE, self.ai.start_location, critical=True
@@ -3568,6 +3587,10 @@ class ProductionManager(Manager):
             and not research_paused_for_rush(self._rush_active, self._transition_active)
             and not _rebuild_nexus
             and not _expand_holding
+            and zerg_macro_carrier_floor_spending_allowed(
+                fund_active=self._codrive_carrier_floor_fund_active,
+                purpose="upgrade",
+            )
             and not _sprint  # O129:冲刺期研究停(链外开销)
         ):
             macro_plan.add(
@@ -6148,6 +6171,9 @@ class ProductionManager(Manager):
             # O381:基金期只允许下方 16/12 农生存硬底线继续造探机，
             # 常态 22/40 经济追赶暂停到 Nexus 成交。
             self._o381_nexus_fund_active
+        ) or not zerg_macro_carrier_floor_spending_allowed(
+            fund_active=self._codrive_carrier_floor_fund_active,
+            purpose="probe",
         )
         # O124-③:首叉冲刺期农民停；O380-③:首塔基金窗也停。
         # O360-⑤(o359a 尸检):O359-③ 触发/解除边沿簿记 —— o359a g1
@@ -6363,13 +6389,23 @@ class ProductionManager(Manager):
             if (
                 not _expand_holding
                 and not self._o380_cannon_fund_active
+                and zerg_macro_carrier_floor_spending_allowed(
+                    fund_active=self._codrive_carrier_floor_fund_active,
+                    purpose="production",
+                )
                 and not _fleet_starved_capacity
                 and not tech_yields_to_threat(
                     self._threat_active, self._rush_active
                 )
             ):
                 self._build_extra_production(structures_dict)
-            if not self._o380_cannon_fund_active:
+            if (
+                not self._o380_cannon_fund_active
+                and zerg_macro_carrier_floor_spending_allowed(
+                    fund_active=self._codrive_carrier_floor_fund_active,
+                    purpose="bank",
+                )
+            ):
                 self._spend_bank()  # Q3:存款淤积时换成开矿/追加产能
             self._build_forward_pylon()  # F1: 前线水晶塔(投送),各流派共用
         # O98-③c(o97 局2 实证):过渡期 CYBERNETICSCORE 豁免 E3d rush 全停 ——
@@ -6883,9 +6919,11 @@ class ProductionManager(Manager):
         # 直产兜底，freeflow 的高优先暴风 + 10/12虚空屏障把 Carrier
         # 永久饿成0。首舰期/两波前/后期分别硬保1/2/4艘真实航母；
         # 虚空转换期先有4艘屏障再接力，避免完全裸对腐化。
-        _codrive_carriers = (
-            self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.CARRIER)
-            + cy_unit_pending(self.ai, UnitID.CARRIER)
+        _codrive_carriers = zerg_macro_carrier_floor_committed(
+            carriers_onfield=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            ),
+            carriers_pending=cy_unit_pending(self.ai, UnitID.CARRIER),
         )
         _codrive_voids = self.manager_mediator.get_own_unit_count(
             unit_type_id=UnitID.VOIDRAY, include_pending=False
@@ -8006,7 +8044,14 @@ class ProductionManager(Manager):
             )
             and (
             _support_observer_needed
-            or (_support_immortal_needed and not _voidray_gas_reserve)
+            or (
+                _support_immortal_needed
+                and not _voidray_gas_reserve
+                and zerg_macro_carrier_floor_spending_allowed(
+                    fund_active=self._codrive_carrier_floor_fund_active,
+                    purpose="support",
+                )
+            )
             )
         ):
             for _robo in self.manager_mediator.get_own_structures_dict[
@@ -8220,6 +8265,10 @@ class ProductionManager(Manager):
                 fund_active=_zerg_third_fund, unit_name="STALKER"
             )
             and self._ai_build == "macro"
+            and zerg_macro_carrier_floor_spending_allowed(
+                fund_active=self._codrive_carrier_floor_fund_active,
+                purpose="ground",
+            )
             and not _late_fleet_blocks_ground
             and not _support_templar_reserve
             and not _voidray_gas_reserve
@@ -8336,6 +8385,10 @@ class ProductionManager(Manager):
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="ZEALOT"
             )
+            and zerg_macro_carrier_floor_spending_allowed(
+                fund_active=self._codrive_carrier_floor_fund_active,
+                purpose="ground",
+            )
             and not _late_fleet_blocks_ground
             and (
                 not _support_templar_reserve
@@ -8392,6 +8445,10 @@ class ProductionManager(Manager):
             and not zerg_macro_third_fund_blocks_gateway(
                 fund_active=_zerg_third_fund, unit_name="HIGHTEMPLAR"
             )
+            and zerg_macro_carrier_floor_spending_allowed(
+                fund_active=self._codrive_carrier_floor_fund_active,
+                purpose="support",
+            )
             and not zerg_macro_templar_yields_to_immortals(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -8436,7 +8493,14 @@ class ProductionManager(Manager):
         if not self._o381_nexus_fund_active:
             self._rush_gateway_boost()  # E3d:rush 敌兵>叉子时追加 gateway
         self._morph_gateways()
-        if not _rebuild_nexus and not self._o381_nexus_fund_active:
+        if (
+            not _rebuild_nexus
+            and not self._o381_nexus_fund_active
+            and zerg_macro_carrier_floor_spending_allowed(
+                fund_active=self._codrive_carrier_floor_fund_active,
+                purpose="expand",
+            )
+        ):
             self._auto_expand(macro_plan)
             self._chrono_structures()
         # 升级前置科技建筑补建(O1/O10):core_structures 没覆盖的(如 FORGE,
@@ -14762,6 +14826,24 @@ class ProductionManager(Manager):
             == 0
         ):
             return  # 起手单气节奏归 _build_flow_structures,这里只管"有兵营后双气满采"
+        if not carrier_opening_gas_needed(
+            flow_name=self._flow.name,
+            committed_gas=(
+                self.ai.gas_buildings.amount
+                + self.manager_mediator.get_building_counter[UnitID.ASSIMILATOR]
+            ),
+            normal_target=2 * self.ai.townhalls.ready.amount,
+            stargate_present_or_pending=self._structure_present_or_pending(
+                UnitID.STARGATE
+            ),
+            fleet_beacon_ready=any(
+                s.is_ready
+                for s in self.manager_mediator.get_own_structures_dict[
+                    UnitID.FLEETBEACON
+                ]
+            ),
+        ):
+            return
         # 在建气矿的落点(算各基地 pending 数用)
         pending_at = [
             info[TARGET].position
@@ -14773,6 +14855,7 @@ class ProductionManager(Manager):
             pending = sum(1 for p in pending_at if th.position.distance_to(p) < 15)
             if have + pending < 2:
                 self._build_gas(near=th)
+                return
 
     def _ensure_expansion_pylon(self) -> None:
         """O79(o78d 实证):每个就绪基地保底 2 根 pylon(矿区 12 格内) —— 分矿

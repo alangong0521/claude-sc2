@@ -491,6 +491,19 @@ def carrier_opening_gas_cap(
     return max(0, normal_target)
 
 
+def carrier_opening_gas_needed(
+    *, flow_name: str, committed_gas: int, normal_target: int,
+    stargate_present_or_pending: bool, fleet_beacon_ready: bool,
+) -> bool:
+    """O563:所有补气入口共用首SG前1气、FB前2气的全局承诺帽。"""
+    return max(0, committed_gas) < carrier_opening_gas_cap(
+        flow_name=flow_name,
+        normal_target=normal_target,
+        stargate_present_or_pending=stargate_present_or_pending,
+        fleet_beacon_ready=fleet_beacon_ready,
+    )
+
+
 def upgrade_tech_buildings(upgrade_ids: list, done=frozenset()) -> list:
     """升级链当前该补的科技建筑（去重保序）。
 
@@ -1096,6 +1109,19 @@ def worker_transfer_effective_count(
     return max(
         0,
         int(current_workers) + max(0, int(incoming)) - max(0, int(outgoing)),
+    )
+
+
+def worker_transfer_route_allowed(
+    *, now: float, last_at: float, pending_total: int,
+    pending_on_route: int, cooldown: float = 12.0,
+    max_pending_total: int = 8,
+) -> bool:
+    """O563:同一路线等上一批到账，且全图最多8名调拨探机在途。"""
+    return (
+        pending_on_route <= 0
+        and pending_total < max_pending_total
+        and now - last_at >= cooldown
     )
 
 
@@ -7738,6 +7764,13 @@ def zerg_macro_carrier_floor_target(
     return 0
 
 
+def zerg_macro_carrier_floor_committed(
+    *, carriers_onfield: int, carriers_pending: int,
+) -> int:
+    """O563:航母硬地板只把实场与在产各计一次，禁止pending双算。"""
+    return max(0, carriers_onfield) + max(0, carriers_pending)
+
+
 def zerg_macro_carrier_direct_train_needed(
     *, opp_race: str, ai_build: str, now: float, fb_ready: bool,
     carriers_or_pending: int, voidrays_onfield: int,
@@ -7768,6 +7801,17 @@ def zerg_macro_carrier_floor_fund_active(
     return (
         target > 0 and fb_ready and carriers_or_pending < target
         and screen_ready
+    )
+
+
+def zerg_macro_carrier_floor_spending_allowed(
+    *, fund_active: bool, purpose: str, survival: bool = False,
+) -> bool:
+    """O563:航母硬地板基金独占普通开销；补给/航母/生存Observer保留。"""
+    return (
+        not fund_active
+        or survival
+        or purpose in {"carrier", "supply", "observer"}
     )
 
 
@@ -9015,9 +9059,9 @@ def zerg_macro_next_expand_defense_blocked(
 def zerg_macro_frontline_defense_targets(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
     defense_weight: float, enemy_ground_supply: float = 0.0,
-    start_at: float = 280.0, end_at: float = 780.0,
+    start_at: float = 280.0, end_at: float = 1200.0,
 ) -> tuple[int, int]:
-    """健康三矿前12–13分钟集中加固最靠近敌方的前沿基地。"""
+    """O563:前两轮主波期持续加固最靠近敌方的健康前沿基地。"""
     active = (
         opp_race == "zerg" and ai_build == "macro"
         and current_bases >= 2 and start_at <= now <= end_at
@@ -9034,11 +9078,12 @@ def zerg_macro_frontline_expand_blocked(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
     cannons_ready_or_pending: int, batteries_ready_or_pending: int,
     cannon_target: int, battery_target: int,
+    end_at: float = 1200.0,
 ) -> bool:
-    """前沿阵地未兑现前，不在第二波窗口继续开第四矿。"""
+    """O563:前两轮主波期阵地未兑现前不继续摊薄经济。"""
     return (
         opp_race == "zerg" and ai_build == "macro"
-        and current_bases >= 2 and now <= 780.0
+        and current_bases >= 2 and now <= end_at
         and cannon_target > 0
         and (
             cannons_ready_or_pending < cannon_target

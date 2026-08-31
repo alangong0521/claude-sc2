@@ -27,6 +27,7 @@ from bot.production_plans import (
     last_stand_demand_cap,
     worker_transfer_count,
     worker_transfer_effective_count,
+    worker_transfer_route_allowed,
 )
 from bot.shield_battery import restore_with_batteries
 from bot.selftune import SelfTuner
@@ -603,6 +604,7 @@ def update_worker_transfer(ai) -> None:
         return
     tracker = ai.mediator.get_building_tracker_dict
     cd: dict = ai._transfer_cd
+    route_last: dict[tuple[int, int], float] = ai._transfer_route_last
     gathering = set(ai.mediator.get_unit_role_dict[UnitRole.GATHERING])
     for dst, dst_raw, dst_count, dst_target in sorted(stats, key=lambda s: s[2]):
         if _enemy_ground_near(dst.position):
@@ -610,6 +612,18 @@ def update_worker_transfer(ai) -> None:
         for src, src_raw, src_count, src_target in sorted(
             stats, key=lambda s: -s[2]
         ):
+            _route = (src.tag, dst.tag)
+            _pending_on_route = sum(
+                1 for _src, _dst, _until in pending.values()
+                if (_src, _dst) == _route
+            )
+            if not worker_transfer_route_allowed(
+                now=ai.time,
+                last_at=route_last.get(_route, -9999.0),
+                pending_total=len(pending),
+                pending_on_route=_pending_on_route,
+            ):
+                continue
             n = worker_transfer_count(
                 src_count, src_target, dst_count, dst_target
             )
@@ -637,6 +651,7 @@ def update_worker_transfer(ai) -> None:
                 pending[w.tag] = (src.tag, dst.tag, ai.time + 30.0)
                 moved += 1
             if moved:
+                route_last[_route] = ai.time
                 ai._events.append({
                     "t": round(ai.time, 1),
                     "msg": (
@@ -833,6 +848,7 @@ class MyBot(AresBot):
         # 人机共驾尸检:tag → (来源基地,目标基地,超时)。目标矿线在途承诺
         # 入账，避免 ResourceManager 尚未更新的3秒窗口连续抽走全矿农民。
         self._transfer_pending: dict[int, tuple[int, int, float]] = {}
+        self._transfer_route_last: dict[tuple[int, int], float] = {}
         # O162:每局重置开局自动 scout 标记
         self._auto_scout_done = False
         # O19 idle_builder 检测:tag -> [干等起点时间, 本 episode 已发过事件]
