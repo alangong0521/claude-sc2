@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O570有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O571有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O570 carrier在建FB禁rush退款 + O450等FB真就绪 +
-  Observer产出等FB已付款**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O570本地提交后直接启动O571。
+- 最新已闭环代码：**O571 前沿22格阵地环 + 承诺去实体双算 +
+  本地补电Pylon 20s成交节流**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O571本地提交后直接启动O572。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **660 passed**；完整 **986 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -31,6 +31,9 @@
   O565-O569为0胜5负。峰值6445矿，整局零主舰/零战斗空军，终局仅2 Observer。
 - O570：正式 **Defeat 929.7s**；累计O522-O570为48个有效样本：8胜39负1平；
   最近5局O566-O570为0胜5负。三座FB均被bot自取消，整局零战斗空军。
+- O571：正式 **Defeat 1095.5s**；累计O522-O571为49个有效样本：8胜40负1平；
+  最近5局O567-O571为0胜5负。FB完成并存活，首T/C恢复到482.1/554.5s，
+  但前沿12格目标长期1–2炮0电，全局过投到23炮。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -182,6 +185,20 @@
 - 修复：carrier流的在建FB不进rush退款白名单；O450必须FB `is_ready`才恢复5SG；
   Robo等SG实体，Observer等FB实体已扣款，隐形急需豁免。
 - 验证：定向 **660 passed**；完整 **986 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O571结果与已落地
+
+- O570全链成立：SG 304.1→347.0s完成；Robo 347.9s才开工；FB 408.8→451.7s完成并
+  存活到终局，第2 SG于455.6s、即FB ready后才开工。首Observer/T/C为429.9/482.1/554.5s。
+- 812s已2C+2T+5V+4O，但前沿 `(70,94)` 516–867s长期只1–2炮0电，同期全局
+  17–23炮、14–23水晶、14电；903/921/946s被4/10/10地面连拆，主舰随后崩塌。
+- 录像证明可用槽主要在10.6–21格：炮`(77,102)`/`(82,101)`/`(72,80)`等，电池
+  `(65,80)`/`(70,78)`/`(66,78)`为14.9/16.0/16.5格。12格画像在该地形无法容纳6炮3电，
+  远槽已建投资反而被当无效。承诺账又把在建实体与`_in_flight_near`双算。
+- 修复：仅前沿6/3阵地环改用22格，普通F2/加权矿区仍12格；前沿派工/在途/落地/
+  扩张门共用环口径；承诺只算实体+tracker各1次；本地补电Pylon成交后20s内不再重复占槽。
+- 验证：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
 ## O556 结果与验收
@@ -392,6 +409,9 @@
 65. O570：O450五星门地板必须等FB就绪；在建/在途FB期仍只保首SG。
 66. O570：Zerg Macro Robo预置等首SG实体，Observer直产等FB实体（表示已付款）；
     已见隐形威胁恒豁免。
+67. O571：只有Zerg Macro前沿6/3或8/4阵地用22格环；普通F2/矿区加权账仍12格。
+68. O571：前沿承诺账=环内实体+tracker路线各1次；在建实体不再经`_in_flight_near`双算。
+69. O571：本地补电Pylon按base成交节流20s；成功派工后O337/O363不得同帧/近10s再补。
 
 ### O550终结搜索
 
@@ -406,7 +426,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O571 必须验收
+## 后续 O572 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -462,15 +482,18 @@
 37. carrier在建FB在rush/E9窗不得再出现killer player=1的自取消；至少一座FB应从init活到done。
 38. FB只在建、未就绪时O450仍不得扩SG；FB done后五星门地板才恢复。
 39. 无隐形急需时，Robo不得在SG仅tracker在途时先开工，Observer不得在FB实体付款前消耗气体。
+40. 前沿环内10.6–21格已落炮/电应计入6/3目标；不得再出现全局20+炮而前沿仍1–2/0的虚缺口。
+41. 前沿含在途数不得对在建实体双算；日志实体N+纯tracker M应精确报N+M。
+42. 本地补电Pylon成交后20s内零第二根本地补电成交；不得再有517/526s同型8.6格双Pylon。
 
-## 下一局 O571
+## 下一局 O572
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o571-vh-zerg-macro --replay
+  -n 1 --tag o572-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

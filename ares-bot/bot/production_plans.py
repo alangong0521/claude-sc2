@@ -9066,6 +9066,26 @@ def local_survival_static_power_reanchor_needed(
     )
 
 
+def frontline_static_ring_contains(
+    distance_to_base: float, radius: float = 22.0,
+) -> bool:
+    """O571:前沿阵地用22格建造环；普通矿区12格账不变。"""
+    return distance_to_base < radius
+
+
+def local_power_reanchor_dispatch_allowed(
+    *, now: float, last_dispatch_at: float,
+    min_interval: float = 20.0,
+) -> bool:
+    """O571:本地补电Pylon成交后20s内不再重复占槽。"""
+    return now - last_dispatch_at >= min_interval
+
+
+def frontline_static_committed(placed_entities: int, tracker_routes: int) -> int:
+    """O571:前沿承诺=实体+tracker各一次，在建实体不重复算在途。"""
+    return max(0, int(placed_entities)) + max(0, int(tracker_routes))
+
+
 def zerg_macro_fleet_infrastructure_recovery_active(
     *, opp_race: str, ai_build: str, first_fleet_seen: bool,
     nexus_fund_active: bool, current_bases: int, minerals: float,

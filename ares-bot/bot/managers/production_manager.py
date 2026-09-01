@@ -318,6 +318,9 @@ from bot.production_plans import (
     frontline_static_base_allowed,
     frontline_static_dispatch_interval,
     local_survival_static_power_reanchor_needed,
+    frontline_static_ring_contains,
+    local_power_reanchor_dispatch_allowed,
+    frontline_static_committed,
     zerg_macro_fleet_infrastructure_recovery_active,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
@@ -1927,6 +1930,17 @@ class ProductionManager(Manager):
                 _batt_if = self._in_flight_near(
                     UnitID.SHIELDBATTERY, _exp_th.position
                 )
+                if _frontline_exempt:
+                    # O571:前沿派工/在途/落地/扩张门共用22格阵地环。
+                    # 普通分矿加权地板仍用12格，不扩散口径。
+                    _cn_near = _frontline_profile[6]
+                    _cn_if = max(
+                        0, _frontline_profile[2] - _frontline_profile[6]
+                    )
+                    _batt_near = _frontline_profile[7]
+                    _batt_if = max(
+                        0, _frontline_profile[3] - _frontline_profile[7]
+                    )
                 if new_base_cannon_fund_rearm_needed(
                     _bk in self._o380_cannon_funded_bases, _cn_near
                 ):
@@ -1942,11 +1956,7 @@ class ProductionManager(Manager):
                 # O377-⑥:塔需求在节流前登记 —— 被 30s 节流跳过的
                 # 基地也算需求(forge 保底看全局 tech_not_ready 空转,
                 # 与单基地钉点节流无关)。
-                if (
-                    _cn_near
-                    + self._in_flight_near(UnitID.PHOTONCANNON, _exp_th.position)
-                    < _local_cannon_target
-                ):
+                if _cn_near + _cn_if < _local_cannon_target:
                     _o377_tower_demand = True
                 # O363-①:per-base 节流(原全局 _o323_cannon_last 被首矿
                 # 吃掉后其余基地排队整局)
@@ -12296,18 +12306,28 @@ class ProductionManager(Manager):
         cannons_placed = sum(
             1 for s in self.ai.structures
             if s.type_id == UnitID.PHOTONCANNON
-            and s.position.distance_to(front.position) < 12.0
+            and frontline_static_ring_contains(
+                s.position.distance_to(front.position)
+            )
         )
         batteries_placed = sum(
             1 for s in self.ai.structures
             if s.type_id == UnitID.SHIELDBATTERY
-            and s.position.distance_to(front.position) < 12.0
+            and frontline_static_ring_contains(
+                s.position.distance_to(front.position)
+            )
         )
-        cannons = cannons_placed + self._in_flight_near(
-            UnitID.PHOTONCANNON, front.position
+        cannons = frontline_static_committed(
+            cannons_placed,
+            self._tracker_routes_near(
+                UnitID.PHOTONCANNON, front.position, radius=22.0
+            ),
         )
-        batteries = batteries_placed + self._in_flight_near(
-            UnitID.SHIELDBATTERY, front.position
+        batteries = frontline_static_committed(
+            batteries_placed,
+            self._tracker_routes_near(
+                UnitID.SHIELDBATTERY, front.position, radius=22.0
+            ),
         )
         return (
             front,
@@ -13651,14 +13671,25 @@ class ProductionManager(Manager):
                 local_free_slots=len(_local_free_static),
                 local_powered_free_slots=_local_powered_static,
             ):
+                _local_power_key = (
+                    round(base_location.x), round(base_location.y)
+                )
+                _local_power_last = getattr(
+                    self, "_o571_local_power_pin_at", {}
+                )
                 if self._in_flight_near(
                     UnitID.PYLON, base_location, radius=12.0
-                ) == 0:
+                ) == 0 and local_power_reanchor_dispatch_allowed(
+                    now=self.ai.time,
+                    last_dispatch_at=_local_power_last.get(
+                        _local_power_key, -9999.0
+                    ),
+                ):
                     _local_anchor = min(
                         _local_free_static,
                         key=lambda pos: pos.distance_to(base_location),
                     )
-                    self._dispatch_structure(
+                    _local_power_rc = self._dispatch_structure(
                         UnitID.PYLON,
                         base_location,
                         closest_to=_local_anchor,
@@ -13667,6 +13698,12 @@ class ProductionManager(Manager):
                         max_on_route=99,
                         survival_exempt=True,
                     )
+                    if _local_power_rc == "dispatched":
+                        if not hasattr(self, "_o571_local_power_pin_at"):
+                            self._o571_local_power_pin_at = {}
+                        self._o571_local_power_pin_at[
+                            _local_power_key
+                        ] = self.ai.time
                 return "local_power_precheck"
         # O368-③(o367a g1 (162,22) 尸检):SG/FB 钉点前供电预检 ——
         # 带电余=0 且空闲余>0(12 空槽全无电)时,先在空闲槽旁
@@ -14195,6 +14232,17 @@ class ProductionManager(Manager):
             and not s.is_ready
             and s.position.distance_to(pos) < radius
         )
+        return n
+
+    def _tracker_routes_near(self, sid, pos, radius: float = 15.0) -> int:
+        """O571:只数未落地tracker路线，不把已出现的在建实体再算2次。"""
+        n = 0
+        for tag, info in self.manager_mediator.get_building_tracker_dict.items():
+            if info[TRACKER_ID] != sid:
+                continue
+            worker = self.ai.workers.find_by_tag(tag)
+            if worker is not None and worker.position.distance_to(pos) < radius:
+                n += 1
         return n
 
     def _slot_counts_at(self, base_location, size) -> tuple[int, int, int]:

@@ -31,6 +31,9 @@ from bot.production_plans import (
     zerg_macro_emergency_gas_topup_active,
     zerg_macro_observer_chain_waits_for_stargate,
     zerg_macro_observer_production_waits_for_fleet_beacon,
+    frontline_static_ring_contains,
+    local_power_reanchor_dispatch_allowed,
+    frontline_static_committed,
 )
 
 
@@ -259,6 +262,19 @@ def test_o569_observer_chain_preserves_first_stargate_gas():
     assert not zerg_macro_observer_production_waits_for_fleet_beacon(
         opp_race="zerg", ai_build="macro",
         fleet_beacon_entity=False, detection_threat=True,
+    )
+
+
+def test_o571_frontline_uses_buildable_ring_without_double_counting():
+    assert frontline_static_ring_contains(21.9)
+    assert not frontline_static_ring_contains(22.0)
+    assert frontline_static_committed(2, 3) == 5
+    assert frontline_static_committed(2, 0) == 2
+    assert local_power_reanchor_dispatch_allowed(
+        now=120.0, last_dispatch_at=100.0,
+    )
+    assert not local_power_reanchor_dispatch_allowed(
+        now=119.9, last_dispatch_at=100.0,
     )
 
 
