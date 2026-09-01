@@ -86,6 +86,7 @@ from bot.production_plans import (
     economic_collapse_last_known_base_breakout,
     economic_collapse_carrier_breakout,
     carrier_primary_pressure_strength,
+    hard_aa_quiet_duration,
     economic_strike_collapse_override_active,
     zerg_macro_economic_air_support_ready,
     enemy_townhall_matches_focused_start,
@@ -1867,8 +1868,16 @@ class CombatManager(Manager):
             voidrays_onfield=_collapse_voidrays,
             visible_enemy_air=_visible_enemy_air_for_abort,
             visible_hard_aa=_visible_hard_aa_for_breakout,
-            hard_aa_quiet_for=(
-                self.ai.time - getattr(self, "_o374_aa_peak_at", -9999.0)
+            hard_aa_quiet_for=hard_aa_quiet_duration(
+                now=self.ai.time,
+                combat_peak_at=getattr(self, "_o374_aa_peak_at", -9999.0),
+                production_corruptor_peak_at=getattr(
+                    _pm, "_o422_corruptor_peak_at", -9999.0
+                ),
+            ),
+            hard_aa_credited=_pm._corruptors_credited(),
+            base_threat_active=(
+                hot_all is not None or getattr(_pm, "_threat_active", False)
             ),
         )
         if self._o447_economic_collapse_recall and (

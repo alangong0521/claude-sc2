@@ -9236,6 +9236,8 @@ def economic_collapse_carrier_breakout(
     *, current_bases: int, tempests_onfield: int, carriers_onfield: int,
     voidrays_onfield: int, visible_enemy_air: int, visible_hard_aa: int,
     hard_aa_quiet_for: float = 9999.0,
+    hard_aa_credited: int = 0,
+    base_threat_active: bool = False,
     min_bases: int = 2, min_carriers: int = 4,
     min_primary_strength: int = 16, min_voidrays: int = 8,
     min_hard_aa_quiet: float = 90.0,
@@ -9257,7 +9259,19 @@ def economic_collapse_carrier_breakout(
         and voidrays_onfield >= min_voidrays
         and visible_enemy_air <= 0
         and visible_hard_aa <= 0
+        and hard_aa_credited <= 0
+        and not base_threat_active
         and hard_aa_quiet_for >= min_hard_aa_quiet
+    )
+
+
+def hard_aa_quiet_duration(
+    *, now: float, combat_peak_at: float, production_corruptor_peak_at: float,
+) -> float:
+    """O572:AA静默期取战斗层与生产层最新一次信用时刻。"""
+    return max(
+        0.0,
+        now - max(combat_peak_at, production_corruptor_peak_at),
     )
 
 

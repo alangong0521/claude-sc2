@@ -34,6 +34,7 @@ from bot.production_plans import (
     frontline_static_ring_contains,
     local_power_reanchor_dispatch_allowed,
     frontline_static_committed,
+    hard_aa_quiet_duration,
 )
 
 
@@ -304,6 +305,20 @@ def test_four_carrier_fleet_can_break_economic_recall():
         voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
         hard_aa_quiet_for=41.0,
     )
+    assert not economic_collapse_carrier_breakout(
+        current_bases=2, tempests_onfield=12, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
+        hard_aa_quiet_for=120.0, hard_aa_credited=4,
+    )
+    assert not economic_collapse_carrier_breakout(
+        current_bases=2, tempests_onfield=12, carriers_onfield=4,
+        voidrays_onfield=8, visible_enemy_air=0, visible_hard_aa=0,
+        hard_aa_quiet_for=120.0, base_threat_active=True,
+    )
+    assert hard_aa_quiet_duration(
+        now=1195.2, combat_peak_at=-9999.0,
+        production_corruptor_peak_at=1181.2,
+    ) == 14.0
 
 
 def test_real_carrier_floor_and_direct_train():

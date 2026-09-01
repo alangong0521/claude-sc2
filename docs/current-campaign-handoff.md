@@ -1,13 +1,13 @@
-# VeryHard carrier / Zerg Macro 集中交接（O571有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O572有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O571 前沿22格阵地环 + 承诺去实体双算 +
-  本地补电Pylon 20s成交节流**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O571本地提交后直接启动O572。
+- 最新已闭环代码：**O572 O565合并两层AA时戳 + 直读180s腐化信用 +
+  基地威胁期禁反压**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O572本地提交后直接启动O573。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -34,6 +34,9 @@
 - O571：正式 **Defeat 1095.5s**；累计O522-O571为49个有效样本：8胜40负1平；
   最近5局O567-O571为0胜5负。FB完成并存活，首T/C恢复到482.1/554.5s，
   但前沿12格目标长期1–2炮0电，全局过投到23炮。
+- O572：正式 **Defeat 1852.7s**；累计O522-O572为50个有效样本：8胜41负1平。
+  1045s四矿/59农/4C+12T+8V+4O，前沿环修复使全局静态降至12炮12电；
+  1195s O565在距1181s腐化视野仅14s时误开反压，随后舰队清零。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -198,6 +201,19 @@
   远槽已建投资反而被当无效。承诺账又把在建实体与`_in_flight_near`双算。
 - 修复：仅前沿6/3阵地环改用22格，普通F2/加权矿区仍12格；前沿派工/在途/落地/
   扩张门共用环口径；承诺只算实体+tracker各1次；本地补电Pylon成交后20s内不再重复占槽。
+- 验证：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O572结果与已落地
+
+- O571获得强正向验收：1045s四矿/59农/4C+12T+8V+4O，全局仅12炮12电；
+  新四矿前沿环3/8炮、4/4电，扩张门仍正确封锁。完整舰队在956–1181s长期保持。
+- 1181.2s仍可见4腐化+3飞龙+3刺蛇+9大龙；1193.3s视野只剩4大龙，1195.2s O565
+  便开反压。1225.4s 10腐化+12飞龙+6刺蛇+3大龙重现，Tempest立即2+2战损。
+- 根因：O449期`attack_target`早返回，未更新战斗层`_o374_aa_peak_at`；O565又没读生产层
+  O422的180s腐化信用，也不问当前基地威胁，因而14s视野抖动被误当成90s静默。
+- 修复：O565静默时长取战斗/生产两层最新时戳；直读`_corruptors_credited()`，信用>0不放行；
+  `hot_all` 或生产层`_threat_active`仍真时不开反压窗。
 - 验证：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
@@ -412,6 +428,10 @@
 67. O571：只有Zerg Macro前沿6/3或8/4阵地用22格环；普通F2/矿区加权账仍12格。
 68. O571：前沿承诺账=环内实体+tracker路线各1次；在建实体不再经`_in_flight_near`双算。
 69. O571：本地补电Pylon按base成交节流20s；成功派工后O337/O363不得同帧/近10s再补。
+70. O572：O565的硬AA静默时长取战斗层`_o374_aa_peak_at`与生产层
+    `_o422_corruptor_peak_at`两者更新的时刻。
+71. O572：O565除当帧零敌空/硬AA外，还要求生产层180s腐化信用归零。
+72. O572：`hot_all` 存在或生产层`_threat_active`时零O565反压；基地威胁解除后再计安全窗。
 
 ### O550终结搜索
 
@@ -426,7 +446,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O572 必须验收
+## 后续 O573 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -485,15 +505,19 @@
 40. 前沿环内10.6–21格已落炮/电应计入6/3目标；不得再出现全局20+炮而前沿仍1–2/0的虚缺口。
 41. 前沿含在途数不得对在建实体双算；日志实体N+纯tracker M应精确报N+M。
 42. 本地补电Pylon成交后20s内零第二根本地补电成交；不得再有517/526s同型8.6格双Pylon。
+43. O449召回期即使`attack_target`早返回，最近腐化视野时戳仍必须经生产层传给O565；
+    1181→1195s同型14s假空窗零反压。
+44. O422腐化信用>0时零O565，即使当帧腐化全部离视野；信用归零后才可继续检查90s静默。
+45. 基地仍处于acute/threat/hot base时零O565；经济阵地稳定后才允许成型舰队反压。
 
-## 下一局 O572
+## 下一局 O573
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o572-vh-zerg-macro --replay
+  -n 1 --tag o573-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
