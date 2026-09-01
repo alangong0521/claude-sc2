@@ -1,12 +1,12 @@
-# VeryHard carrier / Zerg Macro 集中交接（O586有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O587有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O586 完整空军后地面兵按兵种分矿驻防**。
-- 当前无正在运行的对局；O586已完成全闭环，未启动O587。
+- 最新已闭环代码：**O587 主舰<8时前沿不升8炮4电，保持6炮3电**。
+- 当前无正在运行的对局；O587已完成全闭环，未启动O588。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -79,6 +79,8 @@
 - O586：正式 **Defeat 2288.5s**；累计O522-O586为64个有效样本：8胜55负1平。
   O585动态AA门成立，但全局14–15地面守军仍共享单一目标，4地面多线抄矿时
   现场通常只有1–4人协防，生产守军没有转化为驻矿覆盖。
+- O587：正式 **Defeat 1462.8s**；累计O522-O587为65个有效样本：8胜56负1平。
+  844s已31炮但仅2–5主舰，成熟驻防未成型前三矿被连拆；早期前沿8/4升档机会成本过高。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -580,6 +582,7 @@
 98. O584：Macro气<200、≥12农且舰队任一核心地板缺口时强制复气，气≥300解除。
 99. O585：Macro气枯复气只在700s后启用；AA直连需信用≥8且信用≥当前主舰数。
 100. O586：16主舰+8V后，Zealot/Stalker/Immortal/Archon按兵种lane分配到不同就绪基地。
+101. O587：前沿8/4升档除敌地面≥40外还要求实场主舰≥8；否则保持6/3。
 
 ### O550终结搜索
 
@@ -594,7 +597,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O587 必须验收
+## 后续 O588 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -703,15 +706,17 @@
 79. 16主舰对8–9 AA信用时不得持续O581直连撤退；信用追平/超过主舰时立即恢复。
 80. 完整空军后应出现O586分矿驻防事件；地面兵不得再全部跟随同一攻击点。
 81. 4–5矿时至少3–4组地面兵应各自留在不同Nexus；4只地面抄矿不得再长期无本地驻军。
+82. 主舰<8时即使敌地面≥40也只目标6/3；不得再800s前30+炮。
+83. 主舰≥8后大波账仍应自动升8/4，不能把晚期生存档一并削掉。
 
-## 下一局 O587
+## 下一局 O588
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o587-vh-zerg-macro --replay
+  -n 1 --tag o588-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

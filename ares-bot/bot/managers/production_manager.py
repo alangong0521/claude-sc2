@@ -12478,6 +12478,14 @@ class ProductionManager(Manager):
             current_bases=self.ai.townhalls.amount,
             defense_weight=weight,
             enemy_ground_supply=float(self._visible_enemy_army_supply()),
+            fleet_onfield=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                )
+            ),
         )
         cannons_placed = sum(
             1 for s in self.ai.structures

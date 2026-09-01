@@ -125,6 +125,9 @@ def test_frontline_static_targets_and_expand_gate():
         **base, enemy_ground_supply=40.0,
     ) == (8, 4)
     assert zerg_macro_frontline_defense_targets(
+        **base, enemy_ground_supply=40.0, fleet_onfield=5,
+    ) == (6, 3)
+    assert zerg_macro_frontline_defense_targets(
         **{**base, "now": 800.0}, enemy_ground_supply=99.0,
     ) == (8, 4)
     assert zerg_macro_frontline_defense_targets(

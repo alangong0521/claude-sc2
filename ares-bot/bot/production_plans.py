@@ -9242,6 +9242,7 @@ def zerg_macro_next_expand_defense_blocked(
 def zerg_macro_frontline_defense_targets(
     *, opp_race: str, ai_build: str, now: float, current_bases: int,
     defense_weight: float, enemy_ground_supply: float = 0.0,
+    fleet_onfield: int = 99,
     start_at: float = 280.0, end_at: float = 1200.0,
 ) -> tuple[int, int]:
     """O563:前两轮主波期持续加固最靠近敌方的健康前沿基地。"""
@@ -9252,7 +9253,7 @@ def zerg_macro_frontline_defense_targets(
     )
     if not active:
         return 0, 0
-    if enemy_ground_supply >= 40.0:
+    if enemy_ground_supply >= 40.0 and fleet_onfield >= 8:
         return 8, 4
     return 6, 3
 
