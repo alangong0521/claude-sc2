@@ -113,6 +113,11 @@ class TestRushCancellableStructure(unittest.TestCase):
 
     def test_no_rush_no_cancel(self):
         self.assertFalse(rush_cancellable_structure(False, "FLEETBEACON", False))
+        self.assertFalse(
+            rush_cancellable_structure(
+                True, "FLEETBEACON", False, preserve_fleet_beacon=True
+            )
+        )
 
 
 class TestBankProductionTarget(unittest.TestCase):

@@ -30,6 +30,7 @@ from bot.production_plans import (
     zerg_macro_fleet_infrastructure_recovery_active,
     zerg_macro_emergency_gas_topup_active,
     zerg_macro_observer_chain_waits_for_stargate,
+    zerg_macro_observer_production_waits_for_fleet_beacon,
 )
 
 
@@ -246,6 +247,18 @@ def test_o569_observer_chain_preserves_first_stargate_gas():
     assert not zerg_macro_observer_chain_waits_for_stargate(
         opp_race="zerg", ai_build="macro",
         stargate_present_or_pending=False, detection_threat=True,
+    )
+    assert zerg_macro_observer_production_waits_for_fleet_beacon(
+        opp_race="zerg", ai_build="macro",
+        fleet_beacon_entity=False, detection_threat=False,
+    )
+    assert not zerg_macro_observer_production_waits_for_fleet_beacon(
+        opp_race="zerg", ai_build="macro",
+        fleet_beacon_entity=True, detection_threat=False,
+    )
+    assert not zerg_macro_observer_production_waits_for_fleet_beacon(
+        opp_race="zerg", ai_build="macro",
+        fleet_beacon_entity=False, detection_threat=True,
     )
 
 

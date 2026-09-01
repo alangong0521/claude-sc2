@@ -412,6 +412,43 @@
 4. 定向 **636 passed**；完整 **986 passed, 1 skipped**；py_compile、
    production/combat/support/main import smoke与diff check通过。
 
+## O570 Zerg Macro 第一百五十七轮（Defeat 929.7s；rush应激三次自取消Fleet Beacon）
+
+- 正式有效 **Defeat 929.7s**，无运行异常；autopsy、关键state、录像基地/科技建筑及
+  死亡事件时间线完成。正式累计O522–O570为48个有效样本：8胜39负1平；
+  最近5局O566–O570为0胜5负。终局0基地、2农、2 Observer，整局零战斗空军。
+- 我方二/三矿录像开工148.0/394.1s，后续597.9/675.3s重建；敌二矿104.8s，
+  后续400.2/569.5/695.2/782.2/865.1s扩张。
+- O569 watchdog实场触发：105.3s无Gateway步#4 stall 75s即交棒，不再等218s；
+  但Gateway/Core/SG录像仍为197.1/262.4/404.4s，交棒后的静态/经济优先级仍使科技链偏慢。
+- 关键曲线：281s两矿/36农/3炮/0SG；394s 800矿/106气、14炮/0SG；450s
+  三矿/53农/1SG/0舰；506s 2SG/21炮/0舰；562s 2155矿/406气/2SG/0舰；
+  619s掉两矿/4SG/0舰；731s 3矿/4SG/814气/0舰；788s 5SG/0舰；900s单矿/
+  6农/5SG/844气/0舰；929.7s基地归零。
+- FB其实三次开工：499.4/565.9/781.8s，但分别在540.8/600.9/816.5s死亡，
+  都没有活到完成。录像`SUnitDiedEvent`的`m_killerPlayerId=1`且killer tag等于FB自身，
+  确认不是敌军击毁，而是bot自己下取消。
+- 确定根因是`_rush_economy_response`调用`rush_cancellable_structure`：
+  `RUSH_CANCELLABLE_TECH`把`FLEETBEACON`列为rush窗可退款科技。E9/rush一翻真，刚付款的
+  300/200核心科技就被自毁，之后基金重钉又在下一波重复。
+- O569对O450的“FB存在”门仍过松：FB只是在建就放行O450，468.4/496.1/562.1/
+  579.8/742.9s继续扩SG；FB随后自取消时已沉没多座无法产主舰的星门。
+- Observer仍在FB付款前产出；首SG虽已形成实体，但Observer的150气仍与FB 200气直接竞争。
+  归类：**机制bug（carrier核心科技被rush自取消、O450误认在建FB为成交、Observer抢FB气）**。
+
+### O570 已落地（有效败局的3项优化）
+
+1. **carrier在建Fleet Beacon禁止rush退款**：`rush_cancellable_structure`新增
+   `preserve_fleet_beacon`，carrier调用恒传True；Twilight/Robo/Archive等原退款白名单不变，
+   其它流派默认口径不变。
+2. **O450必须等FB真就绪**：五星门地板从“FB存在/在建”改为至少一座FB `is_ready`；
+   FB建造期仍只保首SG，完成后才恢复5SG。
+3. **Observer产出等FB已付款**：Robo预置从“SG在途”改为“SG实体已出现”；
+   新增`zerg_macro_observer_production_waits_for_fleet_beacon`，无隐形急需时Observer直产等FB实体
+   出现（表示300/200已扣款），已见隐形威胁仍立即穿透。
+4. 定向 **660 passed**；完整 **986 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

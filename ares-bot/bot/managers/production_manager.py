@@ -83,6 +83,7 @@ from bot.production_plans import (
     carrier_support_robo_priority,
     zerg_macro_observer_yields_to_immortals,
     zerg_macro_observer_chain_waits_for_stargate,
+    zerg_macro_observer_production_waits_for_fleet_beacon,
     zerg_macro_templar_yields_to_immortals,
     carrier_support_storm_direct_research_needed,
     carrier_support_templar_reserves_gateway,
@@ -3512,8 +3513,10 @@ class ProductionManager(Manager):
             zerg_macro_observer_chain_waits_for_stargate(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
-                stargate_present_or_pending=self._structure_present_or_pending(
-                    UnitID.STARGATE
+                stargate_present_or_pending=bool(
+                    self.manager_mediator.get_own_structures_dict[
+                        UnitID.STARGATE
+                    ]
                 ),
                 detection_threat=(
                     self._detection_threat_latched
@@ -3587,8 +3590,11 @@ class ProductionManager(Manager):
             fleet_onfield=_support_fleet_onfield,
             minerals=self.ai.minerals,
             vespene=self.ai.vespene,
-            fleet_beacon_present=self._structure_present_or_pending(
-                UnitID.FLEETBEACON
+            fleet_beacon_ready=any(
+                s.is_ready
+                for s in self.manager_mediator.get_own_structures_dict[
+                    UnitID.FLEETBEACON
+                ]
             ),
         ) and zerg_macro_carrier_floor_spending_allowed(
             fund_active=self._codrive_carrier_floor_fund_active,
@@ -8107,7 +8113,18 @@ class ProductionManager(Manager):
             immortals=_immortals_now,
             observers=_support_observers_now,
             detection_threat=self._detection_threat_latched,
-        ) and not _observer_chain_waits_for_sg
+        ) and not _observer_chain_waits_for_sg and not (
+            zerg_macro_observer_production_waits_for_fleet_beacon(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                fleet_beacon_entity=bool(
+                    self.manager_mediator.get_own_structures_dict[
+                        UnitID.FLEETBEACON
+                    ]
+                ),
+                detection_threat=self._detection_threat_latched,
+            )
+        )
         _observer_survival_priority = _support_observer_needed and (
             _support_observers_now < 2 or self._detection_threat_latched
         )
@@ -10594,7 +10611,12 @@ class ProductionManager(Manager):
         if not self._rush_active:
             return
         for s in self.ai.structures:
-            if rush_cancellable_structure(True, s.type_id.name, s.is_ready):
+            if rush_cancellable_structure(
+                True,
+                s.type_id.name,
+                s.is_ready,
+                preserve_fleet_beacon=self._flow.name == "carrier",
+            ):
                 # ⚠️ 未验证:取消指令(AbilityId.CANCEL)与返款比例未跑局确认
                 s(AbilityId.CANCEL)
 

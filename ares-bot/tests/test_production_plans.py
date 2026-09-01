@@ -2832,14 +2832,14 @@ class TestO94FirstWaveDefense(unittest.TestCase):
             zerg_macro_stargate_floor_needed(
                 opp_race="zerg", ai_build="macro", now=550.0,
                 stargates=1, fleet_onfield=0, minerals=6000, vespene=150,
-                fleet_beacon_present=False,
+                fleet_beacon_ready=False,
             )
         )
         self.assertTrue(
             zerg_macro_stargate_floor_needed(
                 opp_race="zerg", ai_build="macro", now=550.0,
                 stargates=0, fleet_onfield=0, minerals=6000, vespene=150,
-                fleet_beacon_present=False,
+                fleet_beacon_ready=False,
             )
         )
         self.assertTrue(

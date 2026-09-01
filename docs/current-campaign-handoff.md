@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O569有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O570有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O569 CarrierOpener无GW交棒收紧 + Observer链让首SG +
-  无FB时O450只保首SG**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O569本地提交后直接启动O570。
+- 最新已闭环代码：**O570 carrier在建FB禁rush退款 + O450等FB真就绪 +
+  Observer产出等FB已付款**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O570本地提交后直接启动O571。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **636 passed**；完整 **986 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **660 passed**；完整 **986 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -29,6 +29,8 @@
 - O569：首次启动及自动重试因O568补气变量作用域`NameError`无结果，修正后重跑；
   正式 **Defeat 1301.2s**，累计O522-O569为47个有效样本：8胜38负1平；最近5局
   O565-O569为0胜5负。峰值6445矿，整局零主舰/零战斗空军，终局仅2 Observer。
+- O570：正式 **Defeat 929.7s**；累计O522-O570为48个有效样本：8胜39负1平；
+  最近5局O566-O570为0胜5负。三座FB均被bot自取消，整局零战斗空军。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -167,6 +169,19 @@
 - 修复：CarrierOpener无Gateway stall上限120→75s，Gateway后仍45s；无SG且无隐形急需时
   Robo/Observer等首SG开工；FB缺失时O450在SG≥1后停止，保留200气给FB，FB落成后恢复五星门。
 - 验证：定向 **636 passed**；完整 **986 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O570结果与已落地
+
+- O569 watchdog成立：105.3s无GW步stall 75s即交棒；Gateway/Core/SG录像为
+  197.1/262.4/404.4s。三矿394.1s开工，521/539s已被5/14地面连拆。
+- FB在499.4/565.9/781.8s三次开工，却在540.8/600.9/816.5s死亡；录像三条
+  `SUnitDiedEvent`均为`m_killerPlayerId=1`且killer tag=FB自身，确认是bot自取消。
+- 根因为`RUSH_CANCELLABLE_TECH`含`FLEETBEACON`；E9/rush窗把刚付款的FB当可退款科技。
+  O450又把“FB在建”当成成交，在每次自取消前继续扩星门；最终5SG+844气仍零主舰。
+- 修复：carrier流的在建FB不进rush退款白名单；O450必须FB `is_ready`才恢复5SG；
+  Robo等SG实体，Observer等FB实体已扣款，隐形急需豁免。
+- 验证：定向 **660 passed**；完整 **986 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
 ## O556 结果与验收
@@ -373,6 +388,10 @@
 62. O569：Zerg Macro无Stargate实体/在途时，Robo预置和Observer产出让位首SG；
     已见潜伏者/隐形威胁则继续优先反隐。
 63. O569：Zerg Macro O450五星门地板在FB缺失时只允许SG 0→1；FB存在后恢复5SG目标。
+64. O570：carrier流的在建Fleet Beacon永不进rush取消退款；其它科技/流派保持原口径。
+65. O570：O450五星门地板必须等FB就绪；在建/在途FB期仍只保首SG。
+66. O570：Zerg Macro Robo预置等首SG实体，Observer直产等FB实体（表示已付款）；
+    已见隐形威胁恒豁免。
 
 ### O550终结搜索
 
@@ -387,7 +406,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O570 必须验收
+## 后续 O571 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -440,15 +459,18 @@
 35. 首SG开工前、无隐形急需时零Robo/Observer气体消费；SG开工后恢复340s Observer链，
     最终仍需至少2个并在隐形威胁时补4。
 36. FB缺失时O450不得建第2/3/4 SG；首SG后气应优先累积至200并落FB，之后再恢复5SG。
+37. carrier在建FB在rush/E9窗不得再出现killer player=1的自取消；至少一座FB应从init活到done。
+38. FB只在建、未就绪时O450仍不得扩SG；FB done后五星门地板才恢复。
+39. 无隐形急需时，Robo不得在SG仅tracker在途时先开工，Observer不得在FB实体付款前消耗气体。
 
-## 下一局 O570
+## 下一局 O571
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o570-vh-zerg-macro --replay
+  -n 1 --tag o571-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

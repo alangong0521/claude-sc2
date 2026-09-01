@@ -1923,7 +1923,8 @@ RUSH_CANCELLABLE_TECH: frozenset = frozenset({
 
 
 def rush_cancellable_structure(
-    rush_active: bool, type_name: str, is_ready: bool
+    rush_active: bool, type_name: str, is_ready: bool,
+    preserve_fleet_beacon: bool = False,
 ) -> bool:
     """B4③-b 在建科技建筑是否可取消换现金(QueenBot 应激清单,极保守白名单)。
     纯逻辑,可单测。
@@ -1931,7 +1932,12 @@ def rush_cancellable_structure(
     只取消 rush 激活且未完工(is_ready=False)且命中 RUSH_CANCELLABLE_TECH 的建筑;
     兵营/电池/水晶等防御链结构天然不在白名单(守人口水晶:水晶永不取消)。
     """
-    return rush_active and not is_ready and type_name in RUSH_CANCELLABLE_TECH
+    return (
+        rush_active
+        and not is_ready
+        and type_name in RUSH_CANCELLABLE_TECH
+        and not (preserve_fleet_beacon and type_name == "FLEETBEACON")
+    )
 
 
 # ────────────────────── B7 运营队列(2026-07,来源:QueenBot/12PoolBot) ──────────────────────
@@ -8265,15 +8271,15 @@ def zerg_macro_stargate_floor_needed(
     min_time: float = 450.0,
     target: int = 5,
     fleet_ceiling: int = 12,
-    fleet_beacon_present: bool = True,
+    fleet_beacon_ready: bool = True,
 ) -> bool:
-    """O450/O569:Macro五星门地板；FB缺失时只允许首星门。"""
+    """O450/O569/O570:Macro五星门地板；FB就绪前只允许首星门。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
         and stargates < target
-        and (fleet_beacon_present or stargates < 1)
+        and (fleet_beacon_ready or stargates < 1)
         and fleet_onfield < fleet_ceiling
         and minerals >= 150.0
         and vespene >= 150.0
@@ -10273,6 +10279,19 @@ def zerg_macro_observer_chain_waits_for_stargate(
         opp_race == "zerg"
         and ai_build == "macro"
         and not stargate_present_or_pending
+        and not detection_threat
+    )
+
+
+def zerg_macro_observer_production_waits_for_fleet_beacon(
+    *, opp_race: str, ai_build: str,
+    fleet_beacon_entity: bool, detection_threat: bool,
+) -> bool:
+    """O570:无隐形急需时，Observer不在FB付款成实体前抢200气窗。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and not fleet_beacon_entity
         and not detection_threat
     )
 
