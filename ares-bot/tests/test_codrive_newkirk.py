@@ -423,15 +423,15 @@ def test_o577_single_base_recovery_defers_carrier_replacement():
 def test_o580_carrier_floor_waits_for_matching_tempest_screen():
     assert not zerg_macro_carrier_floor_fund_active(
         opp_race="zerg", ai_build="macro", now=700.0,
-        fb_ready=True, carriers_or_pending=2, voidrays_onfield=8,
+        fb_ready=True, carriers_or_pending=1, voidrays_onfield=8,
         voidray_conversion_active=False, can_afford=False,
-        tempests_onfield=3,
+        tempests_onfield=1,
     )
     assert zerg_macro_carrier_floor_fund_active(
         opp_race="zerg", ai_build="macro", now=700.0,
-        fb_ready=True, carriers_or_pending=2, voidrays_onfield=8,
+        fb_ready=True, carriers_or_pending=1, voidrays_onfield=8,
         voidray_conversion_active=False, can_afford=False,
-        tempests_onfield=4,
+        tempests_onfield=2,
     )
 
 
@@ -504,30 +504,30 @@ def test_real_carrier_floor_and_direct_train():
     ) == 2
     assert zerg_macro_carrier_floor_target(
         opp_race="zerg", ai_build="macro", now=700.0,
-    ) == 4
+    ) == 2
     assert zerg_macro_carrier_direct_train_needed(
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
-        carriers_or_pending=3, voidrays_onfield=4,
+        carriers_or_pending=1, voidrays_onfield=4,
         voidray_conversion_active=True, can_afford=True,
     )
     assert not zerg_macro_carrier_direct_train_needed(
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
-        carriers_or_pending=3, voidrays_onfield=3,
+        carriers_or_pending=1, voidrays_onfield=3,
         voidray_conversion_active=True, can_afford=True,
     )
     assert zerg_macro_carrier_floor_fund_active(
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
-        carriers_or_pending=3, voidrays_onfield=4,
+        carriers_or_pending=1, voidrays_onfield=4,
         voidray_conversion_active=True, can_afford=False,
     )
     assert zerg_macro_carrier_floor_fund_active(
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
-        carriers_or_pending=3, voidrays_onfield=4,
+        carriers_or_pending=1, voidrays_onfield=4,
         voidray_conversion_active=True, can_afford=True,
     )
     assert not zerg_macro_carrier_floor_fund_active(
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
-        carriers_or_pending=4, voidrays_onfield=4,
+        carriers_or_pending=2, voidrays_onfield=4,
         voidray_conversion_active=True, can_afford=False,
     )
     assert not zerg_macro_carrier_floor_spending_allowed(

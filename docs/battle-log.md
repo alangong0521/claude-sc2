@@ -949,6 +949,23 @@
 3. latch语义保留；一旦6主舰武装，战损后不自行关闭屏障恢复。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O594 Zerg Macro 第一百八十一轮（Defeat 1083.5s；4航母地板持续挤压已知胜局Tempest节奏）
+
+- 正式有效 **Defeat 1083.5s**，无运行异常；累计O522–O594为72个有效样本：
+  8胜63负1平。我方二/三矿159.0/590.9s；终局只剩1C+1T+4V+4O。
+- 首T约418s，但航母地板683s以0/2启动，693s直产；700s目标立即抬到4，舰队又进入地板等待。
+- 同期718/721s地面波连打两矿；739s仅3T+1C+4V就开始统一撤退，三矿随后连掉。
+- 对照已知胜局O560：该局核心是18T+12V、0 Carrier；后续加4C硬地板虽满足流派真实性，
+  但在多个样本中抽走700矿/500气及多轮星门时间，降低Tempest主C成型速度。
+
+### O594 已落地（有效败局的3项优化）
+
+1. Zerg Macro航母硬地板从500/600/700s的1/2/4改为1/2/2；保留真实双航母编制。
+2. 700s后不再为第3/4C开独占基金，释放700矿/500气与星门轮次给Tempest主C。
+3. O580同级Tempest屏障语义自动随target改为1/2T；单矿/AA推迟和pending精确账不变。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

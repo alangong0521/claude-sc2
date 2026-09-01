@@ -7771,11 +7771,9 @@ def zerg_macro_voidray_preemptive_latched(
 def zerg_macro_carrier_floor_target(
     *, opp_race: str, ai_build: str, now: float,
 ) -> int:
-    """真实 carrier 编成硬地板：首舰期1、两波前2、后期4。"""
+    """O594:真实 carrier 编成硬地板：首舰期1、600s后稳定2艘。"""
     if (opp_race, ai_build) != ("zerg", "macro"):
         return 0
-    if now >= 700.0:
-        return 4
     if now >= 600.0:
         return 2
     if now >= 500.0:

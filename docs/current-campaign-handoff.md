@@ -1,12 +1,13 @@
-# VeryHard carrier / Zerg Macro 集中交接（O593有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O594有效败局修复闭环后；暂停态）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O593 预防虚空转换门8→6主舰，打破与O523的互等**。
-- 当前无正在运行的对局；O593已完成全闭环，未启动O594。
+- 最新已闭环代码：**O594 航母硬地板1/2/4→1/2/2，恢复Tempest主C资源与星门轮次**。
+- 当前无正在运行的对局；O594已完成尸检、修复、测试、文档和本地提交前收尾；
+  司令要求在此窗口准备交接，**不得启动O595**。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -94,6 +95,9 @@
   完整基建下无应急补气是新死锁。
 - O593：正式 **Defeat 1707.9s**；累计O522-O593为71个有效样本：8胜62负1平。
   首T/C 442/583s，但舰队长期5–6；虚空等8主舰，O523又等8V，形成互等。
+- O594：正式 **Defeat 1083.5s**；累计O522-O594为72个有效样本：8胜63负1平。
+  首T约418s，683s航母0/2基金、693s直产，700s又把career target抬4；
+  718/721s地面波连打两矿，最终只剩1C+1T+4V。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -602,6 +606,7 @@
 105. O591：Zerg Macro二升三扩张在实场主舰0时封锁；首舰落地即恢复。
 106. O592：矿≥800/气<200/≥20农/主舰<8时，即使SG/FB完整也紧急补满气矿。
 107. O593：Zerg Macro预防性虚空转换需实场主舰≥6，武装后粘滞。
+108. O594：Zerg Macro航母硬地板500s为1、600s起为2；700s后不再升4。
 
 ### O550终结搜索
 
@@ -616,7 +621,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O594 必须验收
+## 后续 O595 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -738,15 +743,18 @@
 92. 基建齐全但主舰<8时若矿≥800/气<200，应出现O568紧急补气并使气明显上升。
 93. 450–506s同型2–4气矿/42+农不得再只38–47气；银行应转为主舰订单。
 94. 6主舰时应启动preemptive虚空；5主舰仍不启，8V成交后O523应继续拉16主舰。
+95. 600s后航母达2即地板成交；700s后不得出现2/4或3/4基金。
+96. 释放的700矿/500气应转为Tempest；800–900s主舰数应显著高于O594。
+97. 仍必须保持至少2艘实场Carrier，不得回归O560的0 Carrier编成。
 
-## 下一局 O594
+## 下一局 O595（交接后才可启动）
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o594-vh-zerg-macro --replay
+  -n 1 --tag o595-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
