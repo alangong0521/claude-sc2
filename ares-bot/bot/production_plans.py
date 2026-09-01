@@ -9067,9 +9067,16 @@ def local_survival_static_power_reanchor_needed(
 
 
 def frontline_static_ring_contains(
-    distance_to_base: float, radius: float = 22.0,
+    distance_to_base: float, radius: float = 17.0,
 ) -> bool:
-    """O571:前沿阵地用22格建造环；普通矿区12格账不变。"""
+    """O571/O576:前沿阵地用17格有效环；普通矿区12格账不变。
+
+    O571 为 Abyssal 地形的 10.6–16.5 格可建槽把 12 格放宽到
+    22 格；O576 录像反证 18–21 格的炮/电池实战护不到 Nexus，
+    583.8s 日志虚报 7炮8电、下一秒 E6 只认1座有效炮。17 格
+    保留 O571 证明必需的 16.5 格槽，排除无法为矿区提供射程/
+    充盾覆盖的远端沉没静态。
+    """
     return distance_to_base < radius
 
 
@@ -9632,6 +9639,32 @@ def economic_collapse_recovery_exhausted(
     )
 
 
+def economic_collapse_worker_recovery_priority(
+    *, current_bases: int, workers: int, minerals: float,
+    worker_floor: int = 12, nexus_cost: float = 400.0,
+) -> bool:
+    """O576:单矿低农时收入来源穿过航母基金。"""
+    return (
+        current_bases <= 1
+        and workers < worker_floor
+        and minerals < nexus_cost
+    )
+
+
+def economic_collapse_force_mineral_workers(
+    *, current_bases: int, workers: int, minerals: float, vespene: float,
+    max_workers: int = 8, nexus_cost: float = 400.0,
+    min_vespene: float = 600.0,
+) -> bool:
+    """O576:单矿低农、高气低矿时撤离工也必须离开气矿。"""
+    return (
+        current_bases <= 1
+        and workers <= max_workers
+        and minerals < nexus_cost
+        and vespene >= min_vespene
+    )
+
+
 def economic_collapse_static_is_local(
     distance_to_ready_base: float, radius: float = 12.0,
 ) -> bool:
@@ -9651,9 +9684,9 @@ def economic_collapse_static_cover(
 
 def nexus_recovery_preposition_allowed(
     *, workers: int, minerals: float,
-    min_mining_workers: int = 4, nexus_cost: float = 400.0,
+    min_mining_workers: int = 8, nexus_cost: float = 400.0,
 ) -> bool:
-    """O567:低农恢复期不抽走最后收入工驻点等 400 矿。"""
+    """O567/O576:低农恢复期驻点后至少保留8名采矿工。"""
     return workers > min_mining_workers or minerals >= nexus_cost
 
 

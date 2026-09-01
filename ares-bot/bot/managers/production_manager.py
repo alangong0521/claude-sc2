@@ -386,6 +386,8 @@ from bot.production_plans import (
     terran_post_rebuild_recovery_active,
     fleet_onfield_started,
     healthy_expand_latch_active,
+    economic_collapse_force_mineral_workers,
+    economic_collapse_worker_recovery_priority,
     nexus_recovery_preposition_allowed,
     anchor_buildable,
     pylon_ring_fallback_anchor,
@@ -1491,6 +1493,26 @@ class ProductionManager(Manager):
             workers=self.ai.supply_workers,
             minerals=self.ai.minerals,
         )
+        _o576_worker_recovery = (
+            self._codrive_carrier_floor_fund_active
+            and economic_collapse_worker_recovery_priority(
+                current_bases=self.ai.townhalls.amount,
+                workers=self.ai.supply_workers,
+                minerals=self.ai.minerals,
+            )
+        )
+        if _o576_worker_recovery != getattr(
+            self, "_o576_worker_recovery_active", False
+        ):
+            self._o576_worker_recovery_active = _o576_worker_recovery
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O576:单矿低农恢复穿过航母基金"
+                    f"({'启动' if _o576_worker_recovery else '解除'},"
+                    f"农={self.ai.supply_workers},矿={self.ai.minerals:.0f})"
+                ),
+            })
         _want_expand = (
             self._want_dynamic_expand()
             if not _rebuild_nexus and _nexus_recovery_preposition_ok
@@ -1931,7 +1953,7 @@ class ProductionManager(Manager):
                     UnitID.SHIELDBATTERY, _exp_th.position
                 )
                 if _frontline_exempt:
-                    # O571:前沿派工/在途/落地/扩张门共用22格阵地环。
+                    # O571/O576:前沿派工/在途/落地/扩张门共用17格有效环。
                     # 普通分矿加权地板仍用12格，不扩散口径。
                     _cn_near = _frontline_profile[6]
                     _cn_if = max(
@@ -3194,6 +3216,10 @@ class ProductionManager(Manager):
                 and zerg_macro_carrier_floor_spending_allowed(
                     fund_active=self._codrive_carrier_floor_fund_active,
                     purpose="expand",
+                    survival=(
+                        self.ai.townhalls.amount <= 1
+                        and self.ai.can_afford(UnitID.NEXUS)
+                    ),
                 )
             )
             or _base_rebuild
@@ -6268,6 +6294,7 @@ class ProductionManager(Manager):
         ) or not zerg_macro_carrier_floor_spending_allowed(
             fund_active=self._codrive_carrier_floor_fund_active,
             purpose="probe",
+            survival=_o576_worker_recovery,
         )
         # O124-③:首叉冲刺期农民停；O380-③:首塔基金窗也停。
         # O360-⑤(o359a 尸检):O359-③ 触发/解除边沿簿记 —— o359a g1
@@ -10913,11 +10940,32 @@ class ProductionManager(Manager):
                 self.manager_mediator.get_building_tracker_dict
             )
             _role_dict = self.manager_mediator.get_unit_role_dict
-            for _r in (
+            _o576_force_minerals = economic_collapse_force_mineral_workers(
+                current_bases=self.ai.townhalls.amount,
+                workers=self.ai.supply_workers,
+                minerals=self.ai.minerals,
+                vespene=self.ai.vespene,
+            )
+            if _o576_force_minerals != getattr(
+                self, "_o576_force_minerals_active", False
+            ):
+                self._o576_force_minerals_active = _o576_force_minerals
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O576:单矿低农强制停气转矿"
+                        f"({'启动' if _o576_force_minerals else '解除'},"
+                        f"农={self.ai.supply_workers},矿={self.ai.minerals:.0f},"
+                        f"气={self.ai.vespene:.0f})"
+                    ),
+                })
+            _protected_roles = [
                 UnitRole.SCOUTING,
                 UnitRole.PERSISTENT_BUILDER,
-                UnitRole.CONTROL_GROUP_ONE,
-            ):
+            ]
+            if not _o576_force_minerals:
+                _protected_roles.append(UnitRole.CONTROL_GROUP_ONE)
+            for _r in _protected_roles:
                 _pull_exempt |= _role_dict.get(_r, set())
             player_ctrl = getattr(self.ai, "_player_ctrl", {})
             _rm = self.ai.manager_hub.resource_manager
@@ -12316,13 +12364,13 @@ class ProductionManager(Manager):
         cannons = frontline_static_committed(
             cannons_placed,
             self._tracker_routes_near(
-                UnitID.PHOTONCANNON, front.position, radius=22.0
+                UnitID.PHOTONCANNON, front.position, radius=17.0
             ),
         )
         batteries = frontline_static_committed(
             batteries_placed,
             self._tracker_routes_near(
-                UnitID.SHIELDBATTERY, front.position, radius=22.0
+                UnitID.SHIELDBATTERY, front.position, radius=17.0
             ),
         )
         return (

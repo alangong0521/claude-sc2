@@ -41,6 +41,9 @@ from bot.production_plans import (
     new_base_defense_pins,
     zerg_control_air_threat_credit,
     economic_collapse_escape_air_unsafe,
+    economic_collapse_force_mineral_workers,
+    economic_collapse_worker_recovery_priority,
+    nexus_recovery_preposition_allowed,
 )
 
 
@@ -272,9 +275,10 @@ def test_o569_observer_chain_preserves_first_stargate_gas():
     )
 
 
-def test_o571_frontline_uses_buildable_ring_without_double_counting():
-    assert frontline_static_ring_contains(21.9)
-    assert not frontline_static_ring_contains(22.0)
+def test_o576_frontline_excludes_static_too_far_to_cover_the_nexus():
+    assert frontline_static_ring_contains(16.5)
+    assert not frontline_static_ring_contains(17.0)
+    assert not frontline_static_ring_contains(21.9)
     assert frontline_static_committed(2, 3) == 5
     assert frontline_static_committed(2, 0) == 2
     assert local_power_reanchor_dispatch_allowed(
@@ -327,6 +331,30 @@ def test_o575_last_base_escape_waits_for_air_safety_and_cancels_on_return():
     assert not economic_collapse_last_base_escape(
         current_bases=1, primary_fleet=28, voidrays_onfield=8,
         static_cover=2, air_safe=False,
+    )
+
+
+def test_o576_single_base_income_recovers_before_carrier_floor_spending():
+    assert economic_collapse_worker_recovery_priority(
+        current_bases=1, workers=4, minerals=25,
+    )
+    assert economic_collapse_worker_recovery_priority(
+        current_bases=1, workers=11, minerals=399,
+    )
+    assert not economic_collapse_worker_recovery_priority(
+        current_bases=1, workers=12, minerals=399,
+    )
+    assert economic_collapse_force_mineral_workers(
+        current_bases=1, workers=5, minerals=25, vespene=1598,
+    )
+    assert not economic_collapse_force_mineral_workers(
+        current_bases=1, workers=9, minerals=25, vespene=1598,
+    )
+    assert not nexus_recovery_preposition_allowed(
+        workers=8, minerals=399,
+    )
+    assert nexus_recovery_preposition_allowed(
+        workers=9, minerals=0,
     )
 
 

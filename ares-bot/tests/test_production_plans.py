@@ -221,6 +221,8 @@ from bot.production_plans import (  # noqa: E402
     f2_target_literal,
     nexus_repin_afford_ok,
     nexus_recovery_preposition_allowed,
+    economic_collapse_force_mineral_workers,
+    economic_collapse_worker_recovery_priority,
     transition_push_hold,
     wave_cannon_floor_active,
     wave_cannon_floor_trigger,
@@ -6431,13 +6433,22 @@ class TestO365Fixes(unittest.TestCase):
 
     def test_nexus_recovery_preposition_preserves_last_miners(self):
         self.assertFalse(nexus_recovery_preposition_allowed(
-            workers=4, minerals=399.0,
+            workers=8, minerals=399.0,
         ))
         self.assertTrue(nexus_recovery_preposition_allowed(
-            workers=5, minerals=0.0,
+            workers=9, minerals=0.0,
         ))
         self.assertTrue(nexus_recovery_preposition_allowed(
             workers=1, minerals=400.0,
+        ))
+        self.assertTrue(economic_collapse_worker_recovery_priority(
+            current_bases=1, workers=5, minerals=25.0,
+        ))
+        self.assertFalse(economic_collapse_worker_recovery_priority(
+            current_bases=2, workers=5, minerals=25.0,
+        ))
+        self.assertTrue(economic_collapse_force_mineral_workers(
+            current_bases=1, workers=5, minerals=25.0, vespene=1598.0,
         ))
 
     def test_wave_cannon_floor_trigger(self):
