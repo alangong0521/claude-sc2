@@ -9045,6 +9045,53 @@ def frontline_static_dispatch_interval(
     return deficit_interval if frontline_deficit_active else normal_interval
 
 
+def local_survival_static_power_reanchor_needed(
+    *, survival_static: bool, is_expansion: bool,
+    local_free_slots: int, local_powered_free_slots: int,
+) -> bool:
+    """O568:分矿生存静态只有远端带电槽时，先给12格防区补电。"""
+    return (
+        survival_static
+        and is_expansion
+        and local_free_slots > 0
+        and local_powered_free_slots == 0
+    )
+
+
+def zerg_macro_fleet_infrastructure_recovery_active(
+    *, opp_race: str, ai_build: str, first_fleet_seen: bool,
+    nexus_fund_active: bool, current_bases: int, minerals: float,
+    missing_infrastructure: bool, min_bank: float = 800.0,
+) -> bool:
+    """O568:掉矿基金期高银行先恢复 Core→SG→FB，避免有钱无产线。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and first_fleet_seen
+        and nexus_fund_active
+        and current_bases >= 1
+        and minerals >= min_bank
+        and missing_infrastructure
+    )
+
+
+def zerg_macro_emergency_gas_topup_active(
+    *, opp_race: str, ai_build: str, minerals: float, vespene: float,
+    workers: int, stargates: int, fleet_beacon_ready: bool,
+    min_minerals: float = 800.0, max_vespene: float = 200.0,
+    min_workers: int = 12,
+) -> bool:
+    """O568:矿富气枯且舰队产线不完整时，急性威胁也允许气矿补员。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and minerals >= min_minerals
+        and vespene < max_vespene
+        and workers >= min_workers
+        and (stargates <= 0 or not fleet_beacon_ready)
+    )
+
+
 def new_base_cannon_fund_pauses_spawn(
     *, fund_active: bool, ground_defenders: int, minerals: float = 0.0,
     defender_floor: int = 12, cannon_cost: float = 150.0,

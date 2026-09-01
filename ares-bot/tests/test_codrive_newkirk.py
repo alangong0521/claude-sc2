@@ -1,5 +1,12 @@
 """2026-08-30 Newkirk 人机共驾败局的纯逻辑回归。"""
 
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ares-sc2" / "src"))
+
+from bot.main import update_gas_topup
 from bot.production_plans import (
     carrier_early_gas_allowed,
     carrier_gas_dispatch_allowed,
@@ -9,6 +16,7 @@ from bot.production_plans import (
     carrier_tempest_scout_harass_active,
     frontline_static_base_allowed,
     frontline_static_deficit_active,
+    local_survival_static_power_reanchor_needed,
     economic_collapse_carrier_breakout,
     worker_transfer_effective_count,
     worker_transfer_route_allowed,
@@ -19,6 +27,8 @@ from bot.production_plans import (
     zerg_macro_carrier_floor_target,
     zerg_macro_frontline_defense_targets,
     zerg_macro_frontline_expand_blocked,
+    zerg_macro_fleet_infrastructure_recovery_active,
+    zerg_macro_emergency_gas_topup_active,
 )
 
 
@@ -146,6 +156,81 @@ def test_frontline_static_targets_and_expand_gate():
         frontline_deficit_active=False, is_frontline=False,
         zero_cannon_survival=False,
     )
+
+
+def test_o568_frontline_static_reanchors_power_inside_cover_radius():
+    assert local_survival_static_power_reanchor_needed(
+        survival_static=True, is_expansion=True,
+        local_free_slots=3, local_powered_free_slots=0,
+    )
+    assert not local_survival_static_power_reanchor_needed(
+        survival_static=True, is_expansion=True,
+        local_free_slots=3, local_powered_free_slots=1,
+    )
+    assert not local_survival_static_power_reanchor_needed(
+        survival_static=False, is_expansion=True,
+        local_free_slots=3, local_powered_free_slots=0,
+    )
+
+
+def test_o568_lost_base_fund_restores_fleet_infrastructure():
+    base = dict(
+        opp_race="zerg", ai_build="macro", first_fleet_seen=True,
+        nexus_fund_active=True, current_bases=2, minerals=1765.0,
+        missing_infrastructure=True,
+    )
+    assert zerg_macro_fleet_infrastructure_recovery_active(**base)
+    assert not zerg_macro_fleet_infrastructure_recovery_active(
+        **{**base, "minerals": 799.0}
+    )
+    assert not zerg_macro_fleet_infrastructure_recovery_active(
+        **{**base, "nexus_fund_active": False}
+    )
+    assert not zerg_macro_fleet_infrastructure_recovery_active(
+        **{**base, "missing_infrastructure": False}
+    )
+
+
+def test_o568_mineral_rich_gas_starved_recovery_bypasses_threat_hold():
+    base = dict(
+        opp_race="zerg", ai_build="macro", minerals=1765.0,
+        vespene=117.0, workers=40, stargates=0,
+        fleet_beacon_ready=False,
+    )
+    assert zerg_macro_emergency_gas_topup_active(**base)
+    assert not zerg_macro_emergency_gas_topup_active(
+        **{**base, "vespene": 200.0}
+    )
+    assert not zerg_macro_emergency_gas_topup_active(
+        **{**base, "workers": 11}
+    )
+    assert not zerg_macro_emergency_gas_topup_active(
+        **{**base, "stargates": 1, "fleet_beacon_ready": True}
+    )
+
+
+def test_o568_gas_topup_operation_defines_emergency_state_before_use():
+    ai = SimpleNamespace(
+        time=10.0,
+        _last_gas_topup_scan=0.0,
+        production_manager=SimpleNamespace(
+            rush_active=False,
+            _threat_active=True,
+            _opp_race="zerg",
+            _ai_build="macro",
+            _gas_hard_stop_active=False,
+            _gas_stopped_tags=set(),
+        ),
+        minerals=1765.0,
+        vespene=117.0,
+        supply_workers=40,
+        structures=[],
+        gas_buildings=[],
+        mineral_field=[],
+        townhalls=[],
+    )
+    update_gas_topup(ai)
+    assert ai._last_gas_topup_scan == 10.0
 
 
 def test_four_carrier_fleet_can_break_economic_recall():

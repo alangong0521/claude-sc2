@@ -29,6 +29,7 @@ from bot.production_plans import (
     worker_transfer_count,
     worker_transfer_effective_count,
     worker_transfer_route_allowed,
+    zerg_macro_emergency_gas_topup_active,
 )
 from bot.shield_battery import restore_with_batteries
 from bot.selftune import SelfTuner
@@ -680,7 +681,23 @@ def update_gas_topup(ai) -> None:
         return
     ai._last_gas_topup_scan = ai.time
     pm = ai.production_manager
-    if pm.rush_active or getattr(pm, "_threat_active", False):
+    _emergency_fleet_gas = zerg_macro_emergency_gas_topup_active(
+        opp_race=getattr(pm, "_opp_race", ""),
+        ai_build=getattr(pm, "_ai_build", ""),
+        minerals=ai.minerals,
+        vespene=ai.vespene,
+        workers=ai.supply_workers,
+        stargates=sum(
+            1 for s in ai.structures if s.type_id == UnitID.STARGATE
+        ),
+        fleet_beacon_ready=any(
+            s.type_id == UnitID.FLEETBEACON and s.is_ready
+            for s in ai.structures
+        ),
+    )
+    if pm.rush_active or (
+        getattr(pm, "_threat_active", False) and not _emergency_fleet_gas
+    ):
         return
     if getattr(pm, "_gas_hard_stop_active", False):
         return
@@ -713,7 +730,11 @@ def update_gas_topup(ai) -> None:
             1 for tag, th_tag in th_of_worker.items()
             if th_tag == th.tag and tag in on_minerals
         )
-        surplus = mineral_workers - patches * 2
+        surplus = (
+            mineral_workers - min(patches * 2, 8)
+            if _emergency_fleet_gas
+            else mineral_workers - patches * 2
+        )
         if surplus <= 0:
             continue
         moved = 0
@@ -736,8 +757,12 @@ def update_gas_topup(ai) -> None:
             ai._events.append({
                 "t": round(ai.time, 1),
                 "msg": (
-                    f"O288:气矿补员 {moved} 人"
-                    f"(矿线 {mineral_workers}/{patches * 2} 超饱和,"
+                    (
+                        f"O568:舰队基建恢复紧急补气 {moved} 人"
+                        if _emergency_fleet_gas
+                        else f"O288:气矿补员 {moved} 人"
+                    )
+                    + f"(矿线 {mineral_workers}/{patches * 2},"
                     f"气工 {assigned}→{assigned + moved})"
                 ),
             })

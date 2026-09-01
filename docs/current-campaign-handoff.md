@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O567有效败局修复闭环后；暂停态）
+# VeryHard carrier / Zerg Macro 集中交接（O568有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O567 前沿生存静态穿基金 + 前沿缺口重试加速 +
-  低农经济耗尽换家 + 保留最后收入工**。
-- 当前无正在运行的对局；O567闭环后暂停，**不得自动启动O568**。
+- 最新已闭环代码：**O568 前沿本地供电落位 + O381内舰队基建恢复 +
+  矿富气枯威胁期紧急补气**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O568本地提交后直接启动O569。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **631 passed**；完整 **981 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **635 passed**；完整 **985 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -24,6 +24,8 @@
   最近5局O562-O566为0胜5负。
 - O567：正式 **Defeat 1610.4s**；累计O522-O567为45个有效样本：8胜36负1平；
   最近5局O563-O567为0胜5负。
+- O568：正式 **Defeat 1706.0s**；累计O522-O568为46个有效样本：8胜37负1平；
+  最近5局O564-O568为0胜5负。峰值银行7460矿，终局仅2 Observer。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -133,6 +135,21 @@
   不足400矿时视为恢复耗尽，成型空军开120s O567换家窗；同状态禁止Nexus
   预走位并1s释放已驻点工，钱达400后自动恢复。
 - 验证：定向 **631 passed**；完整 **981 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O568结果与已落地
+
+- O567的10s前沿重试成立，且整局零前沿`third_fund`；但炮落到防区外。录像中
+  `(70,94)` Nexus对应炮位`(85,102)`/`(72,73)`，距约17/21格；675s前沿仍0炮2电，
+  650.5s首波10地面以1有效炮拆矿。
+- 1038s起O381掉矿基金长期冻结`_build_flow_structures`；1125–1519s银行
+  1765→7460矿，却0 Stargate、0主舰产线，`primary_rebuild_fund`仍持续暂停产兵。
+- 同期慢性threat使O288补气直接返回；25–44农、3气矿、巨额矿银行下，气体117
+  长期不变。舰队由956s的1C+5T+7V慢性耗到1519s只2主舰，最终归零。
+- 修复：分矿生存静态若12格内无带电空槽，先在本地空槽补生存Pylon；舰队曾
+  成型且O381期银行≥800时，仅豁免Core→SG→FB串行恢复并留400矿Nexus全款；
+  矿≥800/气<200/≥12农且SG/FB不完整时，补气穿过慢性threat，每矿线留至少8人。
+- 验证：定向 **635 passed**；完整 **985 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
 ## O556 结果与验收
@@ -328,6 +345,12 @@
     O449开120s换家窗，不再被全图沉没静态数锁家。
 57. O567：同低农状态禁止动态/重建/强制重钉Nexus预走位，已驻点Nexus工1s释放；
     达400矿后恢复派工。
+58. O568：分矿生存炮/电只认12格本地带电槽；本地有空槽但无电时先补
+    `survival_exempt` Pylon，不再借用远端电网落到防区外。
+59. O568：Zerg Macro舰队曾成型后，O381掉矿基金期若银行≥800且尚有基地，
+    仅豁免Cybercore→Stargate→FleetBeacon串行重建；普通科技/升级/扩产仍冻结。
+60. O568：Zerg Macro矿≥800、气<200、≥12农且SG/FB不完整时，O288补气可穿慢性
+    threat；每矿线留至少8农，不穿rush/硬停气。
 
 ### O550终结搜索
 
@@ -342,7 +365,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O568 必须验收（当前暂停，不得自动启动）
+## 后续 O569 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -385,15 +408,21 @@
     `O567:低农经济恢复耗尽开放120s换家窗`；全图废弃炮/电>2不得再阻塞。
 30. 低农且钱<400时不得新派Nexus驻点工；既有驻点工1s内回采，最后1农不得再出现
     1458–1579s同型35矿固定软锁；钱达400时Nexus恢复不受阻塞。
+31. 前沿生存静态不得再落在对应Nexus 12格外；本地无带电槽时应先补本地Pylon，
+    不得出现`dispatched`持续增加而前沿落地仍0–2炮。
+32. 掉矿基金期若SG/FB被拆、银行≥800，应出现`O568:掉矿基金内恢复舰队基建`，
+    并按Core→SG→FB收敛；不得再有1000+矿、120s+零SG。
+33. 矿富气枯恢复期应出现`O568:舰队基建恢复紧急补气`，就绪气矿恢复满3人；
+    慢性threat不得使气体在多气矿/25+农时长期固定117。
 
-## 恢复工作后启动 O568（须司令明确恢复）
+## 下一局 O569
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o568-vh-zerg-macro --replay
+  -n 1 --tag o569-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

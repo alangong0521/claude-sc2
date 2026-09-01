@@ -315,6 +315,8 @@ from bot.production_plans import (
     frontline_static_deficit_active,
     frontline_static_base_allowed,
     frontline_static_dispatch_interval,
+    local_survival_static_power_reanchor_needed,
+    zerg_macro_fleet_infrastructure_recovery_active,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -6353,6 +6355,64 @@ class ProductionManager(Manager):
         _sprint_freeze_tech = _sprint and not (
             self._opp_race == "zerg" and self._ai_build == "timing"
         )
+        # O568:Macro 掉矿基金会在外层冻结整个 _build_flow_structures，
+        # O568 1125-1519s 因此在 1765-7460 矿银行下恒0 Stargate。
+        # 舰队曾成型且银行留足 Nexus 全款时，独立串行恢复
+        # Cybercore→Stargate→FleetBeacon；不解冻升级/追加产能等普通消费。
+        _macro_recovery_sid = None
+        if not self._structure_present_or_pending(UnitID.CYBERNETICSCORE):
+            _macro_recovery_sid = UnitID.CYBERNETICSCORE
+        elif (
+            any(s.is_ready for s in structures_dict[UnitID.CYBERNETICSCORE])
+            and not self._structure_present_or_pending(UnitID.STARGATE)
+        ):
+            _macro_recovery_sid = UnitID.STARGATE
+        elif (
+            any(s.is_ready for s in structures_dict[UnitID.STARGATE])
+            and not self._structure_present_or_pending(UnitID.FLEETBEACON)
+        ):
+            _macro_recovery_sid = UnitID.FLEETBEACON
+        if zerg_macro_fleet_infrastructure_recovery_active(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            first_fleet_seen=self._first_fleet_seen(),
+            nexus_fund_active=self._o381_nexus_fund_active,
+            current_bases=self.ai.townhalls.amount,
+            minerals=self.ai.minerals,
+            missing_infrastructure=_macro_recovery_sid is not None,
+        ):
+            _recovery_bases = [th.position for th in self.ai.ready_townhalls]
+            _recovery_base = (
+                min(
+                    _recovery_bases,
+                    key=lambda pos: pos.distance_to(self.ai.start_location),
+                )
+                if _recovery_bases
+                else self.ai.start_location
+            )
+            _macro_recovery_rc = self._dispatch_structure(
+                _macro_recovery_sid,
+                _recovery_base,
+                critical=True,
+                nexus_fund_exempt=True,
+            )
+            if (
+                _macro_recovery_rc == "dispatched"
+                or event_throttle_ok(
+                    self.ai.time,
+                    getattr(self, "_o568_infra_recovery_log_ts", -9999.0),
+                    30.0,
+                )
+            ):
+                self._o568_infra_recovery_log_ts = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O568:掉矿基金内恢复舰队基建"
+                        f"({_macro_recovery_sid.name},派工={_macro_recovery_rc},"
+                        f"矿={self.ai.minerals:.0f},气={self.ai.vespene:.0f})"
+                    ),
+                })
         if (
             (not self._rush_active or _rush_hold_tech)
             and not _rebuild_nexus
@@ -13063,6 +13123,7 @@ class ProductionManager(Manager):
         fb_fund_exempt: bool = False,
         survival_exempt: bool = False,
         rebalance_exempt: bool = False,
+        nexus_fund_exempt: bool = False,
     ) -> str:
         """O116-①(o115 局3/局5 实证):BuildStructure 的手动取证版 ——
         落位→选工→下单三段拆开,返回失败环节字符串;成功返回 "dispatched"。
@@ -13161,7 +13222,7 @@ class ProductionManager(Manager):
         # O382-①:基地基金的统一结构漏口。critical 只代表调用方想抢
         # 普通优先级，不代表可以抢 Nexus；基金期仅保基地本身和生存级
         # 静态防御链，BY/SG/FB/GW/Robo/Twilight/气矿等全部返回让位。
-        if self._o381_nexus_fund_active and sid not in (
+        if self._o381_nexus_fund_active and not nexus_fund_exempt and sid not in (
             UnitID.NEXUS,
             UnitID.PYLON,
             UnitID.FORGE,
@@ -13503,6 +13564,60 @@ class ProductionManager(Manager):
             )
             if pin_deadlock_fuse(self.ai.supply_workers, _pins_now + 1, 0.0):
                 return "pin_fuse"
+        # O568:前沿有带电槽但都在Nexus 12格防区外时，旧路径
+        # 会把炮/电落到17-21格外。生存静态先在本地空槽补电，
+        # 本地槽带电后才允许派工；后方常态落位不受影响。
+        if (
+            sid in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
+            and survival_exempt
+            and base_location is not None
+        ):
+            _local_free_static = [
+                Point2((x, y))
+                for x, y, free in self._free_3x3_slots_at(
+                    base_location, BuildingSize.TWO_BY_TWO
+                )
+                if free and Point2((x, y)).distance_to(base_location) < 12.0
+            ]
+            _ready_local_pylons = [
+                p for p in self.manager_mediator.get_own_structures_dict[
+                    UnitID.PYLON
+                ]
+                if p.is_ready
+            ]
+            _local_powered_static = sum(
+                1 for pos in _local_free_static
+                if cy_pylon_matrix_covers(
+                    pos,
+                    _ready_local_pylons,
+                    self.ai.game_info.terrain_height.data_numpy,
+                )
+            )
+            if local_survival_static_power_reanchor_needed(
+                survival_static=True,
+                is_expansion=(
+                    base_location.distance_to(self.ai.start_location) > 5.0
+                ),
+                local_free_slots=len(_local_free_static),
+                local_powered_free_slots=_local_powered_static,
+            ):
+                if self._in_flight_near(
+                    UnitID.PYLON, base_location, radius=12.0
+                ) == 0:
+                    _local_anchor = min(
+                        _local_free_static,
+                        key=lambda pos: pos.distance_to(base_location),
+                    )
+                    self._dispatch_structure(
+                        UnitID.PYLON,
+                        base_location,
+                        closest_to=_local_anchor,
+                        needs_power=False,
+                        critical=True,
+                        max_on_route=99,
+                        survival_exempt=True,
+                    )
+                return "local_power_precheck"
         # O368-③(o367a g1 (162,22) 尸检):SG/FB 钉点前供电预检 ——
         # 带电余=0 且空闲余>0(12 空槽全无电)时,先在空闲槽旁
         # critical 钉一根水晶(needs_power=False),水晶落地前建筑
