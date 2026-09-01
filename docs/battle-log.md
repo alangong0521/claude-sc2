@@ -1025,6 +1025,20 @@
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
    production/combat/support/main import smoke与diff check通过。
 
+## O599 Zerg Macro 第一百八十六轮（Defeat 1782.0s；900s过早恢复16+8压力门）
+
+- 正式有效 **Defeat 1782.0s**；累计O522–O599为77个有效样本：8胜68负1平。
+- O598并发成立：494/510/535s同窗连续O450派工，731s已5SG，比O598皈788s提前。
+- 956–1100s舰队约7–9主舰+8V，但900s已恢复16+8严格门，零中盘O519。
+- 1245s才成16+8，1385s首次O519；当时已知敌基地9座，反压过晚。
+
+### O599 已落地（有效败局的3项优化）
+
+1. 8主舰+4V中盘压力档从700–900s延长到700–1200s。
+2. 1200s后才恢复16主舰+8V严格门，晚期安全标准保留。
+3. 中盘压力仍需当帧无敌空/硬AA且有已知目标，只提前时间窗，不降低空情安全门。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

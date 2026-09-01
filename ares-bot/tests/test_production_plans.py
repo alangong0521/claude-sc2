@@ -9260,6 +9260,12 @@ class TestO381Plans(unittest.TestCase):
                 "primary_fleet": 7, "voidrays_onfield": 4,
             }
         ))
+        self.assertTrue(zerg_macro_screened_pressure_window(
+            **{
+                **screened, "now": 1000.0,
+                "primary_fleet": 8, "voidrays_onfield": 4,
+            }
+        ))
         self.assertTrue(zerg_macro_screened_pressure_uses_theoretical(
             known_enemy_bases=1, theoretical_candidates=6,
         ))
