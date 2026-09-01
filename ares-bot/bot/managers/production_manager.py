@@ -371,6 +371,7 @@ from bot.production_plans import (
     zerg_macro_conversion_stalker_cap,
     zerg_macro_stalker_gas_cap_active,
     zerg_macro_stargate_floor_needed,
+    zerg_macro_stargate_route_cap,
     zerg_macro_early_ground_buffer_needed,
     zerg_macro_emergency_gas_pull,
     zerg_macro_gas_pull_allowed,
@@ -3682,7 +3683,8 @@ class ProductionManager(Manager):
             purpose="production",
         ):
             _rc_o450 = self._dispatch_structure(
-                UnitID.STARGATE, self.ai.start_location, critical=True
+                UnitID.STARGATE, self.ai.start_location, critical=True,
+                max_on_route=zerg_macro_stargate_route_cap(self.ai.minerals),
             )
             if _rc_o450 == "dispatched":
                 self.ai._events.append({

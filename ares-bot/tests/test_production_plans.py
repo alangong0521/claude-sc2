@@ -335,6 +335,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_late_ground_garrison_needed,
     zerg_macro_ground_buffer_overrides_templar_reserve,
     zerg_macro_stargate_floor_needed,
+    zerg_macro_stargate_route_cap,
     zerg_macro_early_ground_buffer_needed,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
@@ -2831,6 +2832,8 @@ class TestO94FirstWaveDefense(unittest.TestCase):
                 stargates=3, fleet_onfield=4, minerals=150, vespene=150,
             )
         )
+        self.assertEqual(zerg_macro_stargate_route_cap(1199.9), 1)
+        self.assertEqual(zerg_macro_stargate_route_cap(1200.0), 5)
         self.assertFalse(
             zerg_macro_stargate_floor_needed(
                 opp_race="zerg", ai_build="macro", now=550.0,

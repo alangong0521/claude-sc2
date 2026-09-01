@@ -8316,6 +8316,13 @@ def zerg_macro_stargate_floor_needed(
     )
 
 
+def zerg_macro_stargate_route_cap(
+    minerals: float, high_bank: float = 1200.0,
+) -> int:
+    """O598:高银行时允许O450并发补满5星门。"""
+    return 5 if minerals >= high_bank else 1
+
+
 def zerg_macro_early_ground_buffer_needed(
     *,
     opp_race: str,

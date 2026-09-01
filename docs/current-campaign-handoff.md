@@ -1,12 +1,13 @@
-# VeryHard carrier / Zerg Macro 集中交接（O597有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O598有效败局修复闭环后；暂停态）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O597 O517三升四要求实场主舰≥8**。
-- 当前无正在运行的对局；O597已完成闭环，未启动O598。
+- 最新已闭环代码：**O598 FB就绪后高银行（≥1200矿）O450可并发补满5星门**。
+- 当前无正在运行的对局；O598已完成尸检、修复、测试与文档收尾；
+  司令要求在此窗口暂停并交接，**不得启动O599**。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -103,6 +104,8 @@
   首T 402s但首C 844s；target=1也被腐化转换的4V前置推迟到770s后才开基金。
 - O597：正式 **Defeat 1446.2s**；累计O522-O597为75个有效样本：8胜66负1平。
   首C 579s，但1101s仅5主舰时O517仍开四矿，随后多线连掉；终局仍2C+3T+8V。
+- O598：正式 **Defeat 1552.8s**；累计O522-O598为76个有效样本：8胜67负1平。
+  450/506s银行1965/3155矿但只1/2星门，直到788s才5SG；O450默认单路线使高银行无法变为主舰产能。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -615,6 +618,7 @@
 109. O595：单矿AA围攻全图逃生要求≤4农且矿<400；否则保最后Nexus。
 110. O596：航母target=1不需4V；target=2在转换期仍需实场≥4V。
 111. O597：O517三升四需实场主舰≥8；两升三恢复不受影响。
+112. O598：O450矿≥1200时SG在途上限5，否则仍1；总目标仍5SG。
 
 ### O550终结搜索
 
@@ -629,7 +633,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O598 必须验收
+## 后续 O599 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -759,15 +763,18 @@
 100. 首T落地后若FB ready，首C不得再等4V；应在500–600s区间尽快成交。
 101. 第2C仍需4V屏障，不得因首C豁免一并放开。
 102. 三矿且主舰<8时零O517四矿target；达8且现有基地都有首塔后才恢复。
+103. FB ready且矿≥1200时，O450应快速从1–2SG并发派至5SG；不得再拖到788s。
+104. 并发后实体+tracker不得超5；银行<1200时仍只1条SG路线。
+105. 新产能应将高银行转为Tempest；600–800s主舰成型速度应显著改善。
 
-## 下一局 O598
+## 下一局 O599（交接后才可启动）
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o598-vh-zerg-macro --replay
+  -n 1 --tag o599-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

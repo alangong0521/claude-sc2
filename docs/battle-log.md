@@ -1008,6 +1008,23 @@
 3. 新门与现有三矿首塔、四矿硬帽并联；任一不足均不扩。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O598 Zerg Macro 第一百八十五轮（Defeat 1552.8s；3.4k矿银行下O450串行补星门）
+
+- 正式有效 **Defeat 1552.8s**，无运行异常；累计O522–O598为76个有效样本：
+  8胜67负1平。峰值银行3435矿；终局6V+4O。
+- 450s己星门/银行1965矿，506s两星门/银行3155矿；直到788s才到5星门。
+- O450从489s起多次触发，但`_dispatch_structure` 使用默认`max_on_route=1`；无论银行多高，
+  都必须等上一座SG路线消失/开工才能再派下一座。
+- 536s首C已下单，但星门产能仍只2；巨额矿无法同步转成Tempest队列，第一/二波前主舰不足。
+
+### O598 已落地（有效败局的3项优化）
+
+1. 新增`zerg_macro_stargate_route_cap`；矿<1200时仍串行1条，矿≥1200时O450允许最多5条SG路线。
+2. O450的已有SG+tracker账仍目标5；并发只缩短派工时间，不会超建第6座。
+3. 低银行和FB未就绪阶段保留旧串行纪律；只在已证实的高银行产能瓶颈下并发。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间
