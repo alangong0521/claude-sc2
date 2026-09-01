@@ -7903,16 +7903,16 @@ class TestO381Plans(unittest.TestCase):
         )
         self.assertFalse(
             zerg_macro_voidray_preemptive_active(
-                now=500.0, fleet_onfield=2
+                now=500.0, fleet_onfield=7
             )
         )
         self.assertTrue(
             zerg_macro_voidray_preemptive_active(
-                now=500.0, fleet_onfield=3
+                now=500.0, fleet_onfield=8
             )
         )
         self.assertTrue(zerg_macro_voidray_preemptive_latched(
-            was_armed=False, now=500.0, fleet_onfield=3,
+            was_armed=False, now=500.0, fleet_onfield=8,
         ))
         self.assertTrue(zerg_macro_voidray_preemptive_latched(
             was_armed=True, now=1000.0, fleet_onfield=1,

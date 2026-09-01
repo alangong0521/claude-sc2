@@ -864,6 +864,21 @@
 3. 不引入被禁止的固定物理塔总帽；动态预算、沉没投资和普通12格矿区账不变。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O588 Zerg Macro 第一百七十五轮（Defeat 2134.6s；3主舰即启8虚空基金打断早期输出）
+
+- 正式有效 **Defeat 2134.6s**；累计O522–O588为66个有效样本：8胜57负1平。
+- O587减少了早期大波档，首T/C为494/571s；但620s仅3主舰即启动8虚空基金。
+- 731s主舰只剩2，资源先投入虚空；753s屏障成交时主舰仍2。922s第二波前主舰不足，
+  三矿随后连掉。
+- 预防性虚空门`500s+3主舰`是旧低舰队设计；在当前4C/Tempest混编中会把首批输出核心打断。
+
+### O588 已落地（有效败局的3项优化）
+
+1. 预防性虚空转换的主舰门3→8，500s时间门保留。
+2. 主舰<8时不武装preemptive latch，O509/O443不得抢占首批Tempest/Carrier产能。
+3. 达8主舰后仍自动预置6V、700s后8V，反腐化屏障晚期语义不变。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

@@ -7753,9 +7753,9 @@ def zerg_macro_voidray_target(
 
 def zerg_macro_voidray_preemptive_active(
     *, now: float, fleet_onfield: int, min_time: float = 500.0,
-    min_fleet: int = 3,
+    min_fleet: int = 8,
 ) -> bool:
-    """O461/O482/O505:500s已有3主舰即启动虚空预置。"""
+    """O461/O482/O505/O588:500s已有8主舰才启动虚空预置。"""
     return now >= min_time and fleet_onfield >= min_fleet
 
 
