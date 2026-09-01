@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O572有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O573有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O572 O565合并两层AA时戳 + 直读180s腐化信用 +
-  基地威胁期禁反压**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O572本地提交后直接启动O573。
+- 最新已闭环代码：**O573 O363共用环内电池账 + O559只计当前基地静态 +
+  电池5:1折火力掩护**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O573本地提交后直接启动O574。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **638 passed**；完整 **988 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -37,6 +37,9 @@
 - O572：正式 **Defeat 1852.7s**；累计O522-O572为50个有效样本：8胜41负1平。
   1045s四矿/59农/4C+12T+8V+4O，前沿环修复使全局静态降至12炮12电；
   1195s O565在距1181s腐化视野仅14s时误开反压，随后舰队清零。
+- O573：正式 **Defeat 1689.8s**；累计O522-O573为51个有效样本：8胜42负1平。
+  O572反压门成立，1438s两矿仍4C+12T+8V；但O449至终局未释放，基地清零时仍有
+  3C+6T+7V。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -215,6 +218,19 @@
 - 修复：O565静默时长取战斗/生产两层最新时戳；直读`_corruptors_credited()`，信用>0不放行；
   `hot_all` 或生产层`_threat_active`仍真时不开反压窗。
 - 验证：定向 **637 passed**；完整 **987 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O573结果与已落地
+
+- O572修复实场成立：整局零O565；1438s两矿仍保有4C+12T+8V，没有假AA空窗成组战损。
+  前沿环771s已6/8炮、6/4电，但O363因重算12格就绪电池而持续补电，948s全局20炮21电。
+- O449自1151.4s启动后至终局无O559/O567/O565/O451释放。1294s单矿仍4C+12T+8V；
+  1519–1631s单矿仍4C+9T+8V，当前静态仅1炮5电。
+- O559旧口径把全图就绪炮+电每座1:1计掩护，1炮5电被算6>2；电池没地面DPS，
+  且废弃基地静态也可入账，导致成型舰队锁家500s+。
+- 修复：O363传上游已统一的`_batt_near`，前沿时读22格环；O559只数距当前就绪
+  Nexus<12格静态；掩护改为`炮+ceil(电/5)`，O573同型1炮5电=2可开换家窗。
+- 验证：定向 **638 passed**；完整 **988 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
 ## O556 结果与验收
@@ -432,6 +448,9 @@
     `_o422_corruptor_peak_at`两者更新的时刻。
 71. O572：O565除当帧零敌空/硬AA外，还要求生产层180s腐化信用归零。
 72. O572：`hot_all` 存在或生产层`_threat_active`时零O565反压；基地威胁解除后再计安全窗。
+73. O573：O363/new_base_defense_pins的电池账直接读上游`_batt_near/_batt_if`；前沿环与普通12格各自保持口径。
+74. O573：O559只数当前就绪Nexus 12格内静态；掉矿/废弃阵地不进掩护账。
+75. O573：O559静态掩护=`炮+ceil(电池/5)`；电池不再1:1冒充地面DPS炮。
 
 ### O550终结搜索
 
@@ -446,7 +465,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O573 必须验收
+## 后续 O574 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -509,15 +528,18 @@
     1181→1195s同型14s假空窗零反压。
 44. O422腐化信用>0时零O565，即使当帧腐化全部离视野；信用归零后才可继续检查90s静默。
 45. 基地仍处于acute/threat/hot base时零O565；经济阵地稳定后才允许成型舰队反压。
+46. 前沿环电池已达4时，即使炮仍缺也必须零O363新电池派工；不得再出现6电后继续补到20+。
+47. 单矿换家掩护不得计废弃基地静态；当前1炮5电应折算2并触发O559，1炮6电折算3仍保守。
+48. O559触发后应出现120s换家事件，并穿过O449/召回/热点/模拟刹车；不得再有成型舰队锁家到基地清零。
 
-## 下一局 O573
+## 下一局 O574
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o573-vh-zerg-macro --replay
+  -n 1 --tag o574-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

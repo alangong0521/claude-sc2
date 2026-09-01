@@ -82,6 +82,8 @@ from bot.production_plans import (
     economic_strike_collapse_timebox_release,
     economic_collapse_last_base_escape,
     economic_collapse_recovery_exhausted,
+    economic_collapse_static_is_local,
+    economic_collapse_static_cover,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
     economic_collapse_carrier_breakout,
@@ -1835,6 +1837,29 @@ class CombatManager(Manager):
             workers=self.ai.supply_workers,
             minerals=self.ai.minerals,
         )
+        _ready_escape_bases = list(self.ai.ready_townhalls)
+        _escape_local_cannons = sum(
+            1 for s in self.ai.structures.ready
+            if s.type_id == UnitID.PHOTONCANNON
+            and _ready_escape_bases
+            and economic_collapse_static_is_local(
+                min(
+                    s.position.distance_to(th.position)
+                    for th in _ready_escape_bases
+                )
+            )
+        )
+        _escape_local_batteries = sum(
+            1 for s in self.ai.structures.ready
+            if s.type_id == UnitID.SHIELDBATTERY
+            and _ready_escape_bases
+            and economic_collapse_static_is_local(
+                min(
+                    s.position.distance_to(th.position)
+                    for th in _ready_escape_bases
+                )
+            )
+        )
         _last_base_escape = economic_collapse_last_base_escape(
             current_bases=self.ai.townhalls.amount,
             viable_bases=economic_collapse_viable_bases(
@@ -1847,9 +1872,9 @@ class CombatManager(Manager):
             voidrays_onfield=self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.VOIDRAY, include_pending=False
             ),
-            static_cover=sum(
-                1 for s in self.ai.structures.ready
-                if s.type_id in (UnitID.PHOTONCANNON, UnitID.SHIELDBATTERY)
+            static_cover=economic_collapse_static_cover(
+                cannons=_escape_local_cannons,
+                batteries=_escape_local_batteries,
             ),
             recovery_exhausted=_collapse_recovery_exhausted,
         )

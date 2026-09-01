@@ -9623,6 +9623,23 @@ def economic_collapse_recovery_exhausted(
     )
 
 
+def economic_collapse_static_is_local(
+    distance_to_ready_base: float, radius: float = 12.0,
+) -> bool:
+    """O573:O559只计当前就绪Nexus附近的静态，废弃阵地不锁家。"""
+    return distance_to_ready_base < radius
+
+
+def economic_collapse_static_cover(
+    *, cannons: int, batteries: int, batteries_per_cannon: int = 5,
+) -> int:
+    """O573:O559掩护按火力折算；每5电池才抵一座炮。"""
+    battery_cover = math.ceil(
+        max(0, int(batteries)) / max(1, int(batteries_per_cannon))
+    )
+    return max(0, int(cannons)) + battery_cover
+
+
 def nexus_recovery_preposition_allowed(
     *, workers: int, minerals: float,
     min_mining_workers: int = 4, nexus_cost: float = 400.0,

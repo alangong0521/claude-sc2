@@ -35,6 +35,9 @@ from bot.production_plans import (
     local_power_reanchor_dispatch_allowed,
     frontline_static_committed,
     hard_aa_quiet_duration,
+    economic_collapse_static_is_local,
+    economic_collapse_static_cover,
+    new_base_defense_pins,
 )
 
 
@@ -277,6 +280,23 @@ def test_o571_frontline_uses_buildable_ring_without_double_counting():
     assert not local_power_reanchor_dispatch_allowed(
         now=119.9, last_dispatch_at=100.0,
     )
+
+
+def test_o573_frontline_batteries_stop_at_ring_target_and_cover_is_weighted():
+    assert new_base_defense_pins(
+        forge_ready=True,
+        cyber_ready=True,
+        cannons_near=6,
+        cannons_in_flight=0,
+        batteries_near=6,
+        batteries_in_flight=0,
+        cannon_target=8,
+        battery_target=4,
+    ) == (True, False)
+    assert economic_collapse_static_is_local(11.9)
+    assert not economic_collapse_static_is_local(12.0)
+    assert economic_collapse_static_cover(cannons=1, batteries=5) == 2
+    assert economic_collapse_static_cover(cannons=1, batteries=6) == 3
 
 
 def test_four_carrier_fleet_can_break_economic_recall():

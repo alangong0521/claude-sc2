@@ -2070,11 +2070,7 @@ class ProductionManager(Manager):
                     ),
                     cannons_near=_cn_near,
                     cannons_in_flight=_cn_if,
-                    batteries_near=sum(
-                        1 for s in self.ai.structures.ready
-                        if s.type_id == UnitID.SHIELDBATTERY
-                        and s.position.distance_to(_exp_th.position) < 12
-                    ),
+                    batteries_near=_batt_near,
                     batteries_in_flight=_batt_if,
                     cannon_target=_local_cannon_target,
                     battery_target=_local_battery_target,
