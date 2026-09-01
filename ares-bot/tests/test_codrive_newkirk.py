@@ -513,6 +513,12 @@ def test_real_carrier_floor_and_direct_train():
         opp_race="zerg", ai_build="macro", now=700.0,
     ) == 2
     assert zerg_macro_carrier_direct_train_needed(
+        opp_race="zerg", ai_build="macro", now=500.0, fb_ready=True,
+        carriers_or_pending=0, voidrays_onfield=0,
+        voidray_conversion_active=True, can_afford=True,
+        tempests_onfield=1,
+    )
+    assert zerg_macro_carrier_direct_train_needed(
         opp_race="zerg", ai_build="macro", now=700.0, fb_ready=True,
         carriers_or_pending=1, voidrays_onfield=4,
         voidray_conversion_active=True, can_afford=True,

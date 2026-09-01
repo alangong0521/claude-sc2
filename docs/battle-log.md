@@ -980,6 +980,20 @@
 3. 低农真死局仍保留O582全图最远安全点，不回归单矿必死锁。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O596 Zerg Macro 第一百八十三轮（Defeat 1303.8s；首航母也被4V前置推迟）
+
+- 正式有效 **Defeat 1303.8s**；累计O522–O596为74个有效样本：8胜65负1平。
+- 首Tempest 402s，但首Carrier直到844s；对局在634–693s已开始多波拆矿。
+- 500s航母target=1时虽有1T，但腐化转换状态使`screen_ready`要求先4V；直到770s实场4V后才重开基金。
+- 根因：“4V后补航母”对第2C是安全恢复线，但对第1C会把真实carrier火种推迟300s+。
+
+### O596 已落地（有效败局的3项优化）
+
+1. 航母target=1时豁免4V前置；FB ready+1T+资源足即可直产首C。
+2. target=2时仍需转换非活动或实场≥4V，第2C安全屏障不降。
+3. 基金与直产共用同一`target<=1`screen豁免，不产生两套口径。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

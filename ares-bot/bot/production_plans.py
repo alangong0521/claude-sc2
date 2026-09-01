@@ -7810,7 +7810,11 @@ def zerg_macro_carrier_direct_train_needed(
     target = zerg_macro_carrier_floor_target(
         opp_race=opp_race, ai_build=ai_build, now=now,
     )
-    screen_ready = (not voidray_conversion_active) or voidrays_onfield >= 4
+    screen_ready = (
+        target <= 1
+        or (not voidray_conversion_active)
+        or voidrays_onfield >= 4
+    )
     return (
         not recovery_deferred
         and target > 0 and fb_ready and carriers_or_pending < target
@@ -7831,7 +7835,11 @@ def zerg_macro_carrier_floor_fund_active(
     target = zerg_macro_carrier_floor_target(
         opp_race=opp_race, ai_build=ai_build, now=now,
     )
-    screen_ready = (not voidray_conversion_active) or voidrays_onfield >= 4
+    screen_ready = (
+        target <= 1
+        or (not voidray_conversion_active)
+        or voidrays_onfield >= 4
+    )
     return (
         not recovery_deferred
         and target > 0 and fb_ready and carriers_or_pending < target

@@ -1,12 +1,12 @@
-# VeryHard carrier / Zerg Macro 集中交接（O595有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O596有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O595 O582全图逃生只在≤4农且<400矿的真死局启用**。
-- 当前无正在运行的对局；O595已完成尸检、修复和测试闭环，未启动O596。
+- 最新已闭环代码：**O596 首Carrier target=1豁免4V前置，第2C仍需4V**。
+- 当前无正在运行的对局；O596已完成闭环，未启动O597。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -99,6 +99,8 @@
   718/721s地面波连打两矿，最终只剩1C+1T+4V。
 - O595：正式 **Defeat 1632.6s**；累计O522-O595为73个有效样本：8胜64负1平。
   O594使终局仍有2C+10T+8V；败因为单矿时仍27农却被O582当成弃家局，基地先清零。
+- O596：正式 **Defeat 1303.8s**；累计O522-O596为74个有效样本：8胜65负1平。
+  首T 402s但首C 844s；target=1也被腐化转换的4V前置推迟到770s后才开基金。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -609,6 +611,7 @@
 107. O593：Zerg Macro预防性虚空转换需实场主舰≥6，武装后粘滞。
 108. O594：Zerg Macro航母硬地板500s为1、600s起为2；700s后不再升4。
 109. O595：单矿AA围攻全图逃生要求≤4农且矿<400；否则保最后Nexus。
+110. O596：航母target=1不需4V；target=2在转换期仍需实场≥4V。
 
 ### O550终结搜索
 
@@ -623,7 +626,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O596 必须验收
+## 后续 O597 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -750,15 +753,17 @@
 97. 仍必须保持至少2艘实场Carrier，不得回归O560的0 Carrier编成。
 98. 单矿仍有5+农时零O582全图逃生；空军应保护最后Nexus。
 99. 单矿≤4农且矿<400时O582仍应触发，保留真死局保舰语义。
+100. 首T落地后若FB ready，首C不得再等4V；应在500–600s区间尽快成交。
+101. 第2C仍需4V屏障，不得因首C豁免一并放开。
 
-## 下一局 O596
+## 下一局 O597
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o596-vh-zerg-macro --replay
+  -n 1 --tag o597-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
