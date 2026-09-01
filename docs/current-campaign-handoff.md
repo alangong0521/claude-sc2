@@ -1,4 +1,4 @@
-# VeryHard carrier / Zerg Macro 集中交接（O575有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O575有效败局修复闭环后；暂停态）
 
 更新日期：2026-08-31（America/New_York）
 
@@ -7,7 +7,7 @@
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
 - 最新已闭环代码：**O575 O559启动需当帧无敌空 + 180s腐化信用归零 +
   窗内AA再现即取消并恢复撤退**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O575本地提交后直接启动O576。
+- 当前无正在运行的对局；O575已完成全闭环并本地提交，司令要求在此节点汇报/交接，**不得自动启动O576**。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **640 passed**；完整 **990 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
