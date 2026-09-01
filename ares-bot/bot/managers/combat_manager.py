@@ -2287,6 +2287,33 @@ class CombatManager(Manager):
                     _unit_attack_target = _strategic_attack_target
                 else:
                     _unit_attack_target = attack_target
+                if (
+                    _o586_mature_garrison
+                    and not _is_fleet_air
+                    and len(units) > 1
+                ):
+                    _ordered_ground = list(units)
+                    _ground_splits = min(
+                        len(_o586_garrison_bases), len(_ordered_ground)
+                    )
+                    for _ground_idx in range(_ground_splits):
+                        _split_ground = Units(
+                            _ordered_ground[_ground_idx::_ground_splits], self.ai
+                        )
+                        combat.execute(
+                            _split_ground,
+                            attack_target=_o586_garrison_bases[
+                                _ground_idx % len(_o586_garrison_bases)
+                            ].position,
+                            focus=order.get("focus"),
+                            maneuver=order.get("maneuver"),
+                            regroup_center=regroup_center,
+                            retreat_point=_retreat_point,
+                            commit_push=False,
+                            strategic_air_retreat=False,
+                            air_retreat_target=None,
+                        )
+                    continue
                 _cleanup_splits = (
                     terminal_cleanup_air_split_count(unit_id.name, len(units))
                     if _terminal_cleanup and _is_fleet_air
