@@ -9501,13 +9501,13 @@ def zerg_macro_screened_pressure_window(
     visible_enemy_air: int,
     visible_hard_aa: int,
     known_enemy_bases: int,
-    min_time: float = 900.0,
+    min_time: float = 700.0,
     min_bases: int = 3,
-    min_primary: int = 14,
-    late_primary_at: float = 700.0,
+    min_primary: int = 8,
+    late_primary_at: float = 900.0,
     late_min_primary: int = 16,
-    min_voidrays: int = 8,
-    late_screen_at: float = 700.0,
+    min_voidrays: int = 4,
+    late_screen_at: float = 900.0,
     late_min_voidrays: int = 8,
 ) -> bool:
     """O514/O515/O533:14主舰+实场屏障的外围压力窗。"""
