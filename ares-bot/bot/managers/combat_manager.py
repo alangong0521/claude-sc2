@@ -54,6 +54,7 @@ from bot.production_plans import (
     aa_peak_sticky,
     transition_push_hold,
     zerg_aa_credited,
+    zerg_control_air_threat_credit,
     zerg_aa_exemption_capped,
     zerg_departure_floor_ok,
     zerg_corruptor_departure_blocked,
@@ -249,6 +250,7 @@ class CombatManager(Manager):
         UnitID.VIKINGFIGHTER,
         UnitID.PHOENIX,
         UnitID.VIPER,
+        UnitID.INFESTOR,
     }
 
     def _defend_anchor(self) -> Point2:
@@ -1300,10 +1302,21 @@ class CombatManager(Manager):
             # 不还,1117s 撞 20 腐化+4 大龙团灭(commit 期豁免零对空
             # 重评兜底);可见腐化+大龙 ≥8(zerg_aa_exemption_capped)
             # 即便 zerg 也走本重评撤蹲。
-            _zerg_cb = sum(
+            _zerg_cb_base = sum(
                 1
                 for u in self.ai.enemy_units
                 if u.type_id in (UnitID.CORRUPTOR, UnitID.BROODLORD)
+            )
+            _zerg_cb = zerg_control_air_threat_credit(
+                corruptors_broodlords=_zerg_cb_base,
+                mutalisks=sum(
+                    1 for u in self.ai.enemy_units
+                    if u.type_id == UnitID.MUTALISK
+                ),
+                infestors=sum(
+                    1 for u in self.ai.enemy_units
+                    if u.type_id == UnitID.INFESTOR
+                ),
             )
             # O374-①(o373b g2 尸检):zerg AA 信用记忆 —— g2 在
             # 1111.8s O302 出击:17 腐化 1098.7s 离视野,13s 后撤蹲

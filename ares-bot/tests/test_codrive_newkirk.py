@@ -38,6 +38,7 @@ from bot.production_plans import (
     economic_collapse_static_is_local,
     economic_collapse_static_cover,
     new_base_defense_pins,
+    zerg_control_air_threat_credit,
 )
 
 
@@ -297,6 +298,18 @@ def test_o573_frontline_batteries_stop_at_ring_target_and_cover_is_weighted():
     assert not economic_collapse_static_is_local(12.0)
     assert economic_collapse_static_cover(cannons=1, batteries=5) == 2
     assert economic_collapse_static_cover(cannons=1, batteries=6) == 3
+
+
+def test_o574_mass_mutalisks_and_infestors_enter_air_threat_credit():
+    assert zerg_control_air_threat_credit(
+        corruptors_broodlords=0, mutalisks=7, infestors=3,
+    ) == 13
+    assert zerg_control_air_threat_credit(
+        corruptors_broodlords=0, mutalisks=5, infestors=0,
+    ) == 0
+    assert zerg_control_air_threat_credit(
+        corruptors_broodlords=8, mutalisks=8, infestors=0,
+    ) == 16
 
 
 def test_four_carrier_fleet_can_break_economic_recall():

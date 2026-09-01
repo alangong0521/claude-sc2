@@ -10516,6 +10516,19 @@ def zerg_aa_credited(
     )
 
 
+def zerg_control_air_threat_credit(
+    *, corruptors_broodlords: int, mutalisks: int, infestors: int,
+    mutalisk_mass_floor: int = 6, infestor_credit: int = 2,
+) -> int:
+    """O574:腐化/大龙外，6+飞龙群与感染虫Fungal也进统一空军威胁信用。"""
+    mutalisk_credit = max(0, int(mutalisks)) if mutalisks >= mutalisk_mass_floor else 0
+    return (
+        max(0, int(corruptors_broodlords))
+        + mutalisk_credit
+        + max(0, int(infestors)) * max(0, int(infestor_credit))
+    )
+
+
 def zerg_departure_floor_ok(
     own_army_supply: float,
     enemy_visible_supply: float,

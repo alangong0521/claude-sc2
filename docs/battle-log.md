@@ -554,6 +554,35 @@
 4. 定向 **638 passed**；完整 **988 passed, 1 skipped**；py_compile、
    production/combat/support/main import smoke与diff check通过。
 
+## O574 Zerg Macro 第一百六十一轮（Defeat 1463.3s；飞龙+感染虫未进统一AA信用）
+
+- 正式有效 **Defeat 1463.3s**，无运行异常；autopsy、关键state和录像基地时间线完成。
+  正式累计O522–O574为52个有效样本：8胜43负1平。终局0基地、8农、2 Observer。
+- 我方二/三矿录像开工158.9/408.2s，889.6/1247.0s重建；敌二矿102.8s，后续
+  419.6/573.7/766.6/821.2/1061.9/1260.9/1351.7/1445.0s扩张。
+- O573电池停单成立：824s前沿5/8炮、6/4电后日志只剩O337补炮，零O363新电池派工。
+  但旧沉没电池仍使全局在18座；本局没进单矿成型舰队窗，O559新折算待后续验收。
+- 舰队曲线：824s 4C+1T+5V；844s仍4C+1T+5V；892s已降为2C+1T+8V；
+  956s 2C+1T+6V；1012s 2C+1T+3V；1069s恢复3C+1T+3V；1125s主舰只剩1T、屏障8V；
+  1370s只1C+4V，随后完全清零。
+- 843.8s的决定性对照：我方4C+1T+5V，敌方10蟑螂+2破坏者+9小狗+
+  7飞龙+3感染虫。整个窗零O557/O372硬AA撤退，到892s航母已4→2。
+- 当前Zerg AA信用`_zerg_cb`只数`CORRUPTOR+BROODLORD`；7飞龙被当成0威胁。
+  `_HARD_AA`虽把无直接对空但可Abduct的飞蛇纳入，却漏了同样能用Fungal定位整队空军的感染虫。
+- 1125s敌再次显形8飞龙+4腐化+4大龙+4刺蛇时，我方航母已全失，撤退即使此时触发也过晚。
+  归类：**机制bug（大量飞龙未进AA信用、感染虫控制威胁未进硬AA、粘滞口径只记腐化/大龙）**。
+
+### O574 已落地（有效败局的3项优化）
+
+1. **6+飞龙群进Zerg AA信用**：新增`zerg_control_air_threat_credit`；可见飞龙<6不改口径，
+   达6后按实数计入撤退/出发信用，O574的7飞龙立即计7。
+2. **感染虫按2信用/只计Fungal控制风险**：同函数将每只Infestor折2点AA信用；
+   O574的3感染虫计6，与7飞龙合计13，越过统一撤退线。
+3. **Infestor加入当帧`_HARD_AA`**：对齐既有Viper教义；它同时阻止O565等只看当帧硬AA的反压，
+   并使统一撤退/经济出发门立即看见Fungal威胁。
+4. 定向 **639 passed**；完整 **989 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间
