@@ -322,6 +322,7 @@ from bot.production_plans import (
     local_power_reanchor_dispatch_allowed,
     frontline_static_committed,
     zerg_macro_fleet_infrastructure_recovery_active,
+    zerg_macro_low_gas_restore_needed,
     zerg_macro_third_fund_active,
     zerg_macro_third_fund_latch_active,
     zerg_macro_third_fund_blocks_gateway,
@@ -10950,27 +10951,53 @@ class ProductionManager(Manager):
         # 强制复气:本帧起抑制一切停气分支(下方大 if 整段跳过),停气
         # 池农民归 GATHERING 后 ares Mining 按每气矿 3 人自动补回;气
         # ≥300 解除,停气棘轮恢复各自触发条件,硬转化走原通道。
+        _o584_macro_gas_restore = zerg_macro_low_gas_restore_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            vespene=self.ai.vespene,
+            workers=self.ai.supply_workers,
+            primary_fleet=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                )
+            ),
+            voidrays=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
+            ),
+            carriers=self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.CARRIER, include_pending=False
+            ),
+        )
         if (
             not self._o365_gas_restore
-            and self._opp_race == "zerg"
-            and self._ai_build in ("timing", "rush")
-            and gas_restore_needed(
-                minerals=self.ai.minerals,
-                vespene=self.ai.vespene,
-                carriers=(
-                    self.manager_mediator.get_own_unit_count(
-                        unit_type_id=UnitID.CARRIER
+            and (
+                _o584_macro_gas_restore
+                or (
+                    self._opp_race == "zerg"
+                    and self._ai_build in ("timing", "rush")
+                    and gas_restore_needed(
+                        minerals=self.ai.minerals,
+                        vespene=self.ai.vespene,
+                        carriers=(
+                            self.manager_mediator.get_own_unit_count(
+                                unit_type_id=UnitID.CARRIER
+                            )
+                            + cy_unit_pending(self.ai, UnitID.CARRIER)
+                        ),
+                        fb_ready=self._fb_entities_now > 0,
                     )
-                    + cy_unit_pending(self.ai, UnitID.CARRIER)
-                ),
-                fb_ready=self._fb_entities_now > 0,
+                )
             )
         ):
             self._o365_gas_restore = True
             self.ai._events.append({
                 "t": round(self.ai.time, 1),
                 "msg": (
-                    f"O365:气枯强制复气(矿{self.ai.minerals:.0f},"
+                    f"{'O584:Macro舰队残缺强制复气' if _o584_macro_gas_restore else 'O365:气枯强制复气'}"
+                    f"(矿{self.ai.minerals:.0f},"
                     f"气{self.ai.vespene:.0f},解除停气棘轮)"
                 ),
             })

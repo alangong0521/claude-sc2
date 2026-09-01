@@ -31,6 +31,7 @@ from bot.production_plans import (
     zerg_macro_frontline_expand_blocked,
     zerg_macro_fleet_infrastructure_recovery_active,
     zerg_macro_emergency_gas_topup_active,
+    zerg_macro_low_gas_restore_needed,
     zerg_macro_observer_chain_waits_for_stargate,
     zerg_macro_observer_production_waits_for_fleet_beacon,
     frontline_static_ring_contains,
@@ -223,6 +224,21 @@ def test_o568_mineral_rich_gas_starved_recovery_bypasses_threat_hold():
     )
     assert not zerg_macro_emergency_gas_topup_active(
         **{**base, "stargates": 1, "fleet_beacon_ready": True}
+    )
+
+
+def test_o584_macro_low_gas_restores_incomplete_fleet():
+    assert zerg_macro_low_gas_restore_needed(
+        opp_race="zerg", ai_build="macro", vespene=32, workers=42,
+        primary_fleet=7, voidrays=8, carriers=3,
+    )
+    assert not zerg_macro_low_gas_restore_needed(
+        opp_race="zerg", ai_build="macro", vespene=300, workers=42,
+        primary_fleet=7, voidrays=8, carriers=3,
+    )
+    assert not zerg_macro_low_gas_restore_needed(
+        opp_race="zerg", ai_build="macro", vespene=32, workers=42,
+        primary_fleet=16, voidrays=8, carriers=4,
     )
 
 

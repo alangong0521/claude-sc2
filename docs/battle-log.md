@@ -800,6 +800,22 @@
 3. 持续期`workers_per_gas=0`，E6撤离回采和ares Mining不得在每个60s窗重新填气。
 4. 定向 **644 passed**；完整 **994 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O584 Zerg Macro 第一百七十一轮（Defeat 2193.1s；高气锁成立但Macro气枯无复气入口）
+
+- 正式有效 **Defeat 2193.1s**；累计O522–O584为62个有效样本：8胜53负1平。
+- O583强正向：气峰仅2432，后续2432→1782→1132→532→32；过去5k–6.5k气烂银行没有复发。
+- 2133s气降到32时仍有42农、2矿、舰队只剩3C+4T+8V，但气在后续60s始终固定32；
+  舰队恢复订单因气枯无法成交。
+- 根因：现有O365气枯强制复气只适用Zerg Timing/Rush，且主判据是航母<2；
+  Macro在航母≥2但主舰/虚空缺口时无对称复气门。
+
+### O584 已落地（有效败局的3项优化）
+
+1. 新增`zerg_macro_low_gas_restore_needed`；Macro气<200、≥12农且16主舰/8虚空/4航母任一缺口时强制复气。
+2. 复用O365硬切换通道，强制`workers_per_gas=3`并释放停气角色，不另建采气系统。
+3. 复气保持到气≥300后自动解除，再交回O583高气锁，形成200/300双向滞回。
+4. 定向 **645 passed**；完整 **995 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

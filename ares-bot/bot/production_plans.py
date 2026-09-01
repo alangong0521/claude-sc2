@@ -9164,6 +9164,21 @@ def zerg_macro_emergency_gas_topup_active(
     )
 
 
+def zerg_macro_low_gas_restore_needed(
+    *, opp_race: str, ai_build: str, vespene: float, workers: int,
+    primary_fleet: int, voidrays: int, carriers: int,
+    max_vespene: float = 200.0, min_workers: int = 12,
+) -> bool:
+    """O584:Macro停气过冲后，舰队不完整时强制复气到300。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and vespene < max_vespene
+        and workers >= min_workers
+        and (primary_fleet < 16 or voidrays < 8 or carriers < 4)
+    )
+
+
 def new_base_cannon_fund_pauses_spawn(
     *, fund_active: bool, ground_defenders: int, minerals: float = 0.0,
     defender_floor: int = 12, cannon_cost: float = 150.0,
