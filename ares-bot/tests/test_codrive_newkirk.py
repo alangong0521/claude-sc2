@@ -45,6 +45,7 @@ from bot.production_plans import (
     economic_collapse_force_mineral_workers,
     economic_collapse_worker_recovery_priority,
     nexus_recovery_preposition_allowed,
+    last_base_air_retreat_uses_map_escape,
 )
 
 
@@ -389,6 +390,18 @@ def test_o580_carrier_floor_waits_for_matching_tempest_screen():
         fb_ready=True, carriers_or_pending=2, voidrays_onfield=8,
         voidray_conversion_active=False, can_afford=False,
         tempests_onfield=4,
+    )
+
+
+def test_o582_last_base_under_aa_uses_map_escape():
+    assert last_base_air_retreat_uses_map_escape(
+        current_bases=1, hard_aa_credited=20, base_threat_active=True,
+    )
+    assert not last_base_air_retreat_uses_map_escape(
+        current_bases=2, hard_aa_credited=20, base_threat_active=True,
+    )
+    assert not last_base_air_retreat_uses_map_escape(
+        current_bases=1, hard_aa_credited=7, base_threat_active=True,
     )
 
 

@@ -767,6 +767,22 @@
 3. Carrier/Tempest/Void Ray继续共用同一`air_retreat_target`；独立O581事件记生产层信用下沉。
 4. 定向 **643 passed**；完整 **993 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O582 Zerg Macro 第一百六十九轮（Defeat 1784.9s；最后基地AA围攻时撤退锚点仍在死地）
+
+- 正式有效 **Defeat 1784.9s**；累计O522–O582为60个有效样本：8胜51负1平。
+  首T/C为470/579s，O580早期混编继续成立；终局只剩4 Observer。
+- O581实场仍无独立事件；1759.3s生产层已报AA信用20，随后1764/1772s分别损
+  2/3 Tempest，舰队在20s内11→0，说明旧O372/条件门仍未提供可观测的直连撤退。
+- 即使直连成立，单矿时`_air_retreat_anchor()`也只能返回正被70 supply围攻的最后基地；
+  “撤退”会把舰队送回AA中心，与保舰目标相反。
+
+### O582 已落地（有效败局的3项优化）
+
+1. O581直连去掉多余种族和旧O372日志门；AA信用≥8必定记事件并进统一撤退。
+2. 新增`last_base_air_retreat_uses_map_escape`；单矿+AA信用≥8+基地受压时不再选Nexus锚点。
+3. 紧急锚点改为所有扩张点中距当前敌战斗单位最远处，Carrier/Tempest/Void共用；记O582事件。
+4. 定向 **644 passed**；完整 **994 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

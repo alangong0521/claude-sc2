@@ -86,6 +86,7 @@ from bot.production_plans import (
     economic_collapse_static_is_local,
     economic_collapse_static_cover,
     economic_collapse_escape_air_unsafe,
+    last_base_air_retreat_uses_map_escape,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
     economic_collapse_carrier_breakout,
@@ -1805,13 +1806,11 @@ class CombatManager(Manager):
         _last_base_escape_active = (
             self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0)
         )
-        _o581_production_aa_retreat = (
-            getattr(_pm, "_opp_race", "") == "zerg"
-            and zerg_aa_exemption_capped(_pm._corruptors_credited())
+        _o581_production_aa_retreat = zerg_aa_exemption_capped(
+            _pm._corruptors_credited()
         )
         if (
             _o581_production_aa_retreat
-            and not getattr(self, "_o372_aa_retreat", False)
             and self.ai.time - getattr(
                 self, "_o581_direct_aa_retreat_log_at", -9999.0
             ) > 30.0
@@ -1832,6 +1831,31 @@ class CombatManager(Manager):
         _strategic_air_retreat_target = (
             self._air_retreat_anchor() if _strategic_air_retreat else None
         )
+        if last_base_air_retreat_uses_map_escape(
+            current_bases=self.ai.townhalls.amount,
+            hard_aa_credited=_pm._corruptors_credited(),
+            base_threat_active=hot_all is not None,
+        ) and self.ai.expansion_locations_list:
+            _enemy_combat_positions = [
+                u.position for u in self.ai.enemy_units
+                if not u.is_structure and is_combat_type(u.type_id)
+            ]
+            if _enemy_combat_positions:
+                _strategic_air_retreat_target = max(
+                    self.ai.expansion_locations_list,
+                    key=lambda p: min(
+                        p.distance_to(enemy_pos)
+                        for enemy_pos in _enemy_combat_positions
+                    ),
+                )
+                if self.ai.time - getattr(
+                    self, "_o582_map_escape_log_at", -9999.0
+                ) > 30.0:
+                    self._o582_map_escape_log_at = self.ai.time
+                    self.ai._events.append({
+                        "t": round(self.ai.time, 1),
+                        "msg": "O582:最后基地AA围攻撤往全图安全点",
+                    })
         _old_collapse_recall = self._o447_economic_collapse_recall
         _collapse_override_active = economic_strike_collapse_override_active(
             now=self.ai.time,

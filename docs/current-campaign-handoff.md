@@ -1,14 +1,14 @@
-# VeryHard carrier / Zerg Macro 集中交接（O581有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O582有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O581 生产层180s AA信用每帧直接下沉统一空军撤退**。
-- 当前无正在运行的对局；O581已完成全闭环，未启动O582。
+- 最新已闭环代码：**O582 AA信用直连去多余门 + 单矿AA围攻撤往全图最远安全点**。
+- 当前无正在运行的对局；O582已完成全闭环，未启动O583。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **643 passed**；完整 **993 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **644 passed**；完整 **994 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -64,6 +64,9 @@
 - O581：正式 **Defeat 1628.5s**；累计O522-O581为59个有效样本：8胜50负1平。
   O580使首T/C恢复到546/623s；但1426–1442s敌9腐化+14飞龙窗内零O557，
   1C+4T+8V成组清零。根因是O217提前返回跳过`attack_target`内O372 AA重评。
+- O582：正式 **Defeat 1784.9s**；累计O522-O582为60个有效样本：8胜51负1平。
+  1759s生产层AA信用20，但零O581事件，且单矿撤退锚仍是正被70 supply围攻的主基；
+  1764–1772s舰队11→0。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -560,6 +563,7 @@
 93. O579：完整空军成型后Zerg Macro农民回补帽为42；旧农不主动清理。
 94. O580：航母地板target为1/2/4时，基金和直产要求实场Tempest同样达1/2/4。
 95. O581：生产层AA信用≥8时每帧直接并入统一空军撤退，不依赖目标选择路径。
+96. O582：单矿、AA信用≥8且基地受压时，空军撤往距当前敌军最远的全图扩张点。
 
 ### O550终结搜索
 
@@ -574,7 +578,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O582 必须验收
+## 后续 O583 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -673,15 +677,17 @@
 69. 首Tempest不得再拖到916s；500s左右应先有T，再补首C。
 70. O217/O449/热点分支活动时，生产层AA信用≥8仍必须出现O581撤退事件。
 71. 9腐化+14飞龙同型窗内Carrier/Tempest/Void必须同步离敌，不得再16s归零。
+72. 生产层AA信用≥8必须每30s可观测O581事件，不再被种族/旧O372状态压掉。
+73. 单矿基地被AA围攻时应出现O582事件，撤退点不得仍为当前Nexus。
 
-## 下一局 O582
+## 下一局 O583
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o582-vh-zerg-macro --replay
+  -n 1 --tag o583-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
