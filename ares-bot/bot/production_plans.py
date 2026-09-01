@@ -7806,6 +7806,7 @@ def zerg_macro_carrier_direct_train_needed(
     carriers_or_pending: int, voidrays_onfield: int,
     voidray_conversion_active: bool, can_afford: bool,
     recovery_deferred: bool = False,
+    tempests_onfield: int = 99,
 ) -> bool:
     """Macro航母直产兜底；转换期至少4虚空后恢复航母。"""
     target = zerg_macro_carrier_floor_target(
@@ -7815,6 +7816,7 @@ def zerg_macro_carrier_direct_train_needed(
     return (
         not recovery_deferred
         and target > 0 and fb_ready and carriers_or_pending < target
+        and tempests_onfield >= target
         and screen_ready and can_afford
     )
 
@@ -7824,6 +7826,7 @@ def zerg_macro_carrier_floor_fund_active(
     carriers_or_pending: int, voidrays_onfield: int,
     voidray_conversion_active: bool, can_afford: bool,
     recovery_deferred: bool = False,
+    tempests_onfield: int = 99,
 ) -> bool:
     """4虚空屏障后暂停普通星门消费，为航母硬地板攒350/250。"""
     _ = can_afford
@@ -7834,6 +7837,7 @@ def zerg_macro_carrier_floor_fund_active(
     return (
         not recovery_deferred
         and target > 0 and fb_ready and carriers_or_pending < target
+        and tempests_onfield >= target
         and screen_ready
     )
 

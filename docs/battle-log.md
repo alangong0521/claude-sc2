@@ -733,6 +733,24 @@
 3. 守矿切换输出独立O579事件，直接记录主舰/虚空/地面数，下局可验收银行是否转成驻军。
 4. 定向 **642 passed**；完整 **992 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O580 Zerg Macro 第一百六十七轮（Defeat 1650.5s；四航母地板在零Tempest屏障前独占星门）
+
+- 正式有效 **Defeat 1650.5s**，无运行异常；累计O522–O580为58个有效样本：
+  8胜49负1平。终局仍4C+2T+8V+4O，但首Tempest直到916.1s才出场。
+- 513s航母地板先点第1C；590–769s在实场0 Tempest/0 Void时又继续1→2→4C基金，
+  790s才启动虚空屏障，876s O523才开始恢复Tempest。
+- 514/554/616s三波地面已连续抄矿，当时主舰为0、舰队无远程火力；后期虽成型
+  4C+10/12T+8V，但经济已被前置窗口打穿。
+- O579守矿配方于1175/1205/1235s正常触发，地面2→3；但该机制只在16+8后激活，
+  无法补救前800s零Tempest的成型异常。
+
+### O580 已落地（有效败局的3项优化）
+
+1. 航母地板基金与直产新增`tempests_onfield >= carrier_target`；1/2/4C前分别先有1/2/4T。
+2. 屏障只认实场Tempest，pending不虚抬；首Tempest未落地时不启动航母独占基金。
+3. 新增O580等屏障事件，输出T与C/target，直接验收`0T→零carrier floor`。
+4. 定向 **643 passed**；完整 **993 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

@@ -377,6 +377,21 @@ def test_o577_single_base_recovery_defers_carrier_replacement():
     )
 
 
+def test_o580_carrier_floor_waits_for_matching_tempest_screen():
+    assert not zerg_macro_carrier_floor_fund_active(
+        opp_race="zerg", ai_build="macro", now=700.0,
+        fb_ready=True, carriers_or_pending=2, voidrays_onfield=8,
+        voidray_conversion_active=False, can_afford=False,
+        tempests_onfield=3,
+    )
+    assert zerg_macro_carrier_floor_fund_active(
+        opp_race="zerg", ai_build="macro", now=700.0,
+        fb_ready=True, carriers_or_pending=2, voidrays_onfield=8,
+        voidray_conversion_active=False, can_afford=False,
+        tempests_onfield=4,
+    )
+
+
 def test_four_carrier_fleet_can_break_economic_recall():
     assert carrier_primary_pressure_strength(
         tempests_onfield=10, carriers_onfield=4,

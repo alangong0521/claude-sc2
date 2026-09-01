@@ -1192,6 +1192,26 @@ class ProductionManager(Manager):
                 hard_aa_credited=self._corruptors_credited(),
             )
         )
+        _carrier_tempest_screen_wait = (
+            _carrier_floor_target > 0
+            and _carrier_floor_total < _carrier_floor_target
+            and self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.TEMPEST, include_pending=False
+            ) < _carrier_floor_target
+        )
+        if _carrier_tempest_screen_wait != getattr(
+            self, "_o580_carrier_tempest_screen_wait", False
+        ):
+            self._o580_carrier_tempest_screen_wait = _carrier_tempest_screen_wait
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O580:航母地板等同级Tempest屏障"
+                    f"({'启动' if _carrier_tempest_screen_wait else '解除'},"
+                    f"T={self.manager_mediator.get_own_unit_count(unit_type_id=UnitID.TEMPEST, include_pending=False)},"
+                    f"C={_carrier_floor_total}/{_carrier_floor_target})"
+                ),
+            })
         if _carrier_floor_deferred != getattr(
             self, "_o577_carrier_floor_deferred", False
         ):
@@ -1222,6 +1242,9 @@ class ProductionManager(Manager):
                 voidray_conversion_active=_carrier_floor_conversion,
                 can_afford=self.ai.can_afford(UnitID.CARRIER),
                 recovery_deferred=_carrier_floor_deferred,
+                tempests_onfield=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                ),
             )
         )
         if self._codrive_carrier_floor_fund_active != _carrier_floor_old:
@@ -7181,6 +7204,9 @@ class ProductionManager(Manager):
                 can_afford=self.ai.can_afford(UnitID.CARRIER),
                 recovery_deferred=getattr(
                     self, "_o577_carrier_floor_deferred", False
+                ),
+                tempests_onfield=self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
                 ),
             )
             and not self._ms_window
