@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O574有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O575有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O574 6+飞龙进AA信用 + 感染虫Fungal信用 +
-  Infestor加入当帧硬AA**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O574本地提交后直接启动O575。
+- 最新已闭环代码：**O575 O559启动需当帧无敌空 + 180s腐化信用归零 +
+  窗内AA再现即取消并恢复撤退**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O575本地提交后直接启动O576。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **639 passed**；完整 **989 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **640 passed**；完整 **990 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -42,6 +42,9 @@
   3C+6T+7V。
 - O574：正式 **Defeat 1463.3s**；累计O522-O574为52个有效样本：8胜43负1平。
   O573电池停单成立，但844s的4C+1T+5V在7飞龙+3感染虫前零撤退，892s航母已4→2。
+- O575：正式 **Defeat 2374.5s**；累计O522-O575为53个有效样本：8胜44负1平。
+  O574信用使完整舰队保持到2000s+；2097s O559在13腐化+16飞龙信用期开窗，
+  导致Carrier/Void先清，Tempest后清。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -245,6 +248,17 @@
 - 修复：可见飞龙≥6即按实数进AA信用；每只Infestor折2信用；Infestor同时加入当帧`_HARD_AA`，
   统一撤退/出发/O565均立即看见Fungal威胁。
 - 验证：定向 **639 passed**；完整 **989 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O575结果与已落地
+
+- O574信用成立：1298s敌12腐化+16飞龙+3刺蛇+2大龙时，我方4C+13T+8V全存；
+  1647s仍4C+14T+8V，2025s两矿时扩到4C+24T+8V。
+- 2081s敌13腐化+16飞龙+4刺蛇；2097.7s O559却开换家窗，窗内强制绕过AA撤退/召回/模拟刹车。
+  2138s仍4C+24T+8V，2194s敌12腐化+14飞龙+2感染虫重现时Carrier已4→0、Void8→5，Tempest仍24。
+- 修复：O559启动要求当帧敌空0且O422腐化信用0；窗内任一条再现即截断窗口，
+  记`O575`取消事件，恢复统一撤退、召回和模拟刹车。
+- 验证：定向 **640 passed**；完整 **990 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
 ## O556 结果与验收
@@ -468,6 +482,9 @@
 76. O574：Zerg可见Mutalisk≥6时按实数进统一AA信用；1–5只小股飞龙不改口径。
 77. O574：每只Infestor按2点Fungal控制信用叠加进Zerg AA账。
 78. O574：Infestor加入`_HARD_AA`，与Viper同为无直接对空但可控制/点名主舰的硬风险。
+79. O575：O559换家窗启动需当帧可见敌空=0且生产层180s腐化信用=0。
+80. O575：O559窗活动期每帧维护敌空/AA信用安全性；任一再现即把窗截至当前时刻。
+81. O575：O559窗因AA取消后恢复战略撤退、空军召回、热点与模拟刹车；不继续全链豁免。
 
 ### O550终结搜索
 
@@ -482,7 +499,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O575 必须验收
+## 后续 O576 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -551,15 +568,19 @@
 49. 6+飞龙显形时应立即进AA信用并触发统一撤退；不得再有7飞龙计0信用的窗口。
 50. 感染虫可见时应进当帧硬AA和粘滞信用；3感染虫+7飞龙应报13信用，足以撤退。
 51. O565/经济出发在Infestor可见时零放行；整队不得再被Fungal+飞龙连续点掉航母。
+52. O422腐化信用>0或当帧有敌空时零O559启动；2081→2097s同型视野洞不得开窗。
+53. O559窗内若敌空/AA信用再现，应出现O575取消事件并在下帧恢复O557撤退；
+    Carrier/Void不得再先于Tempest清零。
+54. 只有当帧敌空与180s腐化信用同时归零时，O559才可重新开120s换家窗。
 
-## 下一局 O575
+## 下一局 O576
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o575-vh-zerg-macro --replay
+  -n 1 --tag o576-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

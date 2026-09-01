@@ -18,6 +18,7 @@ from bot.production_plans import (
     frontline_static_deficit_active,
     local_survival_static_power_reanchor_needed,
     economic_collapse_carrier_breakout,
+    economic_collapse_last_base_escape,
     worker_transfer_effective_count,
     worker_transfer_route_allowed,
     zerg_macro_carrier_direct_train_needed,
@@ -39,6 +40,7 @@ from bot.production_plans import (
     economic_collapse_static_cover,
     new_base_defense_pins,
     zerg_control_air_threat_credit,
+    economic_collapse_escape_air_unsafe,
 )
 
 
@@ -310,6 +312,22 @@ def test_o574_mass_mutalisks_and_infestors_enter_air_threat_credit():
     assert zerg_control_air_threat_credit(
         corruptors_broodlords=8, mutalisks=8, infestors=0,
     ) == 16
+
+
+def test_o575_last_base_escape_waits_for_air_safety_and_cancels_on_return():
+    assert economic_collapse_escape_air_unsafe(
+        visible_enemy_air=16, hard_aa_credited=13,
+    )
+    assert economic_collapse_escape_air_unsafe(
+        visible_enemy_air=0, hard_aa_credited=13,
+    )
+    assert not economic_collapse_escape_air_unsafe(
+        visible_enemy_air=0, hard_aa_credited=0,
+    )
+    assert not economic_collapse_last_base_escape(
+        current_bases=1, primary_fleet=28, voidrays_onfield=8,
+        static_cover=2, air_safe=False,
+    )
 
 
 def test_four_carrier_fleet_can_break_economic_recall():

@@ -85,6 +85,7 @@ from bot.production_plans import (
     economic_collapse_recovery_exhausted,
     economic_collapse_static_is_local,
     economic_collapse_static_cover,
+    economic_collapse_escape_air_unsafe,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
     economic_collapse_carrier_breakout,
@@ -736,7 +737,10 @@ class CombatManager(Manager):
             return self._defend_anchor()  # O37:主基塔够 → 蹲最暴露的分矿
         if stance == "retreat":
             return self.ai.start_location
-        if self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0):
+        if (
+            self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0)
+            and not getattr(self, "_o575_escape_air_unsafe", False)
+        ):
             self._push_committed = True
             known = self._known_enemy_townhalls()
             return known[-1].position if known else self._backdoor()
@@ -1850,6 +1854,26 @@ class CombatManager(Manager):
             workers=self.ai.supply_workers,
             minerals=self.ai.minerals,
         )
+        _collapse_hard_aa_credited = _pm._corruptors_credited()
+        _collapse_escape_air_unsafe = economic_collapse_escape_air_unsafe(
+            visible_enemy_air=_visible_enemy_air_for_abort,
+            hard_aa_credited=_collapse_hard_aa_credited,
+        )
+        self._o575_escape_air_unsafe = _collapse_escape_air_unsafe
+        if _last_base_escape_active and _collapse_escape_air_unsafe:
+            self._o559_last_base_escape_until = self.ai.time
+            _last_base_escape_active = False
+            _strategic_air_retreat = (
+                getattr(self, "_o372_aa_retreat", False)
+                or _economic_air_abort
+            )
+            _strategic_air_retreat_target = (
+                self._air_retreat_anchor() if _strategic_air_retreat else None
+            )
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": "O575:换家窗敌空/AA信用再现,取消窗并恢复统一撤退",
+            })
         _ready_escape_bases = list(self.ai.ready_townhalls)
         _escape_local_cannons = sum(
             1 for s in self.ai.structures.ready
@@ -1890,6 +1914,7 @@ class CombatManager(Manager):
                 batteries=_escape_local_batteries,
             ),
             recovery_exhausted=_collapse_recovery_exhausted,
+            air_safe=not _collapse_escape_air_unsafe,
         )
         _last_known_base_breakout = economic_collapse_last_known_base_breakout(
             known_enemy_bases=self._known_enemy_townhalls().amount,
@@ -1913,7 +1938,7 @@ class CombatManager(Manager):
                     _pm, "_o422_corruptor_peak_at", -9999.0
                 ),
             ),
-            hard_aa_credited=_pm._corruptors_credited(),
+            hard_aa_credited=_collapse_hard_aa_credited,
             base_threat_active=(
                 hot_all is not None or getattr(_pm, "_threat_active", False)
             ),

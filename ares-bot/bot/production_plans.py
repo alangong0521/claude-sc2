@@ -9597,6 +9597,7 @@ def economic_collapse_last_base_escape(
     min_voidrays: int = 8,
     max_static_cover: int = 2,
     recovery_exhausted: bool = False,
+    air_safe: bool = True,
 ) -> bool:
     """O559/O561/O567:单有效矿区薄掩护或经济无法恢复时换家。"""
     effective_bases = (
@@ -9608,7 +9609,15 @@ def economic_collapse_last_base_escape(
         and primary_fleet >= min_primary
         and voidrays_onfield >= min_voidrays
         and (static_cover <= max_static_cover or recovery_exhausted)
+        and air_safe
     )
+
+
+def economic_collapse_escape_air_unsafe(
+    *, visible_enemy_air: int, hard_aa_credited: int,
+) -> bool:
+    """O575:O559换家窗内敌空或180s腐化信用再现即恢复撤退。"""
+    return visible_enemy_air > 0 or hard_aa_credited > 0
 
 
 def economic_collapse_recovery_exhausted(
