@@ -87,6 +87,7 @@ from bot.production_plans import (
     economic_collapse_static_cover,
     economic_collapse_escape_air_unsafe,
     last_base_air_retreat_uses_map_escape,
+    production_credit_air_retreat_needed,
     economic_collapse_viable_bases,
     economic_collapse_last_known_base_breakout,
     economic_collapse_carrier_breakout,
@@ -1806,8 +1807,9 @@ class CombatManager(Manager):
         _last_base_escape_active = (
             self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0)
         )
-        _o581_production_aa_retreat = zerg_aa_exemption_capped(
-            _pm._corruptors_credited()
+        _o581_production_aa_retreat = production_credit_air_retreat_needed(
+            hard_aa_credited=_pm._corruptors_credited(),
+            primary_fleet=_fleet_now,
         )
         if (
             _o581_production_aa_retreat

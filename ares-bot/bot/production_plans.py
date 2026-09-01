@@ -9167,15 +9167,28 @@ def zerg_macro_emergency_gas_topup_active(
 def zerg_macro_low_gas_restore_needed(
     *, opp_race: str, ai_build: str, vespene: float, workers: int,
     primary_fleet: int, voidrays: int, carriers: int,
+    now: float = 9999.0, min_time: float = 700.0,
     max_vespene: float = 200.0, min_workers: int = 12,
 ) -> bool:
     """O584:Macro停气过冲后，舰队不完整时强制复气到300。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
+        and now >= min_time
         and vespene < max_vespene
         and workers >= min_workers
         and (primary_fleet < 16 or voidrays < 8 or carriers < 4)
+    )
+
+
+def production_credit_air_retreat_needed(
+    *, hard_aa_credited: int, primary_fleet: int,
+    min_credit: int = 8,
+) -> bool:
+    """O585:AA直连只在信用不低于当前主舰规模时强制撤退。"""
+    return (
+        hard_aa_credited >= min_credit
+        and hard_aa_credited >= max(1, primary_fleet)
     )
 
 

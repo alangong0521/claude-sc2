@@ -47,6 +47,7 @@ from bot.production_plans import (
     economic_collapse_worker_recovery_priority,
     nexus_recovery_preposition_allowed,
     last_base_air_retreat_uses_map_escape,
+    production_credit_air_retreat_needed,
 )
 
 
@@ -239,6 +240,22 @@ def test_o584_macro_low_gas_restores_incomplete_fleet():
     assert not zerg_macro_low_gas_restore_needed(
         opp_race="zerg", ai_build="macro", vespene=32, workers=42,
         primary_fleet=16, voidrays=8, carriers=4,
+    )
+    assert not zerg_macro_low_gas_restore_needed(
+        opp_race="zerg", ai_build="macro", vespene=32, workers=42,
+        primary_fleet=7, voidrays=8, carriers=3, now=699.9,
+    )
+
+
+def test_o585_direct_aa_retreat_scales_with_primary_fleet():
+    assert production_credit_air_retreat_needed(
+        hard_aa_credited=20, primary_fleet=5,
+    )
+    assert not production_credit_air_retreat_needed(
+        hard_aa_credited=9, primary_fleet=16,
+    )
+    assert production_credit_air_retreat_needed(
+        hard_aa_credited=16, primary_fleet=16,
     )
 
 

@@ -10970,6 +10970,7 @@ class ProductionManager(Manager):
             carriers=self.manager_mediator.get_own_unit_count(
                 unit_type_id=UnitID.CARRIER, include_pending=False
             ),
+            now=self.ai.time,
         )
         if (
             not self._o365_gas_restore

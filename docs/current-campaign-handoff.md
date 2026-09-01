@@ -1,14 +1,14 @@
-# VeryHard carrier / Zerg Macro 集中交接（O584有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O585有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O584 Macro气<200且舰队残缺时强制复气到300**。
-- 当前无正在运行的对局；O584已完成全闭环，未启动O585。
+- 最新已闭环代码：**O585 复气限700s后 + AA直连信用需不低于当前主舰数**。
+- 当前无正在运行的对局；O585已完成全闭环，未启动O586。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **645 passed**；完整 **995 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -73,6 +73,9 @@
 - O584：正式 **Defeat 2193.1s**；累计O522-O584为62个有效样本：8胜53负1平。
   O583使气从2432持续降到32，但Macro在32气/42农/舰队残缺时无复气入口，
   之后60s气仍固定32，恢复订单无法成交。
+- O585：正式 **Defeat 2177.3s**；累计O522-O585为63个有效样本：8胜54负1平。
+  O584从42s就干扰opener；更关键是AA信用8–9在16主舰+8V后仍使O581永久撤退，
+  导致完整舰队不反压、Zerg无压力多线扩张。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -572,6 +575,7 @@
 96. O582：单矿、AA信用≥8且基地受压时，空军撤往距当前敌军最远的全图扩张点。
 97. O583：Zerg Macro气≥1000时持续停气，400矿短暂恢复和60s保险丝均不复气。
 98. O584：Macro气<200、≥12农且舰队任一核心地板缺口时强制复气，气≥300解除。
+99. O585：Macro气枯复气只在700s后启用；AA直连需信用≥8且信用≥当前主舰数。
 
 ### O550终结搜索
 
@@ -586,7 +590,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O585 必须验收
+## 后续 O586 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -691,15 +695,17 @@
 75. 5k+气/0–400矿同型不得再持续1000s；采气工应长期转矿直到气<1000。
 76. Macro气<200且舰队残缺时应出现O584强制复气；32气不得再固定60s+。
 77. 气恢复至300后O584解除，气≥1000时O583再接管；不得在200/300边界抖动。
+78. 700s前零O584 Macro复气事件；后期气<200/舰队残缺才启动。
+79. 16主舰对8–9 AA信用时不得持续O581直连撤退；信用追平/超过主舰时立即恢复。
 
-## 下一局 O585
+## 下一局 O586
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o585-vh-zerg-macro --replay
+  -n 1 --tag o586-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
