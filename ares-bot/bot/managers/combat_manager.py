@@ -2199,6 +2199,14 @@ class CombatManager(Manager):
                 })
         else:
             self._codrive_tempest_scout_active = False
+        _o586_garrison_bases = list(self.ai.ready_townhalls)
+        _o586_mature_garrison = (
+            _fleet_onfield_for_split >= 16
+            and self.manager_mediator.get_own_unit_count(
+                unit_type_id=UnitID.VOIDRAY, include_pending=False
+            ) >= 8
+            and len(_o586_garrison_bases) >= 2
+        )
         for spec in self._army.by_role("ATTACKING"):
             combat = self._combat_dispatch.get(spec.combat)
             if combat is None:
@@ -2238,6 +2246,24 @@ class CombatManager(Manager):
                             ),
                         )
                     ]
+                elif _o586_mature_garrison and not _is_fleet_air:
+                    _unit_attack_target = _o586_garrison_bases[
+                        terminal_cleanup_patrol_lane(
+                            unit_id.name, len(_o586_garrison_bases)
+                        )
+                    ].position
+                    if self.ai.time - getattr(
+                        self, "_o586_ground_garrison_log_at", -9999.0
+                    ) > 30.0:
+                        self._o586_ground_garrison_log_at = self.ai.time
+                        self.ai._events.append({
+                            "t": round(self.ai.time, 1),
+                            "msg": (
+                                "O586:完整空军后地面兵按兵种分矿驻防"
+                                f"(基地={len(_o586_garrison_bases)},"
+                                f"地面={_ground_defenders})"
+                            ),
+                        })
                 elif economic_strike_ground_holds_home(
                     is_fleet_air=_is_fleet_air,
                     economic_strike_active=_economic_strike_active,
