@@ -1805,9 +1805,29 @@ class CombatManager(Manager):
         _last_base_escape_active = (
             self.ai.time < getattr(self, "_o559_last_base_escape_until", 0.0)
         )
+        _o581_production_aa_retreat = (
+            getattr(_pm, "_opp_race", "") == "zerg"
+            and zerg_aa_exemption_capped(_pm._corruptors_credited())
+        )
+        if (
+            _o581_production_aa_retreat
+            and not getattr(self, "_o372_aa_retreat", False)
+            and self.ai.time - getattr(
+                self, "_o581_direct_aa_retreat_log_at", -9999.0
+            ) > 30.0
+        ):
+            self._o581_direct_aa_retreat_log_at = self.ai.time
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O581:生产层AA信用直接下沉统一撤退"
+                    f"(信用={_pm._corruptors_credited()})"
+                ),
+            })
         _strategic_air_retreat = not _last_base_escape_active and (
             getattr(self, "_o372_aa_retreat", False)
             or _economic_air_abort
+            or _o581_production_aa_retreat
         )
         _strategic_air_retreat_target = (
             self._air_retreat_anchor() if _strategic_air_retreat else None
@@ -1866,6 +1886,7 @@ class CombatManager(Manager):
             _strategic_air_retreat = (
                 getattr(self, "_o372_aa_retreat", False)
                 or _economic_air_abort
+                or _o581_production_aa_retreat
             )
             _strategic_air_retreat_target = (
                 self._air_retreat_anchor() if _strategic_air_retreat else None

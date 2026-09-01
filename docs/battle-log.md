@@ -751,6 +751,22 @@
 3. 新增O580等屏障事件，输出T与C/target，直接验收`0T→零carrier floor`。
 4. 定向 **643 passed**；完整 **993 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O581 Zerg Macro 第一百六十八轮（Defeat 1628.5s；O217提前返回跳过AA撤退更新）
+
+- 正式有效 **Defeat 1628.5s**，无运行异常；累计O522–O581为59个有效样本：
+  8胜50负1平。O580成立：首Tempest 546.4s、首Carrier 622.8s，500/600s都先记录等T屏障。
+- 1426s我方1C+4T+8V，敌9腐化+14飞龙+6刺蛇；1434/1438/1442s舰队按
+  2T→4V+1T→1C+2V成组清零，整个16s窗零O557撤退。
+- 同期1425.6s命中O217“基地残敌清剿”；O372的AA信用重评仍在`attack_target`推进
+  分支内，O217提前返回使`_o372_aa_retreat`保持陈旧false，微操层因此未收到统一撤退。
+
+### O581 已落地（有效败局的3项优化）
+
+1. `CombatManager.update` 每帧直读生产层180s AA信用，信用≥8直接并入战略空军撤退。
+2. 直连安全网不依赖`attack_target`路径，O217/O449/热点等提前目标返回均不能跳过。
+3. Carrier/Tempest/Void Ray继续共用同一`air_retreat_target`；独立O581事件记生产层信用下沉。
+4. 定向 **643 passed**；完整 **993 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间
