@@ -1,12 +1,12 @@
-# VeryHard carrier / Zerg Macro 集中交接（O599有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O600有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O599 8主舰+4V中盘压力窗延长到700–1200s，1200s后16+8**。
-- 当前无正在运行的对局；O599已完成闭环，未启动O600。
+- 最新已闭环代码：**O600 AA直连只在信用严格高于当前主舰数时撤退**。
+- 当前无正在运行的对局；O600已完成闭环，未启动O601。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -107,6 +107,8 @@
   450/506s银行1965/3155矿但只1/2星门，直到788s才5SG；O450默认单路线使高银行无法变为主舰产能。
 - O599：正式 **Defeat 1782.0s**；累计O522-O599为77个有效样本：8胜68负1平。
   O598使731s已5SG；但956–1100s的7–9主舰+8V因900s严格16+8门无法压力，1385s首O519时敌已9基地。
+- O600：正式 **Defeat 1903.2s**；累计O522-O600为78个有效样本：8胜69负1平。
+  O599使875/905s出现中盘O519；最终16主舰对16 AA信用仍被强制撤退，回撤中按3/3/2战损。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -621,6 +623,7 @@
 111. O597：O517三升四需实场主舰≥8；两升三恢复不受影响。
 112. O598：O450矿≥1200时SG在途上限5，否则仍1；总目标仍5SG。
 113. O599：700–1200s O519门为8主舰+4V；1200s后为16+8。
+114. O600：AA直连要求信用严格大于当前主舰数；相等时不直连撤退。
 
 ### O550终结搜索
 
@@ -635,7 +638,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O600 必须验收
+## 后续 O601 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -770,15 +773,17 @@
 105. 新产能应将高银行转为Tempest；600–800s主舰成型速度应显著改善。
 106. 700–1200s达8主舰+4V且安全时应出现O519；不得再等16+8。
 107. 1200s后15主舰或7V仍不得压力；晚期严格门保持。
+108. 16主舰对16信用时零O581直连事件；17信用则必须撤退。
+109. 等量接战应使用8V屏障和正常微操，不得再回撤中成组损T。
 
-## 下一局 O600
+## 下一局 O601
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o600-vh-zerg-macro --replay
+  -n 1 --tag o601-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

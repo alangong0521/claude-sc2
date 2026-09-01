@@ -1039,6 +1039,20 @@
 3. 中盘压力仍需当帧无敌空/硬AA且有已知目标，只提前时间窗，不降低空情安全门。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O600 Zerg Macro 第一百八十七轮（Defeat 1903.2s；等量AA仍强制撤退导致回撤战损）
+
+- 正式有效 **Defeat 1903.2s**；累计O522–O600为78个有效样本：8胜69负1平。
+- O599成立：875/905s已出现中盘O519，压力不再等到1200s后。
+- 990s形成16主舰+8V；最终1609s敌14地面压基、AA信用16，我方16主舰。
+- 直连门用`credit >= primary`强制撤退，舰队在回撤中按3/3/2 Tempest成组损失；等量仍被当成必败局。
+
+### O600 已落地（有效败局的3项优化）
+
+1. AA直连强制撤退从`credit >= primary` 改为 `credit > primary`。
+2. 16主舰对16信用不再直连撤退，允许依靠8V屏障、Tempest射程与正常微操守基。
+3. 17信用对16主舰仍立即撤退；最低8信用门不变。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

@@ -9211,7 +9211,7 @@ def production_credit_air_retreat_needed(
     """O585:AA直连只在信用不低于当前主舰规模时强制撤退。"""
     return (
         hard_aa_credited >= min_credit
-        and hard_aa_credited >= max(1, primary_fleet)
+        and hard_aa_credited > max(1, primary_fleet)
     )
 
 

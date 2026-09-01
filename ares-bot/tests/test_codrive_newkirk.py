@@ -263,8 +263,11 @@ def test_o585_direct_aa_retreat_scales_with_primary_fleet():
     assert not production_credit_air_retreat_needed(
         hard_aa_credited=9, primary_fleet=16,
     )
-    assert production_credit_air_retreat_needed(
+    assert not production_credit_air_retreat_needed(
         hard_aa_credited=16, primary_fleet=16,
+    )
+    assert production_credit_air_retreat_needed(
+        hard_aa_credited=17, primary_fleet=16,
     )
 
 
