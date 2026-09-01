@@ -907,6 +907,20 @@
 3. 早压仍使用已知/理论外围矿目标与现有敌空取消链，不放开盲目主基all-in。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O591 Zerg Macro 第一百七十八轮（Defeat 1534.4s；零主舰时健康二升三过早摊薄）
+
+- 正式有效 **Defeat 1534.4s**；累计O522–O591为69个有效样本：8胜60负1平。
+- 389.7s已开三矿，当时主舰0；423s银行1295矿，随后三矿静态链持续消费。
+- 首Tempest 546s，而565/600s地面波已开始连续拆矿；三矿的扩张收益尚未回本便变成第三个防守负担。
+- O590中盘压力门未得到验收窗，因为早期健康扩张在首舰前就把经济/静态摊薄。
+
+### O591 已落地（有效败局的3项优化）
+
+1. Zerg Macro健康二升三新增至少1艘实场Tempest/Carrier门；一升二不受影响。
+2. 只读实场主舰，pending不虚抬；首舰落地后立即恢复原分阶段扩张帽。
+3. 掉矿恢复通常已有历史舰队，仍可按实场恢复进度解锁；不改O381基金和Nexus重建语义。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

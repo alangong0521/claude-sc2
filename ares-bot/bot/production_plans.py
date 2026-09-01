@@ -9219,6 +9219,13 @@ def zerg_macro_expansion_blocked(
     now: float = 9999.0,
 ) -> bool:
     """O418:当前基地已达到Zerg Macro分阶段上限时禁止继续扩张。"""
+    if (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and current_bases >= 2
+        and fleet_onfield < 1
+    ):
+        return True
     cap = zerg_macro_expansion_cap(
         opp_race=opp_race,
         ai_build=ai_build,

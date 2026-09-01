@@ -8944,6 +8944,18 @@ class TestO381Plans(unittest.TestCase):
             )
         )
         self.assertTrue(
+            zerg_macro_expansion_blocked(
+                opp_race="zerg", ai_build="macro",
+                current_bases=2, fleet_onfield=0,
+            )
+        )
+        self.assertFalse(
+            zerg_macro_expansion_blocked(
+                opp_race="zerg", ai_build="macro",
+                current_bases=1, fleet_onfield=0,
+            )
+        )
+        self.assertTrue(
             zerg_macro_stargate_capped(
                 opp_race="zerg", ai_build="macro",
                 stargates=3, fleet_onfield=3,
