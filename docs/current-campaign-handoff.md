@@ -1,15 +1,15 @@
-# VeryHard carrier / Zerg Macro 集中交接（O568有效败局修复闭环后；继续态）
+# VeryHard carrier / Zerg Macro 集中交接（O569有效败局修复闭环后；继续态）
 
 更新日期：2026-08-31（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O568 前沿本地供电落位 + O381内舰队基建恢复 +
-  矿富气枯威胁期紧急补气**。
-- 当前无正在运行的对局；司令已明确要求持续工作，O568本地提交后直接启动O569。
+- 最新已闭环代码：**O569 CarrierOpener无GW交棒收紧 + Observer链让首SG +
+  无FB时O450只保首SG**。
+- 当前无正在运行的对局；司令已明确要求持续工作，O569本地提交后直接启动O570。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
-- 测试基线：定向 **635 passed**；完整 **985 passed, 1 skipped**；py_compile、
+- 测试基线：定向 **636 passed**；完整 **986 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 - O561：**Defeat 1530.7s**，有效样本；最近5个有效样本O557-O561为1胜4负。
 - O522-O561累计39个有效样本：8胜30负1平。
@@ -26,6 +26,9 @@
   最近5局O563-O567为0胜5负。
 - O568：正式 **Defeat 1706.0s**；累计O522-O568为46个有效样本：8胜37负1平；
   最近5局O564-O568为0胜5负。峰值银行7460矿，终局仅2 Observer。
+- O569：首次启动及自动重试因O568补气变量作用域`NameError`无结果，修正后重跑；
+  正式 **Defeat 1301.2s**，累计O522-O569为47个有效样本：8胜38负1平；最近5局
+  O565-O569为0胜5负。峰值6445矿，整局零主舰/零战斗空军，终局仅2 Observer。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -150,6 +153,20 @@
   成型且O381期银行≥800时，仅豁免Core→SG→FB串行恢复并留400矿Nexus全款；
   矿≥800/气<200/≥12农且SG/FB不完整时，补气穿过慢性threat，每矿线留至少8人。
 - 验证：定向 **635 passed**；完整 **985 passed, 1 skipped**；py_compile、
+  production/combat/support/main import smoke与diff check通过。
+
+## O569结果与已落地
+
+- 右上出生点CarrierOpener到218.8s才交棒，Gateway/Core录像开工219.7/267.1s；
+  338s已830矿/102气仍零SG。无Gateway阶段120s stall对headless右上点过宽。
+- 340s后Robo@343.4s、Observer@389/407s先吃250气，首SG拖到487.0s。O450随后在
+  483.7/524.9/552.9/567.4s补产能，第2/3/4 SG于529.6/570.7/622.9s开工；
+  FB自529.8s破产latch到死未落。
+- 最终形成高矿银行零舰队：450s 3845矿、2 Observer、0SG；562s 6230矿、2SG、0FB；
+  619s 3SG+4 Observer仍零主舰；随后549s首波6地面开始连锁拆矿，整局没有任何战斗空军。
+- 修复：CarrierOpener无Gateway stall上限120→75s，Gateway后仍45s；无SG且无隐形急需时
+  Robo/Observer等首SG开工；FB缺失时O450在SG≥1后停止，保留200气给FB，FB落成后恢复五星门。
+- 验证：定向 **636 passed**；完整 **986 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
 
 ## O556 结果与验收
@@ -351,6 +368,11 @@
     仅豁免Cybercore→Stargate→FleetBeacon串行重建；普通科技/升级/扩产仍冻结。
 60. O568：Zerg Macro矿≥800、气<200、≥12农且SG/FB不完整时，O288补气可穿慢性
     threat；每矿线留至少8农，不穿rush/硬停气。
+61. O569：CarrierOpener的无Gateway步骤stall最多75s，Gateway实体/在途后最多45s；
+    非CarrierOpener仍45s。
+62. O569：Zerg Macro无Stargate实体/在途时，Robo预置和Observer产出让位首SG；
+    已见潜伏者/隐形威胁则继续优先反隐。
+63. O569：Zerg Macro O450五星门地板在FB缺失时只允许SG 0→1；FB存在后恢复5SG目标。
 
 ### O550终结搜索
 
@@ -365,7 +387,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O569 必须验收
+## 后续 O570 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -414,15 +436,19 @@
     并按Core→SG→FB收敛；不得再有1000+矿、120s+零SG。
 33. 矿富气枯恢复期应出现`O568:舰队基建恢复紧急补气`，就绪气矿恢复满3人；
     慢性threat不得使气体在多气矿/25+农时长期固定117。
+34. 无Gateway的CarrierOpener同一步不得stall超过75s；右上出生点不得再到219s才开Gateway。
+35. 首SG开工前、无隐形急需时零Robo/Observer气体消费；SG开工后恢复340s Observer链，
+    最终仍需至少2个并在隐形威胁时补4。
+36. FB缺失时O450不得建第2/3/4 SG；首SG后气应优先累积至200并落FB，之后再恢复5SG。
 
-## 下一局 O569
+## 下一局 O570
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o569-vh-zerg-macro --replay
+  -n 1 --tag o570-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

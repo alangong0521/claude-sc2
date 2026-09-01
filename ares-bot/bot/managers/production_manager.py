@@ -82,6 +82,7 @@ from bot.production_plans import (
     carrier_support_tech_priority,
     carrier_support_robo_priority,
     zerg_macro_observer_yields_to_immortals,
+    zerg_macro_observer_chain_waits_for_stargate,
     zerg_macro_templar_yields_to_immortals,
     carrier_support_storm_direct_research_needed,
     carrier_support_templar_reserves_gateway,
@@ -3507,9 +3508,33 @@ class ProductionManager(Manager):
             # 前移Twilight→Archive注册；tech progress/can_afford由原守卫统一处理。
             await self._build_core_structure(UnitID.TWILIGHTCOUNCIL)
             await self._build_core_structure(UnitID.TEMPLARARCHIVE)
+        _observer_chain_waits_for_sg = (
+            zerg_macro_observer_chain_waits_for_stargate(
+                opp_race=self._opp_race,
+                ai_build=self._ai_build,
+                stargate_present_or_pending=self._structure_present_or_pending(
+                    UnitID.STARGATE
+                ),
+                detection_threat=(
+                    self._detection_threat_latched
+                    or any(
+                        u.type_id in {
+                            UnitID.LURKERMP,
+                            UnitID.LURKERMPBURROWED,
+                            UnitID.WIDOWMINE,
+                            UnitID.WIDOWMINEBURROWED,
+                            UnitID.DARKTEMPLAR,
+                            UnitID.BANSHEE,
+                        }
+                        for u in self.ai.enemy_units
+                    )
+                ),
+            )
+        )
         if (
             not _rebuild_nexus
             and not self._o381_nexus_fund_active
+            and not _observer_chain_waits_for_sg
             and carrier_support_robo_priority(
                 active=_observer_support_active,
                 robo_present_or_pending=self._structure_present_or_pending(
@@ -3562,6 +3587,9 @@ class ProductionManager(Manager):
             fleet_onfield=_support_fleet_onfield,
             minerals=self.ai.minerals,
             vespene=self.ai.vespene,
+            fleet_beacon_present=self._structure_present_or_pending(
+                UnitID.FLEETBEACON
+            ),
         ) and zerg_macro_carrier_floor_spending_allowed(
             fund_active=self._codrive_carrier_floor_fund_active,
             purpose="production",
@@ -8079,7 +8107,7 @@ class ProductionManager(Manager):
             immortals=_immortals_now,
             observers=_support_observers_now,
             detection_threat=self._detection_threat_latched,
-        )
+        ) and not _observer_chain_waits_for_sg
         _observer_survival_priority = _support_observer_needed and (
             _support_observers_now < 2 or self._detection_threat_latched
         )

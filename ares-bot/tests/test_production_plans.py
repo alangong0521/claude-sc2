@@ -2828,6 +2828,20 @@ class TestO94FirstWaveDefense(unittest.TestCase):
                 stargates=3, fleet_onfield=4, minerals=150, vespene=150,
             )
         )
+        self.assertFalse(
+            zerg_macro_stargate_floor_needed(
+                opp_race="zerg", ai_build="macro", now=550.0,
+                stargates=1, fleet_onfield=0, minerals=6000, vespene=150,
+                fleet_beacon_present=False,
+            )
+        )
+        self.assertTrue(
+            zerg_macro_stargate_floor_needed(
+                opp_race="zerg", ai_build="macro", now=550.0,
+                stargates=0, fleet_onfield=0, minerals=6000, vespene=150,
+                fleet_beacon_present=False,
+            )
+        )
         self.assertTrue(
             zerg_macro_early_ground_buffer_needed(
                 opp_race="zerg", ai_build="macro", now=520.0,
@@ -5811,7 +5825,7 @@ class TestO365Fixes(unittest.TestCase):
             carrier_opener_watchdog_timeout(
                 opening="CarrierOpener", gateway_present_or_pending=False,
             ),
-            120.0,
+            75.0,
         )
         self.assertEqual(
             carrier_opener_watchdog_timeout(

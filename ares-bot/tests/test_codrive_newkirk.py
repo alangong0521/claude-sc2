@@ -29,6 +29,7 @@ from bot.production_plans import (
     zerg_macro_frontline_expand_blocked,
     zerg_macro_fleet_infrastructure_recovery_active,
     zerg_macro_emergency_gas_topup_active,
+    zerg_macro_observer_chain_waits_for_stargate,
 )
 
 
@@ -231,6 +232,21 @@ def test_o568_gas_topup_operation_defines_emergency_state_before_use():
     )
     update_gas_topup(ai)
     assert ai._last_gas_topup_scan == 10.0
+
+
+def test_o569_observer_chain_preserves_first_stargate_gas():
+    assert zerg_macro_observer_chain_waits_for_stargate(
+        opp_race="zerg", ai_build="macro",
+        stargate_present_or_pending=False, detection_threat=False,
+    )
+    assert not zerg_macro_observer_chain_waits_for_stargate(
+        opp_race="zerg", ai_build="macro",
+        stargate_present_or_pending=True, detection_threat=False,
+    )
+    assert not zerg_macro_observer_chain_waits_for_stargate(
+        opp_race="zerg", ai_build="macro",
+        stargate_present_or_pending=False, detection_threat=True,
+    )
 
 
 def test_four_carrier_fleet_can_break_economic_recall():

@@ -8265,13 +8265,15 @@ def zerg_macro_stargate_floor_needed(
     min_time: float = 450.0,
     target: int = 5,
     fleet_ceiling: int = 12,
+    fleet_beacon_present: bool = True,
 ) -> bool:
-    """O450:Macro 450s起在舰队12前确保5星门产能地板。"""
+    """O450/O569:Macro五星门地板；FB缺失时只允许首星门。"""
     return (
         opp_race == "zerg"
         and ai_build == "macro"
         and now >= min_time
         and stargates < target
+        and (fleet_beacon_present or stargates < 1)
         and fleet_onfield < fleet_ceiling
         and minerals >= 150.0
         and vespene >= 150.0
@@ -10254,12 +10256,25 @@ def build_runner_step_stalled(
 
 def carrier_opener_watchdog_timeout(
     *, opening: str, gateway_present_or_pending: bool,
-    pre_gateway_timeout: float = 120.0, post_gateway_timeout: float = 45.0,
+    pre_gateway_timeout: float = 75.0, post_gateway_timeout: float = 45.0,
 ) -> float:
-    """O564:经济opener只在首兵营前放宽，首兵营后快速交棒科技链。"""
+    """O564/O569:首兵营前最多75s stall，兵营后45s交棒。"""
     if opening == "CarrierOpener" and not gateway_present_or_pending:
         return pre_gateway_timeout
     return post_gateway_timeout
+
+
+def zerg_macro_observer_chain_waits_for_stargate(
+    *, opp_race: str, ai_build: str,
+    stargate_present_or_pending: bool, detection_threat: bool,
+) -> bool:
+    """O569:无反隐急性需求时，Robo/Observer不先吃首Stargate的气。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and not stargate_present_or_pending
+        and not detection_threat
+    )
 
 
 def expansion_defense_guard_active(opp_race: str, ai_build: str) -> bool:

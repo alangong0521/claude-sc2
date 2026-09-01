@@ -376,6 +376,42 @@
 4. 定向 **635 passed**；完整 **985 passed, 1 skipped**；py_compile、
    production/combat/support/main import smoke与diff check通过。
 
+## O569 Zerg Macro 第一百五十六轮（Defeat 1301.2s；Observer/多星门先吃气致零舰队）
+
+- 首次启动及bench自动重试都因O568紧急补气变量误接到`update_worker_transfer`作用域而
+  `NameError`，无正式结果；证据移至`ares-bot/bench/o569-invalid-scope-regression/`。修正后
+  增加实际`update_gas_topup`最小执行测试，重新运行正式O569。
+- 正式有效 **Defeat 1301.2s**，无运行异常；autopsy、12个关键state、录像基地/科技建筑
+  时间线完成。正式累计O522–O569为47个有效样本：8胜38负1平；最近5局
+  O565–O569为0胜5负。峰值6445矿，终局0基地、3农、仅2 Observer。
+- 我方二矿录像开工139.1s，后续614.7/717.4/743.7/848.1/932.3/1184.8s反复重建；
+  敌二矿84.9s，后续392.2/554.0/633.6/716.1/872.0/1020.0s扩张。
+- O568本地供电方向有正向：280–441s前沿炮电由1/0收敛至5/2，`local_power_precheck`
+  没有再把新炮大量落到17–21格外；但最后1炮1电仍未在549s首波前成交。
+- 关键曲线：225s两矿/27农/1炮/0舰；338s 830矿/102气、Gateway+Core但无SG；
+  394s 2175矿/83气、Robo已建、零SG；450s 3845矿、2 Observer、零SG；506s
+  5390矿/62气、首SG刚开工；562s 6230矿、2SG、仍无FB/主舰；619s 3SG、4 Observer、
+  零主舰；675s掉1矿/20农；731s 3农/0SG；844s 2农；956s 2农/350气；
+  1238s虽重建两矿/17农，仍零战斗单位。
+- 无Gateway阶段CarrierOpener watchdog过宽：右上出生点到218.8s才以“步#7卡死>45s”
+  交棒，录像Gateway/Core为219.7/267.1s；相比正常局70–150s科技链整体后移一波。
+- 气体消费顺序形成循环：340s后先建Robo@343.4s与Observer@389/407s，共吃250气；
+  首SG被拖至487.0s。SG一建，O450又在483.7/524.9/552.9/567.4s继续补五星门地板，
+  第2/3/4 SG于529.6/570.7/622.9s开工；FB自529.8s启动破产latch仍到死未落。
+  归类：**机制bug（opener交棒过慢、侦测链抢首SG气、无FB时产能地板反抢FB气）**。
+
+### O569 已落地（有效败局的3项优化）
+
+1. **CarrierOpener无Gateway watchdog 120→75s**：`carrier_opener_watchdog_timeout`的首兵营前上限
+   收紧，首兵营已存在后仍保持45s；正常runner持续推进不受影响，只截断右上同型长卡死。
+2. **Observer链让位首Stargate**：新增`zerg_macro_observer_chain_waits_for_stargate`；
+   Zerg Macro无SG实体/在途且无隐形急性威胁时，Robo预置和Observer直产都等首SG开工；
+   潜伏者/隐形威胁仍可立即穿透。
+3. **Fleet Beacon缺失时O450只保首SG**：`zerg_macro_stargate_floor_needed`新增FB在场口径；
+   无FB时SG=0可建首座，SG≥1即停五星门地板，保留200气给FB；FB落成后原五星门恢复。
+4. 定向 **636 passed**；完整 **986 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间
