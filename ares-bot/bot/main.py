@@ -694,6 +694,10 @@ def update_gas_topup(ai) -> None:
             s.type_id == UnitID.FLEETBEACON and s.is_ready
             for s in ai.structures
         ),
+        primary_fleet=sum(
+            1 for u in getattr(ai, "units", [])
+            if u.type_id in (UnitID.TEMPEST, UnitID.CARRIER)
+        ),
     )
     if pm.rush_active or (
         getattr(pm, "_threat_active", False) and not _emergency_fleet_gas

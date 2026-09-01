@@ -9150,8 +9150,9 @@ def zerg_macro_fleet_infrastructure_recovery_active(
 def zerg_macro_emergency_gas_topup_active(
     *, opp_race: str, ai_build: str, minerals: float, vespene: float,
     workers: int, stargates: int, fleet_beacon_ready: bool,
+    primary_fleet: int = 99,
     min_minerals: float = 800.0, max_vespene: float = 200.0,
-    min_workers: int = 12,
+    min_workers: int = 20,
 ) -> bool:
     """O568:矿富气枯且舰队产线不完整时，急性威胁也允许气矿补员。"""
     return (
@@ -9160,7 +9161,11 @@ def zerg_macro_emergency_gas_topup_active(
         and minerals >= min_minerals
         and vespene < max_vespene
         and workers >= min_workers
-        and (stargates <= 0 or not fleet_beacon_ready)
+        and (
+            stargates <= 0
+            or not fleet_beacon_ready
+            or primary_fleet < 8
+        )
     )
 
 

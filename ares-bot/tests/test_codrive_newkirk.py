@@ -229,6 +229,12 @@ def test_o568_mineral_rich_gas_starved_recovery_bypasses_threat_hold():
     assert not zerg_macro_emergency_gas_topup_active(
         **{**base, "stargates": 1, "fleet_beacon_ready": True}
     )
+    assert zerg_macro_emergency_gas_topup_active(
+        **{
+            **base, "stargates": 1, "fleet_beacon_ready": True,
+            "primary_fleet": 0,
+        }
+    )
 
 
 def test_o584_macro_low_gas_restores_incomplete_fleet():

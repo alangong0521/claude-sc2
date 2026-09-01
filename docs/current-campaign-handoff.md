@@ -1,12 +1,12 @@
-# VeryHard carrier / Zerg Macro 集中交接（O591有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O592有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O591 Zerg Macro健康二升三需至少1艘实场主舰**。
-- 当前无正在运行的对局；O591已完成全闭环，未启动O592。
+- 最新已闭环代码：**O592 基建完整但主舰<8的高矿低气局也启动O568紧急补气**。
+- 当前无正在运行的对局；O592已完成全闭环，未启动O593。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -89,6 +89,9 @@
   720/750s AA信用已8/15，但O519仍等900s后16+8；在压力门成交前经济已连掉。
 - O591：正式 **Defeat 1534.4s**；累计O522-O591为69个有效样本：8胜60负1平。
   389.7s已三矿但主舰0，423s银行1295矿随后被三矿静态链消耗；首T 546s时地面波已到。
+- O592：正式 **Defeat 1386.4s**；累计O522-O592为70个有效样本：8胜61负1平。
+  三矿延到首T后，但450–506s已2→4气矿/42+农/FB ready，气仍38→47而矿2030→2860；
+  完整基建下无应急补气是新死锁。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -595,6 +598,7 @@
 103. O589：成熟地面驻防对每个兵种内部交错切片，分到所有就绪Nexus。
 104. O590：700–900s屏障压力门为8主舰+4V；900s后为16+8。
 105. O591：Zerg Macro二升三扩张在实场主舰0时封锁；首舰落地即恢复。
+106. O592：矿≥800/气<200/≥20农/主舰<8时，即使SG/FB完整也紧急补满气矿。
 
 ### O550终结搜索
 
@@ -609,7 +613,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O592 必须验收
+## 后续 O593 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -728,15 +732,17 @@
 89. 900s后15主舰或7V仍不得压力；16+8严格门保持。
 90. 首舰前零三矿Nexus开工；首T/C落地后健康二升三应自动恢复。
 91. 首舰前银行应转为Core/SG/FB/主舰，不再转成第三矿静态包。
+92. 基建齐全但主舰<8时若矿≥800/气<200，应出现O568紧急补气并使气明显上升。
+93. 450–506s同型2–4气矿/42+农不得再只38–47气；银行应转为主舰订单。
 
-## 下一局 O592
+## 下一局 O593
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o592-vh-zerg-macro --replay
+  -n 1 --tag o593-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
