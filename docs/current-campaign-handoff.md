@@ -1,12 +1,14 @@
-# VeryHard carrier / Zerg Macro 集中交接（O600有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O601有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O600 AA直连只在信用严格高于当前主舰数时撤退**。
-- 当前无正在运行的对局；O600已完成闭环，未启动O601。
+- 最新已闭环代码：**O601 Zerg旧O372旗也必须通过动态信用>主舰门才撤退**。
+- 当前无正在运行的对局；O601已完成闭环，未启动O602。
+- **按司令指令在O601尸检完成后暂停**；接手者先阅读本文件与`docs/battle-log.md`，
+  未收到继续指令前不要启动O602。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -109,6 +111,8 @@
   O598使731s已5SG；但956–1100s的7–9主舰+8V因900s严格16+8门无法压力，1385s首O519时敌已9基地。
 - O600：正式 **Defeat 1903.2s**；累计O522-O600为78个有效样本：8胜69负1平。
   O599使875/905s出现中盘O519；最终16主舰对16 AA信用仍被强制撤退，回撤中按3/3/2战损。
+- O601：正式 **Defeat 1781.1s**；累计O522-O601为79个有效样本：8胜70负1平。
+  990s已16+8、地面后续18，但854s粘滞的旧O372旗仍持续O557到1287s，新动态门被OR掉。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -624,6 +628,7 @@
 112. O598：O450矿≥1200时SG在途上限5，否则仍1；总目标仍5SG。
 113. O599：700–1200s O519门为8主舰+4V；1200s后为16+8。
 114. O600：AA直连要求信用严格大于当前主舰数；相等时不直连撤退。
+115. O601：Zerg旧O372旗只有在动态信用门同时为true时才生效；Terran不变。
 
 ### O550终结搜索
 
@@ -638,7 +643,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O601 必须验收
+## 后续 O602 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -775,15 +780,17 @@
 107. 1200s后15主舰或7V仍不得压力；晚期严格门保持。
 108. 16主舰对16信用时零O581直连事件；17信用则必须撤退。
 109. 等量接战应使用8V屏障和正常微操，不得再回撤中成组损T。
+110. Zerg旧O372=true但信用≤主舰时应出现O601释放事件，且零战略撤退。
+111. 释放后700–1200s的8+4压力窗应能正常O519；信用>主舰时立即恢复撤退。
 
-## 下一局 O601
+## 恢复工作后的下一局 O602（当前暂停，勿自动启动）
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o601-vh-zerg-macro --replay
+  -n 1 --tag o602-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

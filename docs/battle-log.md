@@ -1053,6 +1053,21 @@
 3. 17信用对16主舰仍立即撤退；最低8信用门不变。
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
 
+## O601 Zerg Macro 第一百八十八轮（Defeat 1781.1s；旧O372粘滞旗覆盖新动态AA门）
+
+- 正式有效 **Defeat 1781.1s**；累计O522–O601为79个有效样本：8胜70负1平。
+- 990s形成16主舰+8V，地面守军后续达18；但854s起O557旧撤退旗持续到1287s。
+- O600只改了生产层直连判据，但战略合并仍是`_o372_aa_retreat OR dynamic_retreat`；
+  旧O372一旦粘滞为true，新的“信用>主舰”门无法释放它。
+- O599中盘压力窗因此仍被陈旧O372覆盖，完整舰队持续龟缩。
+
+### O601 已落地（有效败局的3项优化）
+
+1. Zerg对局中旧`_o372_aa_retreat` 必须同时通过`production_credit_air_retreat_needed`才并入战略撤退。
+2. Terran及非Zerg旧O372逻辑一行不动，只修正Zerg信用口径的新旧门合流。
+3. 旧O372为true但动态信用不足时记O601释放事件，下局可直接验收压力窗解锁。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

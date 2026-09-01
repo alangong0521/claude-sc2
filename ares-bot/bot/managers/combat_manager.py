@@ -1811,6 +1811,27 @@ class CombatManager(Manager):
             hard_aa_credited=_pm._corruptors_credited(),
             primary_fleet=_fleet_now,
         )
+        _o601_legacy_aa_retreat = getattr(self, "_o372_aa_retreat", False)
+        if getattr(_pm, "_opp_race", "") == "zerg":
+            _o601_legacy_aa_retreat = (
+                _o601_legacy_aa_retreat and _o581_production_aa_retreat
+            )
+            if (
+                getattr(self, "_o372_aa_retreat", False)
+                and not _o601_legacy_aa_retreat
+                and self.ai.time - getattr(
+                    self, "_o601_stale_aa_release_log_at", -9999.0
+                ) > 30.0
+            ):
+                self._o601_stale_aa_release_log_at = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O601:Zerg旧O372撤退未通过动态信用门,释放"
+                        f"(信用={_pm._corruptors_credited()},"
+                        f"主舰={_fleet_now})"
+                    ),
+                })
         if (
             _o581_production_aa_retreat
             and self.ai.time - getattr(
@@ -1826,7 +1847,7 @@ class CombatManager(Manager):
                 ),
             })
         _strategic_air_retreat = not _last_base_escape_active and (
-            getattr(self, "_o372_aa_retreat", False)
+            _o601_legacy_aa_retreat
             or _economic_air_abort
             or _o581_production_aa_retreat
         )
@@ -1912,7 +1933,7 @@ class CombatManager(Manager):
             self._o559_last_base_escape_until = self.ai.time
             _last_base_escape_active = False
             _strategic_air_retreat = (
-                getattr(self, "_o372_aa_retreat", False)
+                _o601_legacy_aa_retreat
                 or _economic_air_abort
                 or _o581_production_aa_retreat
             )
