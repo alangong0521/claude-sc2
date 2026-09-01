@@ -8456,11 +8456,29 @@ def zerg_macro_worker_cap(
     ai_build: str,
     default_cap: int = 70,
     macro_cap: int = 60,
+    mature_air_fleet: bool = False,
+    mature_cap: int = 42,
 ) -> int:
-    """O429:Zerg Macro农民封顶60，把后5-10探机矿让给军队。"""
+    """O429/O579:Zerg Macro满编空军后收到42农，为守矿地面兵留人口。"""
     if opp_race == "zerg" and ai_build == "macro":
-        return macro_cap
+        return mature_cap if mature_air_fleet else macro_cap
     return default_cap
+
+
+def zerg_macro_mature_air_garrison_needed(
+    *, opp_race: str, ai_build: str, primary_fleet: int,
+    voidrays_onfield: int, ground_defenders: int,
+    min_primary: int = 16, min_voidrays: int = 8,
+    ground_floor: int = 16,
+) -> bool:
+    """O579:完整空军后先补16名地面守矿兵，不再无限叠主舰。"""
+    return (
+        opp_race == "zerg"
+        and ai_build == "macro"
+        and primary_fleet >= min_primary
+        and voidrays_onfield >= min_voidrays
+        and ground_defenders < ground_floor
+    )
 
 
 def carrier_desperation_push_allowed(

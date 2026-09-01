@@ -1,13 +1,13 @@
-# VeryHard carrier / Zerg Macro 集中交接（O578有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O579有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O578 丢矿Nexus基金农民线12→16 +
-  O576低农恢复与航母基金解耦 + O577推迟只在地板真缺口期计算**。
-- 当前无正在运行的对局；O578已完成全闭环，未启动O579。
+- 最新已闭环代码：**O579 16主舰+8虚空后优先补16地面守军 +
+  完整空军后Macro农民回补帽60→42**。
+- 当前无正在运行的对局；O579已完成全闭环，未启动O580。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **642 passed**；完整 **992 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -56,6 +56,9 @@
 - O578：正式 **Defeat 1458.5s**；累计O522-O578为56个有效样本：8胜47负1平。
   O577推迟成立，1224s单矿/AA信用3后零航母基金，终局仍4C+1T+8V；
   但O381丢矿基金仍只保12农，且O576恢复被错绑航母基金，导致有舰无基地。
+- O579：正式 **Defeat 2425.9s**；累计O522-O579为57个有效样本：8胜48负1平。
+  峰值6矿/61农/6515矿/4C+19T+8V，却因42–59农和21–23主舰挤满人口，
+  巨额银行无法转成守矿地面兵，被4–24地面小队轮拆至终局。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -547,6 +550,9 @@
 89. O578：O381丢矿Nexus基金的Probe生存线12→16，不再覆盖O577收入恢复。
 90. O578：O576单矿低农恢复在700s后独立求值，不依赖carrier floor fund活动。
 91. O578：O577航母推迟只在地板target>0且实际有缺口时求值，零0s噪声。
+92. O579：16主舰+8虚空且地面守军<16时，freeflow只衡60%狂热+40%追猎；
+    地面达16后自动恢复空军配方。
+93. O579：完整空军成型后Zerg Macro农民回补帽为42；旧农不主动清理。
 
 ### O550终结搜索
 
@@ -561,7 +567,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O579 必须验收
+## 后续 O580 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -653,15 +659,18 @@
 62. O381丢矿基金期15农时仍必须硬补Probe，16农才可为400矿Nexus让位。
 63. O577推迟航母地板时，O576低农恢复仍必须独立出现；不得再因fund=false失活。
 64. 500s前或航母已达当前地板时零O577推迟事件；只记录真实缺口。
+65. 16主舰+8虚空后地面<16应出现O579守矿事件；主舰不得再从18无上限增到23。
+66. 完整空军后农民战损不得回补超42；释放人口应转成至少16地面守军。
+67. 2k+矿银行且地面<16时，银行应快速下降并出现狂热/追猎实场；不得再6.5k矿空转。
 
-## 下一局 O579
+## 下一局 O580
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o579-vh-zerg-macro --replay
+  -n 1 --tag o580-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

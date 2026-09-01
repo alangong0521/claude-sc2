@@ -379,6 +379,7 @@ from bot.production_plans import (
     zerg_macro_ground_buffer_overrides_templar_reserve,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
+    zerg_macro_mature_air_garrison_needed,
     zerg_macro_corruptor_sticky_window,
     zerg_macro_cannon_capped,
     zerg_macro_cannon_dispatch_capped,
@@ -6394,6 +6395,17 @@ class ProductionManager(Manager):
                 zerg_macro_worker_cap(
                     opp_race=self._opp_race,
                     ai_build=self._ai_build,
+                    mature_air_fleet=(
+                        self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.TEMPEST, include_pending=False
+                        )
+                        + self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.CARRIER, include_pending=False
+                        ) >= 16
+                        and self.manager_mediator.get_own_unit_count(
+                            unit_type_id=UnitID.VOIDRAY, include_pending=False
+                        ) >= 8
+                    ),
                 ),
                 22 * max(1, self.ai.townhalls.amount),
             )
@@ -11443,6 +11455,41 @@ class ProductionManager(Manager):
                 for uid, conf in spawn.items()
                 if uid not in (UnitID.TEMPEST, UnitID.CARRIER)
             }
+        _o579_ground_defenders = sum(
+            self.manager_mediator.get_own_unit_count(
+                unit_type_id=uid, include_pending=False
+            )
+            for uid in (
+                UnitID.ZEALOT, UnitID.STALKER,
+                UnitID.IMMORTAL, UnitID.ARCHON,
+            )
+        )
+        if zerg_macro_mature_air_garrison_needed(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            primary_fleet=_fleet_for_escort,
+            voidrays_onfield=_voidrays_for_conversion,
+            ground_defenders=_o579_ground_defenders,
+        ):
+            spawn = {
+                UnitID.ZEALOT: {"proportion": 0.6, "priority": 0},
+                UnitID.STALKER: {"proportion": 0.4, "priority": 1},
+            }
+            force_gap = 0
+            if event_throttle_ok(
+                self.ai.time,
+                getattr(self, "_o579_garrison_log_at", -9999.0),
+                30.0,
+            ):
+                self._o579_garrison_log_at = self.ai.time
+                self.ai._events.append({
+                    "t": round(self.ai.time, 1),
+                    "msg": (
+                        "O579:完整空军转16地面守矿人口"
+                        f"(主舰={_fleet_for_escort},虚空={_voidrays_for_conversion},"
+                        f"地面={_o579_ground_defenders})"
+                    ),
+                })
         return self._apply_save_up(self._apply_floor(spawn), force_gap=force_gap)
 
     def _first_tempest_seen(self) -> bool:
@@ -14653,6 +14700,17 @@ class ProductionManager(Manager):
         _worker_cap = zerg_macro_worker_cap(
             opp_race=self._opp_race,
             ai_build=self._ai_build,
+            mature_air_fleet=(
+                self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.TEMPEST, include_pending=False
+                )
+                + self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.CARRIER, include_pending=False
+                ) >= 16
+                and self.manager_mediator.get_own_unit_count(
+                    unit_type_id=UnitID.VOIDRAY, include_pending=False
+                ) >= 8
+            ),
         )
         if (
             self.ai.supply_workers

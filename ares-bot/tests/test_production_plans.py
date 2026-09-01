@@ -338,6 +338,7 @@ from bot.production_plans import (  # noqa: E402
     zerg_macro_early_ground_buffer_needed,
     zerg_macro_escort_fleet_suppressed,
     zerg_macro_worker_cap,
+    zerg_macro_mature_air_garrison_needed,
     zerg_macro_corruptor_sticky_window,
     zerg_macro_cannon_capped,
     zerg_macro_cannon_dispatch_capped,
@@ -8367,6 +8368,20 @@ class TestO381Plans(unittest.TestCase):
             ),
             60,
         )
+        self.assertEqual(
+            zerg_macro_worker_cap(
+                opp_race="zerg", ai_build="macro", mature_air_fleet=True,
+            ),
+            42,
+        )
+        self.assertTrue(zerg_macro_mature_air_garrison_needed(
+            opp_race="zerg", ai_build="macro", primary_fleet=16,
+            voidrays_onfield=8, ground_defenders=9,
+        ))
+        self.assertFalse(zerg_macro_mature_air_garrison_needed(
+            opp_race="zerg", ai_build="macro", primary_fleet=16,
+            voidrays_onfield=8, ground_defenders=16,
+        ))
         self.assertEqual(
             zerg_macro_worker_cap(
                 opp_race="terran", ai_build="macro"
