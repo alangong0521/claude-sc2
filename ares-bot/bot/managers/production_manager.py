@@ -346,6 +346,7 @@ from bot.production_plans import (
     zerg_macro_voidray_preemptive_latched,
     zerg_macro_carrier_floor_target,
     zerg_macro_carrier_floor_committed,
+    zerg_macro_carrier_floor_recovery_deferred,
     zerg_macro_carrier_direct_train_needed,
     zerg_macro_carrier_floor_fund_active,
     zerg_macro_carrier_floor_spending_allowed,
@@ -1181,6 +1182,24 @@ class ProductionManager(Manager):
             voidray_target=_carrier_floor_void_target,
             preemptive_armed=self._o507_voidray_preempt_armed,
         )
+        _carrier_floor_deferred = zerg_macro_carrier_floor_recovery_deferred(
+            current_bases=self.ai.townhalls.amount,
+            workers=self.ai.supply_workers,
+            hard_aa_credited=self._corruptors_credited(),
+        )
+        if _carrier_floor_deferred != getattr(
+            self, "_o577_carrier_floor_deferred", False
+        ):
+            self._o577_carrier_floor_deferred = _carrier_floor_deferred
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": (
+                    "O577:单矿恢复/AA期推迟航母地板"
+                    f"({'启动' if _carrier_floor_deferred else '解除'},"
+                    f"基地={self.ai.townhalls.amount},农={self.ai.supply_workers},"
+                    f"AA信用={self._corruptors_credited()})"
+                ),
+            })
         _carrier_floor_old = self._codrive_carrier_floor_fund_active
         self._codrive_carrier_floor_fund_active = (
             zerg_macro_carrier_floor_fund_active(
@@ -1197,6 +1216,7 @@ class ProductionManager(Manager):
                 voidrays_onfield=_o508_voidrays_onfield,
                 voidray_conversion_active=_carrier_floor_conversion,
                 can_afford=self.ai.can_afford(UnitID.CARRIER),
+                recovery_deferred=_carrier_floor_deferred,
             )
         )
         if self._codrive_carrier_floor_fund_active != _carrier_floor_old:
@@ -7143,6 +7163,9 @@ class ProductionManager(Manager):
                 voidrays_onfield=_codrive_voids,
                 voidray_conversion_active=_codrive_void_conversion,
                 can_afford=self.ai.can_afford(UnitID.CARRIER),
+                recovery_deferred=getattr(
+                    self, "_o577_carrier_floor_deferred", False
+                ),
             )
             and not self._ms_window
             and not self._o364_nexus_fund_hold()

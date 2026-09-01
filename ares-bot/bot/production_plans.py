@@ -7790,10 +7790,22 @@ def zerg_macro_carrier_floor_committed(
     return max(0, carriers_onfield) + max(0, carriers_pending)
 
 
+def zerg_macro_carrier_floor_recovery_deferred(
+    *, current_bases: int, workers: int, hard_aa_credited: int,
+    max_bases: int = 1, worker_floor: int = 16,
+) -> bool:
+    """O577:单矿低农或AA信用期不用350矿硬补航母。"""
+    return (
+        current_bases <= max_bases
+        and (workers < worker_floor or hard_aa_credited > 0)
+    )
+
+
 def zerg_macro_carrier_direct_train_needed(
     *, opp_race: str, ai_build: str, now: float, fb_ready: bool,
     carriers_or_pending: int, voidrays_onfield: int,
     voidray_conversion_active: bool, can_afford: bool,
+    recovery_deferred: bool = False,
 ) -> bool:
     """Macro航母直产兜底；转换期至少4虚空后恢复航母。"""
     target = zerg_macro_carrier_floor_target(
@@ -7801,7 +7813,8 @@ def zerg_macro_carrier_direct_train_needed(
     )
     screen_ready = (not voidray_conversion_active) or voidrays_onfield >= 4
     return (
-        target > 0 and fb_ready and carriers_or_pending < target
+        not recovery_deferred
+        and target > 0 and fb_ready and carriers_or_pending < target
         and screen_ready and can_afford
     )
 
@@ -7810,6 +7823,7 @@ def zerg_macro_carrier_floor_fund_active(
     *, opp_race: str, ai_build: str, now: float, fb_ready: bool,
     carriers_or_pending: int, voidrays_onfield: int,
     voidray_conversion_active: bool, can_afford: bool,
+    recovery_deferred: bool = False,
 ) -> bool:
     """4虚空屏障后暂停普通星门消费，为航母硬地板攒350/250。"""
     _ = can_afford
@@ -7818,7 +7832,8 @@ def zerg_macro_carrier_floor_fund_active(
     )
     screen_ready = (not voidray_conversion_active) or voidrays_onfield >= 4
     return (
-        target > 0 and fb_ready and carriers_or_pending < target
+        not recovery_deferred
+        and target > 0 and fb_ready and carriers_or_pending < target
         and screen_ready
     )
 
@@ -9641,7 +9656,7 @@ def economic_collapse_recovery_exhausted(
 
 def economic_collapse_worker_recovery_priority(
     *, current_bases: int, workers: int, minerals: float,
-    worker_floor: int = 12, nexus_cost: float = 400.0,
+    worker_floor: int = 16, nexus_cost: float = 400.0,
 ) -> bool:
     """O576:单矿低农时收入来源穿过航母基金。"""
     return (
@@ -9653,7 +9668,7 @@ def economic_collapse_worker_recovery_priority(
 
 def economic_collapse_force_mineral_workers(
     *, current_bases: int, workers: int, minerals: float, vespene: float,
-    max_workers: int = 8, nexus_cost: float = 400.0,
+    max_workers: int = 16, nexus_cost: float = 400.0,
     min_vespene: float = 600.0,
 ) -> bool:
     """O576:单矿低农、高气低矿时撤离工也必须离开气矿。"""

@@ -24,6 +24,7 @@ from bot.production_plans import (
     zerg_macro_carrier_direct_train_needed,
     zerg_macro_carrier_floor_fund_active,
     zerg_macro_carrier_floor_committed,
+    zerg_macro_carrier_floor_recovery_deferred,
     zerg_macro_carrier_floor_spending_allowed,
     zerg_macro_carrier_floor_target,
     zerg_macro_frontline_defense_targets,
@@ -339,22 +340,40 @@ def test_o576_single_base_income_recovers_before_carrier_floor_spending():
         current_bases=1, workers=4, minerals=25,
     )
     assert economic_collapse_worker_recovery_priority(
-        current_bases=1, workers=11, minerals=399,
+        current_bases=1, workers=15, minerals=399,
     )
     assert not economic_collapse_worker_recovery_priority(
-        current_bases=1, workers=12, minerals=399,
+        current_bases=1, workers=16, minerals=399,
     )
     assert economic_collapse_force_mineral_workers(
         current_bases=1, workers=5, minerals=25, vespene=1598,
     )
     assert not economic_collapse_force_mineral_workers(
-        current_bases=1, workers=9, minerals=25, vespene=1598,
+        current_bases=1, workers=17, minerals=25, vespene=1598,
     )
     assert not nexus_recovery_preposition_allowed(
         workers=8, minerals=399,
     )
     assert nexus_recovery_preposition_allowed(
         workers=9, minerals=0,
+    )
+
+
+def test_o577_single_base_recovery_defers_carrier_replacement():
+    assert zerg_macro_carrier_floor_recovery_deferred(
+        current_bases=1, workers=12, hard_aa_credited=0,
+    )
+    assert zerg_macro_carrier_floor_recovery_deferred(
+        current_bases=1, workers=20, hard_aa_credited=14,
+    )
+    assert not zerg_macro_carrier_floor_recovery_deferred(
+        current_bases=2, workers=12, hard_aa_credited=14,
+    )
+    assert not zerg_macro_carrier_floor_fund_active(
+        opp_race="zerg", ai_build="macro", now=900.0,
+        fb_ready=True, carriers_or_pending=3, voidrays_onfield=8,
+        voidray_conversion_active=False, can_afford=False,
+        recovery_deferred=True,
     )
 
 
