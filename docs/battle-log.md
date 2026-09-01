@@ -689,6 +689,28 @@
 4. 定向 **642 passed**；完整 **992 passed, 1 skipped**；py_compile、
    production/combat/support/main import smoke与diff check通过。
 
+## O578 Zerg Macro 第一百六十五轮（Defeat 1458.5s；航母推迟成立但丢矿基金仍只保12农）
+
+- 正式有效 **Defeat 1458.5s**，无运行异常；累计O522–O578为56个有效样本：
+  8胜47负1平。终局0基地、5农，仍保留4 Carrier+1 Tempest+8 Void Ray+2 Observer。
+- O577航母推迟成立：1224s单矿17农、AA信用3时记录推迟事件，之后零
+  航母地板基金/直产；4 Carrier保持到终局，败因从“补舰抢矿”转为“有舰无基地”。
+- O577停气线成立：1230.6s 16农/100矿/840气触发后，气体至终局固定840。
+- 关键漏口：`_o381_nexus_fund_active` 的`lost_base_floor`仍是12，它独立于O577的
+  carrier恢复线。1191–1455s日志持续`yield=True`，农民从17掉到8–12后不再稳定补到16，
+  矿物长期10–55，始终无法恢复400矿Nexus。
+- 接线漏口：O576的低农恢复事件/生存豁免被错误绑到“航母基金活动”；
+  O577正确推迟航母基金后，反而使该恢复链不激活。
+
+### O578 已落地（有效败局的3项优化）
+
+1. `nexus_fund_probe_hard_floor` 的丢矿恢复线12→16农，与O577收入恢复同源。
+2. O576低农恢复改为700s后独立判定，不再依赖航母基金正在活动；
+   O577推迟航母时仍可继续补农。
+3. O577推迟计算增加“已进入航母地板时间且实际有缺口”门，清除0s开局噪声事件。
+4. 定向 **642 passed**；完整 **992 passed, 1 skipped**；py_compile、
+   production/combat/support/main import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

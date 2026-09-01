@@ -1,14 +1,13 @@
-# VeryHard carrier / Zerg Macro 集中交接（O577有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O578有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O577 单矿Probe/停气恢复线统一到16农 +
-  单矿低农或AA信用期推迟航母地板基金/直产**。
-- 当前无正在运行的对局；O577已完成尸检、代码、测试与文档闭环，
-  未启动O578。
+- 最新已闭环代码：**O578 丢矿Nexus基金农民线12→16 +
+  O576低农恢复与航母基金解耦 + O577推迟只在地板真缺口期计算**。
+- 当前无正在运行的对局；O578已完成全闭环，未启动O579。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **642 passed**；完整 **992 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -54,6 +53,9 @@
   O576四项成立：17格账不再虚报，1262/1267s低农穿基金/停气事件成立，
   气体冻在638且无5农Nexus驻点复发。但恢复在12农过早收闸，且
   1258s单矿/14腐化信用期仍启动3→4航母基金，继续压住400矿恢复。
+- O578：正式 **Defeat 1458.5s**；累计O522-O578为56个有效样本：8胜47负1平。
+  O577推迟成立，1224s单矿/AA信用3后零航母基金，终局仍4C+1T+8V；
+  但O381丢矿基金仍只保12农，且O576恢复被错绑航母基金，导致有舰无基地。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -542,6 +544,9 @@
 87. O577：单矿高气低矿强制停气保持到16农；17农才允许常态气矿分配。
 88. O577：单矿且<16农或AA信用>0时，航母地板基金/直产同时推迟；
     多矿或单矿恢复且AA信用归零后自动解除。
+89. O578：O381丢矿Nexus基金的Probe生存线12→16，不再覆盖O577收入恢复。
+90. O578：O576单矿低农恢复在700s后独立求值，不依赖carrier floor fund活动。
+91. O578：O577航母推迟只在地板target>0且实际有缺口时求值，零0s噪声。
 
 ### O550终结搜索
 
@@ -556,7 +561,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O578 必须验收
+## 后续 O579 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -645,15 +650,18 @@
     至17农才恢复常态分配。
 61. 单矿且<16农或O422 AA信用>0时，应出现`O577:单矿恢复/AA期推迟航母地板`；
     期间零航母地板基金启动/直产，恢复完成且AA清零后才恢复。
+62. O381丢矿基金期15农时仍必须硬补Probe，16农才可为400矿Nexus让位。
+63. O577推迟航母地板时，O576低农恢复仍必须独立出现；不得再因fund=false失活。
+64. 500s前或航母已达当前地板时零O577推迟事件；只记录真实缺口。
 
-## 下一局 O578
+## 下一局 O579
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o578-vh-zerg-macro --replay
+  -n 1 --tag o579-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门

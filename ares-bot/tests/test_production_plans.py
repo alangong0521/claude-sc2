@@ -7198,8 +7198,8 @@ class TestO381Plans(unittest.TestCase):
         self.assertFalse(nexus_fund_probe_hard_floor(16, "first_expand"))
         self.assertFalse(nexus_fund_probe_hard_floor(21, "first_expand"))
         # 分矿损失后更严格：31/39 农都不能继续追 40，只有濒死经济补火种。
-        self.assertTrue(nexus_fund_probe_hard_floor(11, "lost_base"))
-        self.assertFalse(nexus_fund_probe_hard_floor(12, "lost_base"))
+        self.assertTrue(nexus_fund_probe_hard_floor(15, "lost_base"))
+        self.assertFalse(nexus_fund_probe_hard_floor(16, "lost_base"))
         self.assertFalse(nexus_fund_probe_hard_floor(39, "lost_base"))
         self.assertFalse(nexus_fund_probe_hard_floor(0, None))
 

@@ -7370,13 +7370,13 @@ def nexus_fund_probe_hard_floor(
     workers: int,
     reason: str | None,
     first_expand_floor: int = 16,
-    lost_base_floor: int = 12,
+    lost_base_floor: int = 16,
 ) -> bool:
     """O381-②:基地基金期只补维持收入火种所需的探机。
 
     常态 O380 经济底线会在两矿后追到 40 农；若分矿刚被摧毁时仍沿用，
     最多会先花 450 矿补 9 个探机，反而把 400 矿 Nexus 排到后面。
-    基金期降为生存线：首扩迟到时保 16 农，丢矿恢复时只保 12 农；
+    基金期降为生存线：首扩迟到与丢矿恢复均保 16 农；
     Nexus 成交后立即恢复常态 22/40 底线。
     """
     if reason == "first_expand":

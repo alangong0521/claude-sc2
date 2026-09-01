@@ -1182,10 +1182,14 @@ class ProductionManager(Manager):
             voidray_target=_carrier_floor_void_target,
             preemptive_armed=self._o507_voidray_preempt_armed,
         )
-        _carrier_floor_deferred = zerg_macro_carrier_floor_recovery_deferred(
-            current_bases=self.ai.townhalls.amount,
-            workers=self.ai.supply_workers,
-            hard_aa_credited=self._corruptors_credited(),
+        _carrier_floor_deferred = (
+            _carrier_floor_target > 0
+            and _carrier_floor_total < _carrier_floor_target
+            and zerg_macro_carrier_floor_recovery_deferred(
+                current_bases=self.ai.townhalls.amount,
+                workers=self.ai.supply_workers,
+                hard_aa_credited=self._corruptors_credited(),
+            )
         )
         if _carrier_floor_deferred != getattr(
             self, "_o577_carrier_floor_deferred", False
@@ -1514,7 +1518,7 @@ class ProductionManager(Manager):
             minerals=self.ai.minerals,
         )
         _o576_worker_recovery = (
-            self._codrive_carrier_floor_fund_active
+            self.ai.time >= 700.0
             and economic_collapse_worker_recovery_priority(
                 current_bases=self.ai.townhalls.amount,
                 workers=self.ai.supply_workers,
