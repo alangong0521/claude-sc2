@@ -5630,6 +5630,12 @@ class TestO362TimingVacuumWindow(unittest.TestCase):
                 vespene=533.0, minerals=400.0,
             )
         )
+        self.assertTrue(
+            zerg_macro_gas_fuse_release_blocked(
+                opp_race="zerg", ai_build="macro",
+                vespene=6538.0, minerals=400.0,
+            )
+        )
         self.assertFalse(
             zerg_macro_gas_fuse_release_blocked(
                 opp_race="zerg", ai_build="macro",

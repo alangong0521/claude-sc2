@@ -10857,6 +10857,12 @@ class ProductionManager(Manager):
             now=self.ai.time,
             current_bases=self.ai.townhalls.amount,
         )
+        _o583_macro_release_blocked = zerg_macro_gas_fuse_release_blocked(
+            opp_race=self._opp_race,
+            ai_build=self._ai_build,
+            vespene=self.ai.vespene,
+            minerals=self.ai.minerals,
+        )
         if (
             gas_to_minerals_needed(
                 self.ai.vespene, self.ai.minerals,
@@ -10905,8 +10911,11 @@ class ProductionManager(Manager):
                 vespene=self.ai.vespene,
                 minerals=self.ai.minerals,
             )
-            or gas_to_minerals_released(
-                self.ai.vespene, self.ai.minerals,
+            or (
+                gas_to_minerals_released(
+                    self.ai.vespene, self.ai.minerals,
+                )
+                and not _o583_macro_release_blocked
             )
             or (
                 gas_pull_window_expired(self._o358_gas_pull_since, self.ai.time)
@@ -10915,12 +10924,7 @@ class ProductionManager(Manager):
                 # 实证:气压没下去、舰队没成型,放回气矿只是再烂一轮);
                 # 气压滞回(气<250)解除不受本闸。
                 and not gas_stop_release_blocked(self.ai.vespene, _fleet_total)
-                and not zerg_macro_gas_fuse_release_blocked(
-                    opp_race=self._opp_race,
-                    ai_build=self._ai_build,
-                    vespene=self.ai.vespene,
-                    minerals=self.ai.minerals,
-                )
+                and not _o583_macro_release_blocked
             )
         ):
             _gas_forced = gas_pull_window_expired(

@@ -9977,6 +9977,7 @@ def zerg_macro_gas_fuse_release_blocked(
     minerals: float,
     vespene_floor: float = 250.0,
     mineral_target: float = 400.0,
+    high_gas_floor: float = 1000.0,
 ) -> bool:
     """O498:Macro 紧急转矿未救到 400 矿前不走 60s 保险丝。
 
@@ -9987,7 +9988,7 @@ def zerg_macro_gas_fuse_release_blocked(
         opp_race == "zerg"
         and ai_build == "macro"
         and vespene >= vespene_floor
-        and minerals < mineral_target
+        and (minerals < mineral_target or vespene >= high_gas_floor)
     )
 
 

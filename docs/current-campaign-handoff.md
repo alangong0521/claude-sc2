@@ -1,12 +1,12 @@
-# VeryHard carrier / Zerg Macro 集中交接（O582有效败局修复闭环后）
+# VeryHard carrier / Zerg Macro 集中交接（O583有效败局修复闭环后）
 
 更新日期：2026-09-01（America/New_York）
 
 ## 当前状态
 
 - 分支：`develop`，未 push；司令明确不需要处理 GitHub push。
-- 最新已闭环代码：**O582 AA信用直连去多余门 + 单矿AA围攻撤往全图最远安全点**。
-- 当前无正在运行的对局；O582已完成全闭环，未启动O583。
+- 最新已闭环代码：**O583 Zerg Macro气≥1000时停气不再被400矿或60s保险丝解除**。
+- 当前无正在运行的对局；O583已完成全闭环，未启动O584。
 - 固定参数：`carrier / VeryHard / Zerg Macro / AbyssalReefLE / headless / GameStep=2 / replay`。
 - 测试基线：定向 **644 passed**；完整 **994 passed, 1 skipped**；py_compile、
   production/combat/support/main import smoke与diff check通过。
@@ -67,6 +67,9 @@
 - O582：正式 **Defeat 1784.9s**；累计O522-O582为60个有效样本：8胜51负1平。
   1759s生产层AA信用20，但零O581事件，且单矿撤退锚仍是正被70 supply围攻的主基；
   1764–1772s舰队11→0。
+- O583：正式 **Defeat 2485.4s**；累计O522-O583为61个有效样本：8胜52负1平。
+  O581撤退事件稳定出现，完整空军+15地面守军保持到1850s；但气峰6538、
+  矿物长期0–400，O359每60s复气导致矿气倒挂无法恢复Nexus/静态/地面兵。
 - 2026-08-30 Newkirk REALTIME共驾局：Defeat 1568.5s。该局含司令手动探机操作，
   不计正式headless胜率，但录像/终局结果有效并已完成同等尸检。详细材料：
   `docs/codrive-newkirk-2026-08-30-autopsy.md` 与
@@ -564,6 +567,7 @@
 94. O580：航母地板target为1/2/4时，基金和直产要求实场Tempest同样达1/2/4。
 95. O581：生产层AA信用≥8时每帧直接并入统一空军撤退，不依赖目标选择路径。
 96. O582：单矿、AA信用≥8且基地受压时，空军撤往距当前敌军最远的全图扩张点。
+97. O583：Zerg Macro气≥1000时持续停气，400矿短暂恢复和60s保险丝均不复气。
 
 ### O550终结搜索
 
@@ -578,7 +582,7 @@
 3. 700s后未达16主舰+8实场虚空时，追猎/狂热直产由独立硬闸冻结，避免填满人口。
 4. O523事件输出`主舰含在产/目标/屏障订单`，16才允许“成交”。
 
-## 后续 O583 必须验收
+## 后续 O584 必须验收
 
 1. 满矿2塔时O337仍补第3塔；本地加权缺口>0时不得返回
    `carrier_support_cannon_cap`或`zerg_macro_capped`，低价值矿达到自身地板后不得误尝试。
@@ -679,15 +683,17 @@
 71. 9腐化+14飞龙同型窗内Carrier/Tempest/Void必须同步离敌，不得再16s归零。
 72. 生产层AA信用≥8必须每30s可观测O581事件，不再被种族/旧O372状态压掉。
 73. 单矿基地被AA围攻时应出现O582事件，撤退点不得仍为当前Nexus。
+74. 气≥1000的Macro停气期零60s保险丝解除；气体应冻结/下降，矿物收入明显恢复。
+75. 5k+气/0–400矿同型不得再持续1000s；采气工应长期转矿直到气<1000。
 
-## 下一局 O583
+## 下一局 O584
 
 ```bash
 cd /Users/calla/work/claude-sc2/ares-bot
 poetry run python bench.py \
   --flow carrier --diff VeryHard --race Zerg \
   --map AbyssalReefLE --ai-build Macro \
-  -n 1 --tag o583-vh-zerg-macro --replay
+  -n 1 --tag o584-vh-zerg-macro --replay
 ```
 
 ## 每个有效样本的不可跳过硬门
