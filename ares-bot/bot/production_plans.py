@@ -8067,6 +8067,7 @@ def zerg_macro_voidray_fund_expand_due(
     recovery_cap: int = 4,
     min_local_cannons: int = 1,
     defense_gate_bases: int = 3,
+    min_primary_for_fourth: int = 8,
 ) -> bool:
     """O510/O511/O522/O558:屏障恢复矿；三升四前现有基地均须有首塔。"""
     recovery_needed = (
@@ -8085,6 +8086,10 @@ def zerg_macro_voidray_fund_expand_due(
         and max_bases is not None
         and current_bases < min(max_bases, recovery_cap)
         and minerals >= threshold
+        and (
+            current_bases < 3
+            or primary_fleet_onfield >= min_primary_for_fourth
+        )
         and (
             current_bases < defense_gate_bases
             or min_local_cannons >= 1

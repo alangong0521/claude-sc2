@@ -8134,6 +8134,14 @@ class TestO381Plans(unittest.TestCase):
         ))
         self.assertFalse(zerg_macro_voidray_fund_expand_due(
             fund_active=True, current_bases=3, max_bases=4, minerals=650.0,
+            primary_fleet_onfield=5,
+        ))
+        self.assertTrue(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=3, max_bases=4, minerals=650.0,
+            primary_fleet_onfield=8,
+        ))
+        self.assertFalse(zerg_macro_voidray_fund_expand_due(
+            fund_active=True, current_bases=3, max_bases=4, minerals=650.0,
             min_local_cannons=0,
         ))
         self.assertFalse(zerg_macro_voidray_fund_expand_due(
