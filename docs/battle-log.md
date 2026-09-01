@@ -966,6 +966,20 @@
 4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、
    production/combat/support/main import smoke与diff check通过。
 
+## O595 Zerg Macro 第一百八十二轮（Defeat 1632.6s；舰队完整但O582提前弃最后基地）
+
+- 正式有效 **Defeat 1632.6s**；累计O522–O595为73个有效样本：8胜64负1平。
+- O594强正向：终局基地清零时仍有2C+10T+8V+4O，不再因第3/4C基金导致Tempest主C不足。
+- 1294s降为单矿时仍27农、16主舰+8V，经济尚有恢复能力；1514s基地清零后舰队仍12主舰+8V。
+- 根因：O582“单矿+AA+基地受压→逃全图”不问农民/银行，把仍可守的最后Nexus也当成应放弃经济。
+
+### O595 已落地（有效败局的3项优化）
+
+1. O582全图逃生新增经济恢复耗尽门：只在≤4农且矿<400时启用。
+2. 单矿但仍有5+农时，即使AA信用高且基地受压，空军仍撤往最强基地锚并保最后Nexus。
+3. 低农真死局仍保留O582全图最远安全点，不回归单矿必死锁。
+4. 定向 **646 passed**；完整 **996 passed, 1 skipped**；py_compile、import smoke与diff check通过。
+
 ## 2026-07-21 carrier @AbyssalReefLE vs Zerg Medium/Macro（进行中）
 
 ### O1 前期农民干等钱造建筑，浪费采矿时间

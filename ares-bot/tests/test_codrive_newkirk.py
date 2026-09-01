@@ -438,12 +438,19 @@ def test_o580_carrier_floor_waits_for_matching_tempest_screen():
 def test_o582_last_base_under_aa_uses_map_escape():
     assert last_base_air_retreat_uses_map_escape(
         current_bases=1, hard_aa_credited=20, base_threat_active=True,
+        workers=4, minerals=399,
     )
     assert not last_base_air_retreat_uses_map_escape(
         current_bases=2, hard_aa_credited=20, base_threat_active=True,
+        workers=4, minerals=399,
     )
     assert not last_base_air_retreat_uses_map_escape(
         current_bases=1, hard_aa_credited=7, base_threat_active=True,
+        workers=4, minerals=399,
+    )
+    assert not last_base_air_retreat_uses_map_escape(
+        current_bases=1, hard_aa_credited=20, base_threat_active=True,
+        workers=27, minerals=50,
     )
 
 

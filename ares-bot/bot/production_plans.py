@@ -9705,13 +9705,16 @@ def economic_collapse_escape_air_unsafe(
 
 def last_base_air_retreat_uses_map_escape(
     *, current_bases: int, hard_aa_credited: int,
-    base_threat_active: bool, min_credit: int = 8,
+    base_threat_active: bool, workers: int = 0, minerals: float = 0.0,
+    min_credit: int = 8, max_workers: int = 4, nexus_cost: float = 400.0,
 ) -> bool:
     """O582:最后基地正被AA围攻时，空军撤往全图安全点而非回基。"""
     return (
         current_bases <= 1
         and hard_aa_credited >= min_credit
         and base_threat_active
+        and workers <= max_workers
+        and minerals < nexus_cost
     )
 
 

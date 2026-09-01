@@ -1837,6 +1837,8 @@ class CombatManager(Manager):
             current_bases=self.ai.townhalls.amount,
             hard_aa_credited=_pm._corruptors_credited(),
             base_threat_active=hot_all is not None,
+            workers=self.ai.supply_workers,
+            minerals=self.ai.minerals,
         ) and self.ai.expansion_locations_list:
             _enemy_combat_positions = [
                 u.position for u in self.ai.enemy_units
