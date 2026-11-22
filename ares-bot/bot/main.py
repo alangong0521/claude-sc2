@@ -4,7 +4,7 @@ from typing import Optional
 
 from ares import AresBot, Hub, ManagerMediator
 from ares.behaviors.macro import Mining
-from ares.consts import UnitRole
+from ares.consts import ID as TRACKER_ID, UnitRole
 from sc2.data import Race
 from sc2.ids.unit_typeid import UnitTypeId as UnitID
 from sc2.unit import Unit
@@ -17,9 +17,25 @@ from bot.managers.production_manager import ProductionManager
 # 每隔几游戏秒发布 state.json + 读 orders.json
 _STEER_EVERY: float = 4.0
 # 人机共驾：司令一旦亲手操作某单位，bot 让权 N 游戏秒；期间不再自动指挥它，
-# N 秒内没有新手操 → 自动收回控制权。停放在 PERSISTENT_BUILDER（"不自动重指派"）role，
-# combat/oracle/mining 都按 role 选单位，自然全部跳过它 → 各 manager 零改动。
+# 使用独立控制组隔离司令单位；PERSISTENT_BUILDER 会被开局建造器重新选走。
 _PLAYER_YIELD: float = 3.0
+_PLAYER_BUILD_YIELD: float = 30.0
+_PLAYER_BUILD_MAX_YIELD: float = 180.0
+_PLAYER_CONTROL_ROLE = UnitRole.CONTROL_GROUP_NINE
+
+
+def release_from_build_tracker(mediator, tag: int) -> bool:
+    tracker = mediator.get_building_tracker_dict
+    if tag not in tracker:
+        return False
+    mediator.get_building_counter[tracker[tag][TRACKER_ID]] -= 1
+    tracker.pop(tag)
+    return True
+
+
+def player_worker_building(unit) -> bool:
+    return any(getattr(getattr(order.ability, "id", None), "name", "").startswith("BUILD")
+               for order in unit.orders)
 
 
 class MyBot(AresBot):
@@ -55,15 +71,18 @@ class MyBot(AresBot):
         self._enemy_seen_types: dict[str, set] = {}
         # 人机共驾·让权：tag -> {"until": 归还时间, "role": 接管前的原 role 名}
         self._player_ctrl: dict[int, dict] = {}
+        self._idle_builder_since: dict[int, float] = {}
 
     async def on_step(self, iteration: int) -> None:
+        # 必须先于父类的 building manager 和开局建造器，避免本帧先抢走选中的工人。
+        self._handle_player_control()
         await super(MyBot, self).on_step(iteration)
 
         if iteration == 0 and not os.environ.get("STEER_NO_RESET"):
             steer.reset()  # 清上一局残留命令/战况（STEER_NO_RESET=1 保留预设命令，测试用）
 
-        self._handle_player_control()  # 人机共驾：先处理让权，Mining/production 随后自动跳过被接管单位
-        self.register_behavior(Mining())
+        self._release_unaffordable_idle_builders()
+        self.register_behavior(Mining(mineral_boost=False, vespene_boost=False))
         self._handle_scout()
 
         await self.production_manager.update(iteration)
@@ -73,6 +92,28 @@ class MyBot(AresBot):
             self._last_steer = self.time
             steer.publish_state(self._steer_snapshot())
             self.steer_order = steer.read_order()
+
+    def _release_unaffordable_idle_builders(self) -> None:
+        """借鉴后续 O11：已派工但资金被占且闲置超过 6 秒，撤回采矿。"""
+        tracker = self.mediator.get_building_tracker_dict
+        idle_tags = set()
+        for worker in self.workers.idle:
+            tag = worker.tag
+            if tag in self._player_ctrl or tag not in tracker:
+                continue
+            structure = tracker[tag][TRACKER_ID]
+            if self.can_afford(structure):
+                continue
+            idle_tags.add(tag)
+            since = self._idle_builder_since.setdefault(tag, self.time)
+            if self.time - since >= 6.0 and self.mineral_field:
+                release_from_build_tracker(self.mediator, tag)
+                self.mediator.assign_role(tag=tag, role=UnitRole.GATHERING)
+                worker.gather(self.mineral_field.closest_to(worker))
+                self._idle_builder_since.pop(tag, None)
+        for tag in list(self._idle_builder_since):
+            if tag not in idle_tags:
+                self._idle_builder_since.pop(tag, None)
 
     def _handle_scout(self) -> None:
         """⑦侦察·派农民：scout=on 只派**一个** probe 去敌方主基探查。
@@ -94,6 +135,9 @@ class MyBot(AresBot):
         if self._scout_done:
             # 已经派过一个了：活着的就管它撤回，死了不补
             scout = self.units.find_by_tag(self._scout_tag) if self._scout_tag else None
+            if scout is not None and scout.tag in self._player_ctrl:
+                self._scout_tag = None
+                return
             if scout is not None:
                 if scout.distance_to(enemy_main) < 12:
                     # 摸到对面了，看够了 → 撤回家采矿（"要么回来"）
@@ -119,35 +163,35 @@ class MyBot(AresBot):
         return None
 
     def _handle_player_control(self) -> None:
-        """人机共驾·让权：司令**操作**（选中并对其下命令）某单位 → bot 让权，超时无新操作自动收回。
-
-        两个信号叠加，既准又不误判：
-        - 门控 = `Unit.is_selected`（raw_affects_selection=False 保证它纯反映司令的鼠标选择）；
-        - 触发 = 本帧 state.actions 里有针对它的命令 = 司令下了令。
-        二者同时满足才让权，从而把"bot 给没被选中的农民下的采矿命令"挡在外面。让权后挪到
-        PERSISTENT_BUILDER role（combat/oracle/mining 都按 role 选兵→自然跳过它），**bot 不再
-        碰它** → 此后针对它的命令必是司令的，每有新命令就把倒计时刷回 _PLAYER_YIELD 秒。倒计时
-        只由操作刷新、不由持续选中刷新 → 选着不动、超时无操作即挪回原 role，bot 重新接管（无需
-        手动取消选择）。STEER_DEBUG=1 打印接管/刷新/归还，供实测校验。"""
+        """农民选中即让权，手动建造途中保持控制；其他单位仍按命令让权。"""
         now = self.time
         debug = bool(os.environ.get("STEER_DEBUG"))
 
         cmd_tags: set[int] = set()
+        cmd_ability: dict[int, str] = {}
         for a in self.state.actions_unit_commands:
             cmd_tags.update(a.unit_tags)
+            name = getattr(getattr(a, "ability_id", None), "name", "")
+            for tag in a.unit_tags:
+                cmd_ability[tag] = name
 
         for u in self.units:  # 自己的非建筑单位（农民 + 军队）
             if not u.is_selected:
                 continue
             tag = u.tag
+            is_worker = u.type_id.name in ("PROBE", "SCV", "DRONE")
             already = tag in self._player_ctrl
             has_cmd = tag in cmd_tags
-            if not already and not has_cmd:
+            if not already and not has_cmd and not is_worker:
                 continue  # 选中但还没下命令 → 先不让权（严格"操作即让权"）
             if not already:
                 prev = self._current_role(tag)
-                self.mediator.assign_role(tag=tag, role=UnitRole.PERSISTENT_BUILDER)
-                self._player_ctrl[tag] = {"role": prev, "until": now + _PLAYER_YIELD}
+                self.mediator.assign_role(tag=tag, role=_PLAYER_CONTROL_ROLE)
+                release_from_build_tracker(self.mediator, tag)
+                if is_worker and self._scout_tag == tag:
+                    self._scout_tag = None
+                self._player_ctrl[tag] = {"role": UnitRole.GATHERING.name if is_worker else prev,
+                                          "until": now + _PLAYER_YIELD}
                 self._events.append(
                     {"t": round(now, 1), "msg": f"司令接管 {u.type_id.name}"}
                 )
@@ -159,13 +203,26 @@ class MyBot(AresBot):
                 if debug:
                     print(f"[player-ctrl] t={now:.1f} 刷新 tag={tag}", flush=True)
 
+            if has_cmd and is_worker:
+                if cmd_ability.get(tag, "").startswith("BUILD"):
+                    self._player_ctrl[tag]["until"] = now + _PLAYER_BUILD_YIELD
+                    self._player_ctrl[tag]["build_until"] = now + _PLAYER_BUILD_MAX_YIELD
+                else:
+                    self._player_ctrl[tag].pop("build_until", None)
+
         for tag in list(self._player_ctrl):
+            unit = self.all_own_units.find_by_tag(tag)
+            if unit is not None and unit.type_id.name in ("PROBE", "SCV", "DRONE"):
+                if unit.is_selected:
+                    self._player_ctrl[tag]["until"] = max(self._player_ctrl[tag]["until"], now + _PLAYER_YIELD)
+                if (now < self._player_ctrl[tag].get("build_until", 0)
+                        and player_worker_building(unit)):
+                    continue
             if now >= self._player_ctrl[tag]["until"]:
                 prev = self._player_ctrl.pop(tag)["role"]
-                unit = self.all_own_units.find_by_tag(tag)
                 if unit is not None:
                     # prev 正常都有;拿不到(接管瞬间的一帧窗口)给兜底 role —— 别让它
-                    # 滞留在 PERSISTENT_BUILDER 永远不干活
+                    # 避免滞留在司令控制组永远不干活
                     role = UnitRole(prev) if prev else (
                         UnitRole.GATHERING
                         if unit.type_id.name in ("PROBE", "SCV", "DRONE")

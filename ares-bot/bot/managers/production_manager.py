@@ -30,7 +30,7 @@ from sc2.ids.upgrade_id import UpgradeId
 from sc2.position import Point2
 from sc2.units import Units
 
-from bot.production_plans import gas_target, worker_target
+from bot.production_plans import carrier_gas_limited_expand, gas_target, worker_target
 
 if TYPE_CHECKING:
     from ares import AresBot
@@ -109,7 +109,10 @@ class ProductionManager(Manager):
 
         # use ares-sc2 macro behaviors for building pylons and units
         macro_plan: MacroPlan = MacroPlan()
-        macro_plan.add(AutoSupply(base_location=self.ai.start_location))
+        macro_plan.add(AutoSupply(base_location=self.ai.start_location,
+                                  return_true_if_supply_required=False))
+        # 二矿优先于追加舰队消费；控制器会检查矿款和目标位置安全。
+        self._auto_expand(macro_plan)
         # 兵种配方从 flows.yml 当前流派读(spawn_dict 只含 proportion>0 的兵种)。
         # freeflow_mode 按流派配置:多兵种流派必开(true=配比只当优先序不当上限),
         # 否则兵力在精确配比点永久死锁(C3c 诊断出的 stalker 停产第二根因)。
@@ -143,17 +146,26 @@ class ProductionManager(Manager):
         self._build_probes(self.ai.ready_townhalls)
         await self._build_flow_structures(building_counter, structures_dict)
         self._morph_gateways()
-        self._auto_expand(macro_plan)
         # 按流派配置扩产能(矿富余追加产兵建筑,治"矿堆花不出去")
         self._build_extra_production(structures_dict)
         self._build_forward_pylon()  # F1: 前线水晶塔(投送),各流派共用
         self._chrono_structures()
-        # 升级交 ares UpgradeController（自动建 FORGE/TWILIGHTCOUNCIL 等前置 + 研究 + 打日志）。
+        # 科技建筑由带资金守卫的路径补建，避免自动 tech-up 派工后干等。
         _upgrades = self._flow.upgrade_ids()
         if _upgrades:
-            self.ai.register_behavior(
-                UpgradeController(_upgrades, base_location=self.ai.start_location)
-            )
+            if any(u.name.startswith("PROTOSSSHIELDS") for u in _upgrades):
+                await self._build_core_structure(UnitID.FORGE)
+            if (UpgradeId.PROTOSSSHIELDSLEVEL1 in self.ai.state.upgrades
+                    and any(u.name == "PROTOSSSHIELDSLEVEL2" for u in _upgrades)):
+                await self._build_core_structure(UnitID.TWILIGHTCOUNCIL)
+            # 各项独立检查，未就绪的研究建筑不能挡住其他可研究项。
+            upgrade_plan = MacroPlan()
+            for upgrade in _upgrades:
+                upgrade_plan.add(UpgradeController(
+                    [upgrade], base_location=self.ai.start_location,
+                    auto_tech_up_enabled=False,
+                ))
+            self.ai.register_behavior(upgrade_plan)
 
         # one off task to build an oracle（流派配置里 one_off 含 ORACLE 才造；
         # 需舰队航标 + 有空闲就绪星门）
@@ -250,6 +262,13 @@ class ProductionManager(Manager):
         """C3b 自动开矿(flows.yml auto_expand,缺省关):到 at 秒把基地扩到 to 个。
         地面消耗流的命脉(B2/C1 实证 stalker 全程单矿打不起消耗战);天空流不开。
         与司令 expand=yes 杠杆不冲突:到数后 ExpansionController 自然不再动作。"""
+        ai = self.ai
+        if carrier_gas_limited_expand(
+            self._flow.name, ai.minerals, ai.vespene, ai.townhalls.amount,
+            ai.structure_pending(UnitID.NEXUS),
+        ):
+            macro_plan.add(ExpansionController(to_count=ai.townhalls.amount + 1, max_pending=1))
+            return
         ae = self._flow.auto_expand
         if ae is None or self.ai.time < ae.at:
             return

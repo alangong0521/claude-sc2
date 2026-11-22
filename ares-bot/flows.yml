@@ -34,9 +34,13 @@ flows:
       TEMPEST: {proportion: 1.0, priority: 0}
     core_structures: [GATEWAY, CYBERNETICSCORE, STARGATE, FLEETBEACON]
     upgrades:
-      - TEMPESTGROUNDATTACKUPGRADE
+      - PROTOSSAIRWEAPONSLEVEL1
       - PROTOSSAIRARMORSLEVEL1
+      - PROTOSSAIRWEAPONSLEVEL2
       - PROTOSSAIRARMORSLEVEL2
+      - PROTOSSAIRWEAPONSLEVEL3
+      - PROTOSSAIRARMORSLEVEL3
+      - TEMPESTGROUNDATTACKUPGRADE
     extra_production: {id: STARGATE, cap: 6, base: 1}
     chrono: {targets: [STARGATE], when: primary_pending}
     one_off: [ORACLE]
@@ -70,6 +74,13 @@ flows:
       - PROTOSSAIRWEAPONSLEVEL1
       - PROTOSSAIRARMORSLEVEL1
       - PROTOSSSHIELDSLEVEL1
+      - PROTOSSAIRWEAPONSLEVEL2
+      - PROTOSSAIRARMORSLEVEL2
+      - PROTOSSAIRWEAPONSLEVEL3
+      - PROTOSSAIRARMORSLEVEL3
+      - PROTOSSSHIELDSLEVEL2
+      - PROTOSSSHIELDSLEVEL3
     extra_production: {id: STARGATE, cap: 6, base: 1}
     chrono: {targets: [STARGATE], when: primary_pending}
     one_off: [ORACLE]
+    auto_expand: {at: 210, to: 2}

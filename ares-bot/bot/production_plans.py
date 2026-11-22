@@ -6,6 +6,13 @@ ProductionManager 各种族路径(Protoss 现有、Terran M1)都从这里取目�
 from __future__ import annotations
 
 
+def carrier_gas_limited_expand(flow: str, minerals: float, vespene: float,
+                               bases: int, pending: int) -> bool:
+    """矿够开基地而航母缺气时，逐矿扩张，最多四矿。"""
+    return (flow == "carrier" and minerals >= 400 and vespene < 250
+            and 1 <= bases < 4 and pending == 0)
+
+
 def worker_target(num_townhalls: int, per_base: int = 22, cap: int = 70) -> int:
     """农民目标数:每基地 per_base 个(16 矿+6 气),全局封顶 cap 给军队留供给。
 

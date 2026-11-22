@@ -89,9 +89,13 @@ class TestShippedFlowsUnchanged(unittest.TestCase):
         self.assertEqual(fc.core_structures,
                          ["GATEWAY", "CYBERNETICSCORE", "STARGATE", "FLEETBEACON"])
         self.assertEqual(fc.upgrades, [
-            "TEMPESTGROUNDATTACKUPGRADE",
+            "PROTOSSAIRWEAPONSLEVEL1",
             "PROTOSSAIRARMORSLEVEL1",
+            "PROTOSSAIRWEAPONSLEVEL2",
             "PROTOSSAIRARMORSLEVEL2",
+            "PROTOSSAIRWEAPONSLEVEL3",
+            "PROTOSSAIRARMORSLEVEL3",
+            "TEMPESTGROUNDATTACKUPGRADE",
         ])
         self.assertEqual(fc.extra_production.id_name, "STARGATE")
         self.assertEqual((fc.extra_production.cap, fc.extra_production.base), (6, 1))
