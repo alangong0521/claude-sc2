@@ -90,6 +90,15 @@ class GenericOffensive(BaseUnit):
                 maneuver_plan.add(AttackTarget(unit, medivac))
                 self.ai.register_behavior(maneuver_plan)
                 continue
+            if unit.type_id == UnitID.CARRIER:
+                # 航母本体没有常规武器冷却，不能用普通风筝行为判能否攻击。
+                targets = [enemy for enemy in enemy_near
+                           if getattr(enemy, "can_be_attacked", True)
+                           and unit.distance_to(enemy) <= 8.0 + unit.radius + enemy.radius]
+                if targets:
+                    maneuver_plan.add(AttackTarget(unit, _pick_focus(targets, focus, origin=unit)))
+                    self.ai.register_behavior(maneuver_plan)
+                    continue
             in_range: list[Unit] = cy_in_attack_range(unit, enemy_near)
 
             if len(in_range) > 0:

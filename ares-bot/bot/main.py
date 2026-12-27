@@ -142,6 +142,10 @@ class MyBot(AresBot):
                 if scout.distance_to(enemy_main) < 12:
                     # 摸到对面了，看够了 → 撤回家采矿（"要么回来"）
                     self.mediator.assign_role(tag=scout.tag, role=UnitRole.GATHERING)
+                    if self.mineral_field:
+                        scout.gather(self.mineral_field.closest_to(self.start_location))
+                    else:
+                        scout.move(self.start_location)
                     self._scout_tag = None
                 elif scout.is_idle:
                     scout.move(enemy_main)
