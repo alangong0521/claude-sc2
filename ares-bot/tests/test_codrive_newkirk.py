@@ -78,24 +78,36 @@ def test_carrier_first_gas_opens_after_gateway_is_committed():
         flow_name="carrier", gateway_present_or_pending=False,
         workers=20, current_gas_buildings=0,
     )
-    assert not carrier_early_gas_allowed(
+    assert carrier_early_gas_allowed(
         flow_name="carrier", gateway_present_or_pending=True,
         workers=12, current_gas_buildings=1,
+    )
+    assert not carrier_early_gas_allowed(
+        flow_name="carrier", gateway_present_or_pending=True,
+        workers=12, current_gas_buildings=2,
+    )
+    assert not carrier_early_gas_allowed(
+        flow_name="carrier", gateway_present_or_pending=True,
+        workers=11, current_gas_buildings=1,
     )
     assert carrier_opening_gas_cap(
         flow_name="carrier", normal_target=4,
         stargate_present_or_pending=False, fleet_beacon_ready=False,
-    ) == 1
+    ) == 4
     assert carrier_opening_gas_cap(
         flow_name="carrier", normal_target=4,
         stargate_present_or_pending=True, fleet_beacon_ready=False,
-    ) == 2
+    ) == 4
     assert carrier_opening_gas_cap(
         flow_name="carrier", normal_target=6,
         stargate_present_or_pending=True, fleet_beacon_ready=True,
     ) == 6
-    assert not carrier_opening_gas_needed(
+    assert carrier_opening_gas_needed(
         flow_name="carrier", committed_gas=1, normal_target=4,
+        stargate_present_or_pending=False, fleet_beacon_ready=False,
+    )
+    assert not carrier_opening_gas_needed(
+        flow_name="carrier", committed_gas=4, normal_target=4,
         stargate_present_or_pending=False, fleet_beacon_ready=False,
     )
     assert carrier_opening_gas_needed(

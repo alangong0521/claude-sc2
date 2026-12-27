@@ -61,9 +61,13 @@ flows:
       TEMPEST: {proportion: 1.0, priority: 0}
     core_structures: [GATEWAY, CYBERNETICSCORE, STARGATE, FLEETBEACON]
     upgrades:
-      - TEMPESTGROUNDATTACKUPGRADE
+      - PROTOSSAIRWEAPONSLEVEL1
       - PROTOSSAIRARMORSLEVEL1
+      - PROTOSSAIRWEAPONSLEVEL2
       - PROTOSSAIRARMORSLEVEL2
+      - PROTOSSAIRWEAPONSLEVEL3
+      - PROTOSSAIRARMORSLEVEL3
+      - TEMPESTGROUNDATTACKUPGRADE
     extra_production: {id: STARGATE, cap: 6, base: 1}
     chrono: {targets: [STARGATE], when: primary_pending}
     one_off: [ORACLE]
@@ -104,7 +108,7 @@ flows:
     upgrades:                     # O10 补全:L1→L3 全链(空攻/空防前置=舰队航标已在链;
       - PROTOSSAIRWEAPONSLEVEL1   # 盾 L2/L3 前置=暮光议会,L1 完成后由守卫路径补建)。
       - PROTOSSAIRARMORSLEVEL1    # 顺序讲究:UpgradeController 遇到不可研究的项会
-      - PROTOSSSHIELDSLEVEL1      # 截断后续,故 L1 在前、盾 L2/L3 垫底。
+      - PROTOSSSHIELDSLEVEL1
       - PROTOSSAIRWEAPONSLEVEL2   # 注:当前 melee 无航母容量/弹射升级可研究
       - PROTOSSAIRARMORSLEVEL2    # (CARRIERCARRIERCAPACITY 等枚举是 coop/旧版残留,O10 实证)。
       - PROTOSSAIRWEAPONSLEVEL3
@@ -117,7 +121,7 @@ flows:
     rally_min_army: 16              # O213:减少 trickle——小股部队(<16)分批送死;攒到临界质量再压上
     freeflow: true
     save_up: 0                      # O96(o95-vh-zerg-rush 局3/局4 实证):O62 把配方翻成 TEMPEST p0/CARRIER p1 后,save_up 250 把 CARRIER 永久摘出 spawn(p0 缺口恒 ≤175<250 → 恒截断到 {p0}+豁免) —— FB 就绪后 160s 零航母;p0 是便宜兵时 freeflow 的自然 fall-through 就是正确行为(暴风先行,富余才航母),憋气机制在此配方下是纯负资产
-    pre_fleet: {id: ZEALOT, cap: 5, per_enemy: 0.5, max: 8, exit_ground: 6, id2: STALKER, cap2: 2}   # O197(o196-vh-zerg-rush game_01 实证):max 12 让 bot 在 transition 期造出 15 叉,把 FB/二矿资金吃光、舰队转型彻底失败;降到 8 保基本地面,余矿给 FB/Stargate/扩张。O47(Harder 连败):兜底叉加厚到 12 的前提是当时无 transition;现 transition 期已承担地面主力,pre_fleet 只作 floor。O216e(o216d-vh-zerg-timing game_01 实证):exit_ground 8→6,首舰(Tempest)出生后地面 floor 更快退出,省矿给后续舰队产能。O298-①试 6→3 证伪回退(o298 早波死亡 3/10,常驻地板 3 太薄,恢复 6)。
+    pre_fleet: {id: ZEALOT, cap: 2, per_enemy: 0, max: 2, exit_ground: 2, id2: STALKER, cap2: 0}  # 首航母阶段少量地面防御，资源优先舰队科技
     # E2 动态开矿(司令:有能力开到 4 矿):爆仓(农民 ≥ 22×基地数)或
     # 前线优势(我方 army supply ≥ 敌可见 + 12)时逐矿 +1,rush 期间不开
     auto_expand: {max_bases: 6, when_workers: 16, advantage_supply: 12, first_expand_at: 150}   # O198:o197 三局全单矿到死，first_expand_at 210 被 rush/threat 永久冻结；提前到 150s(8 农民开局约等于 12 农民 210s 的经济窗口)，配合 FB 资金保护后二矿资金窗更早出现。O216g(司令观察):主基 26 农/分矿 16 农满载仍不开矿=农民浪费人口,max_bases 3→6,饱和触发要主动开 3/4/5/6 矿;Zerg Rush 仍在代码层锁 2(production_manager O186)。
@@ -126,36 +130,9 @@ flows:
       anti_air_units: [STALKER]
       anti_air_proportion: 0.3
       anti_air_trigger: 3
-      rush_zealots: 4
+      rush_zealots: 2
     main_siege: {cannons: 6, radius: 25, threshold: 2}   # O162:carrier 流矿要优先变舰队,主基 siege 也不要 12 门塔堆爆;6 门足够争取时间
-    # O92(快攻四墙 N=5 实证:舰队临界质量 t≈700-900 恒晚于敌波次 t≈500-550):
-    # rush 确认(verdict=rush 或接触) → 过渡形态:地面配方主 C、冻结星门/舰队航标
-    # (CYBERNETICSCORE 保留,追猎要它)、追加兵营 ≤gateway_cap、save_up/pre_fleet 挂起;
-    # 到 fleet_at 且家 40 格威胁清除 30s → 转舰队(恢复配比+解冻科技链,latch 不回头)。
-    # 注:freeflow 下 SpawnController 只按优先序(p0 恒可负担时 p1 永不出场),
-    # 故气耗的 STALKER 必须 p0 —— ZEALOT(100 矿恒可负担)放 p0 追猎永远出不来;
-    # 追猎吃气先行,叉子矿耗补位,天然叉多追猎少。
-    transition:
-      ground_spawn:
-        # O205:transition 地面配方完全去气 —— 追猎吃气拖慢 Stargate/FleetBeacon/
-        # Tempest/Carrier 转型。改为纯 Zealot 肉盾,把气体全部留给舰队科技。
-        ZEALOT: {proportion: 1.0, priority: 0}
-      # O204:gateway_cap 2→1,少一座兵营抢 150 矿,FB/二矿资金窗更早出现。
-      gateway_cap: 1
-      # O197(o196-vh-zerg-rush game_01 实证):gateway_cap 3 让 transition 期拍 3 兵营,
-      # 150 矿/每座把 FB 资金窗永久吃掉;降到 2 仍能双兵营产叉/追猎,省 150 矿给 FB。
-      # O95(o94-vh-zerg-rush 0-5 实证):700 退出撞 t=700-800 波次（4/5 局舰队重启被打死
-      # 在 SG/FB 建造窗）——提前到首/二波后的安静窗 t≈480 退出，给舰队 ~170s 重建时间
-      # O102(o101 局1 实证):480 仍太晚 —— 清净窗实测 380-445(敌可见 0 持续 65s,
-      # 防御评分 28 达标),而波次 t=446 到脸、480 门开时防御已灭;提前到 420
-      # O108(o107 局3/局5 实证):420 仍撞波 —— 波次提前到 413-421,清净+评分达标
-      # 窗在 ~380-410;再提前到 400(评分 ≥25 的 strong 门兜底,不会太早)
-      # O177(o176-vh-zerg-timing game_01 实证):Timing 推进 397s 已到脸,transition
-      # 纯地面尚未转舰队即被击穿;fleet_at 400→320,strong_exit 评分门兜底防早退。
-      # O204:Zerg Rush 在 production_manager 中强制上限从 360 降到 280,
-      # 让 fleet 更早成型;O216:Timing 同样降到 280,避免 transition 退出后
-      #  fleet 科技/产能空窗过长,被 Roach/Ravager/Hydra 中局波次滚平。
-      fleet_at: 280
+    transition: null  # 不冻结星门/舰队航标去堆地面兵
 
   # 隐刀 rush(2026-07-21 落地):黑暗圣堂速出白打农民,对面出反隐就转运营
   dt:

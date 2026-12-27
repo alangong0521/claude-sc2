@@ -8318,7 +8318,7 @@ class TestO381Plans(unittest.TestCase):
         self.assertTrue(zerg_macro_upgrade_kept("PSISTORMTECH"))
         self.assertTrue(zerg_macro_upgrade_kept("PROTOSSAIRWEAPONSLEVEL1"))
         self.assertFalse(zerg_macro_upgrade_kept("PROTOSSSHIELDSLEVEL2"))
-        self.assertFalse(zerg_macro_upgrade_kept("PROTOSSAIRWEAPONSLEVEL3"))
+        self.assertTrue(zerg_macro_upgrade_kept("PROTOSSAIRWEAPONSLEVEL3"))
         self.assertTrue(
             zerg_macro_emergency_gas_pull(
                 opp_race="zerg", ai_build="macro",

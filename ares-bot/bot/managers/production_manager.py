@@ -38,6 +38,8 @@ from sc2.position import Point2
 from sc2.units import Units
 
 from bot.production_plans import (
+    carrier_first_expand_ready,
+    carrier_mineral_reserve_active,
     assimilator_attempt_stuck,
     bank_production_target,
     base_defense_anchor,
@@ -1227,9 +1229,33 @@ class ProductionManager(Manager):
                     f"AA信用={self._corruptors_credited()})"
                 ),
             })
+        _idle_carrier_gates = [
+            s for s in self.manager_mediator.get_own_structures_dict[UnitID.STARGATE]
+            if s.is_ready and s.is_idle
+        ]
+        _carrier_cost = self.ai.calculate_cost(UnitID.CARRIER)
+        self._carrier_mineral_reserve = carrier_mineral_reserve_active(
+            flow_name=self._flow.name,
+            fleet_beacon_ready=any(
+                s.is_ready for s in self.manager_mediator.get_own_structures_dict[
+                    UnitID.FLEETBEACON
+                ]
+            ),
+            idle_stargates=len(_idle_carrier_gates),
+            vespene=self.ai.vespene,
+            carrier_gas_cost=_carrier_cost.vespene,
+            supply_left=self.ai.supply_left,
+            carrier_supply_cost=self.ai.calculate_supply_cost(UnitID.CARRIER),
+        )
+        if self._carrier_mineral_reserve and self.ai.can_afford(UnitID.CARRIER):
+            _idle_carrier_gates[0].train(UnitID.CARRIER)
+            self.ai._events.append({
+                "t": round(self.ai.time, 1),
+                "msg": "航母资金优先:空闲星门直接生产航母",
+            })
         _carrier_floor_old = self._codrive_carrier_floor_fund_active
         self._codrive_carrier_floor_fund_active = (
-            zerg_macro_carrier_floor_fund_active(
+            self._carrier_mineral_reserve or zerg_macro_carrier_floor_fund_active(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
                 now=self.ai.time,
@@ -1371,6 +1397,21 @@ class ProductionManager(Manager):
                     f"矿={self.ai.minerals:.0f})"
                 ),
             })
+        # 首扩规则只针对从未拥有过二矿的航母流；单位标签累计出厂数，阵亡不回退。
+        _carrier_tags = getattr(self, "_first_expand_carrier_tags", set())
+        _carrier_tags.update(u.tag for u in self.ai.units(UnitID.CARRIER).ready)
+        self._first_expand_carrier_tags = _carrier_tags
+        _carrier_first_expand = (
+            self._flow.name == "carrier"
+            and self.ai.townhalls.amount == 1
+            and self._peak_townhalls <= 1
+        )
+        _carrier_first_expand_ready = carrier_first_expand_ready(
+            carriers_completed=len(_carrier_tags),
+            carriers_pending=cy_unit_pending(self.ai, UnitID.CARRIER),
+            minerals=self.ai.minerals,
+            nexus_cost=self.ai.calculate_cost(UnitID.NEXUS).minerals,
+        )
         _target_bases = self._flow.auto_expand.max_bases if (
             self._flow.auto_expand and self._flow.auto_expand.max_bases
         ) else None
@@ -1384,6 +1425,8 @@ class ProductionManager(Manager):
                 self._opp_race, self._ai_build
             ),
         )
+        if _carrier_first_expand and _o381_reason == "first_expand":
+            _o381_reason = None
         if (
             _o381_reason == "lost_base"
             and (
@@ -1572,6 +1615,9 @@ class ProductionManager(Manager):
             # 首扩硬截止/分矿恢复不再受 early_core、rush、fleet 或 threat
             # 动态闸否决；生存防御仍由既有 critical 通道并行。
             _want_expand = True
+        if _carrier_first_expand and not _rebuild_nexus:
+            # 一旦满足条件即可启动；未满足时也不为首扩预留资金。
+            _want_expand = _carrier_first_expand_ready
         # O51(o49/o50 连败实证):预走位等钱的 Nexus(building_tracker 里 pending)
         # 让 should_expand_dynamic 因 nexus_pending 翻 false → 预留/停塔/停科技闸
         # 全开,银行在 250-400 振荡被塔/科技/兵吃干,等钱的 Nexus 永远开不了工。
@@ -1993,6 +2039,8 @@ class ProductionManager(Manager):
                     _local_battery_target = max(
                         _local_battery_target, _frontline_profile[5]
                     )
+                if self._flow.name == "carrier":
+                    _local_battery_target = min(_local_battery_target, 1)
                 _batt_near = sum(
                     1
                     for s in self.ai.structures
@@ -3692,17 +3740,12 @@ class ProductionManager(Manager):
                     "msg": "O450:Zerg Macro五星门产能地板",
                 })
         _upgrades = self._flow.upgrade_ids()
-        # O435:支援包开启后优先研究灵能风暴；放在空军升级前，避免 L2/L3
-        # 队列把 Storm 拖到 800s 混合主力之后。Archive 仍由下方带资金守卫的
-        # upgrade_tech_buildings → _build_core_structure 补建。
+        # 空军攻防优先；灵能风暴由独立研究路径及队列兜底。
         if (
             _carrier_support_active
             and UpgradeId.PSISTORMTECH not in self.ai.state.upgrades
         ):
-            _upgrades = [
-                UpgradeId.PSISTORMTECH,
-                *(u for u in _upgrades if u != UpgradeId.PSISTORMTECH),
-            ]
+            _upgrades = [*_upgrades, UpgradeId.PSISTORMTECH]
         if self._opp_race == "zerg" and self._ai_build == "macro":
             _upgrades = [u for u in _upgrades if zerg_macro_upgrade_kept(u.name)]
         # O368-①b(o367 尸检):FB 破产分支 —— no_money 自救 ≥3 连击
@@ -3750,14 +3793,15 @@ class ProductionManager(Manager):
             )
             and not _sprint  # O129:冲刺期研究停(链外开销)
         ):
-            macro_plan.add(
-                UpgradeController(
-                    _upgrades,
+            # 每项独立尝试：ares 对缺失研究建筑或未满足前置的项目会直接
+            # 返回 False，整表交给一个 controller 会让该项挡住后续可研究项。
+            for _upgrade in _upgrades:
+                macro_plan.add(UpgradeController(
+                    [_upgrade],
                     base_location=self.ai.start_location,
                     auto_tech_up_enabled=False,
                     prioritize=not _floor_unmet,  # O134-②:见上
-                )
-            )
+                ))
         # 兵种配方从 flows.yml 当前流派读(spawn_dict 只含 proportion>0 的兵种)。
         # freeflow_mode 按流派配置:多兵种流派必开(true=配比只当优先序不当上限),
         # 否则兵力在精确配比点永久死锁(C3c 诊断出的 stalker 停产第二根因)。
@@ -4728,6 +4772,7 @@ class ProductionManager(Manager):
             # O221:无防基地同样不让位(新矿裸奔时被预留拦 52s,敌到脸才注册)
             and (not _transition_reserve or self._timing_sprint or _defenseless_base)
             and (not _fleet_reserve or self._timing_sprint or _defenseless_base)
+            and (not self._carrier_mineral_reserve or self._defense_urgent)
             # O170/O172:o169/o172 game_01 实证,FleetBeacon 工人被反复释放,
             # pending 为真但实体不落,F2 持续派工造 PhotonCannon/Pylon/电池把
             # 300 矿 FB 资金窗抽干。用「无 FB 实体」判断,非 rush/威胁/timing 时
@@ -5518,6 +5563,22 @@ class ProductionManager(Manager):
                 )
             )
             _batt_psd = 0 if self._flow.transition is not None else batt
+            if self._flow.name == "carrier":
+                batt = min(batt, 1)
+                _batt_psd = 0 if self._flow.transition is not None else batt
+                # 用实际实体及在途派工计数，而非仅统计预设建筑槽。
+                _main_batteries = sum(
+                    1 for s in self.ai.structures
+                    if s.type_id == UnitID.SHIELDBATTERY
+                    and s.position.distance_to(self.ai.start_location) < 25
+                ) + self._pending_near(
+                    UnitID.SHIELDBATTERY, self.ai.start_location, 25.0
+                )
+                if _main_batteries < batt:
+                    self._dispatch_structure(
+                        UnitID.SHIELDBATTERY, self.ai.start_location,
+                        max_on_route=1,
+                    )
             _o547_main_manual_needed = zerg_macro_main_manual_cannon_needed(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
@@ -5661,7 +5722,7 @@ class ProductionManager(Manager):
                     self.ai.register_behavior(   # A:只前线分矿,高 cannons
                         ProtossStaticDefence(
                             photon_cannons_per_base=ms.cannons,
-                            shield_batteries_per_base=_batt_psd,
+                            shield_batteries_per_base=0 if self._flow.name == "carrier" else _batt_psd,
                             max_on_route=mor,
                             exclude_base_locations=others,
                         )
@@ -5669,7 +5730,7 @@ class ProductionManager(Manager):
                     self.ai.register_behavior(   # B:其余基地,原 cannons(排除主基)
                         ProtossStaticDefence(
                             photon_cannons_per_base=cannons,
-                            shield_batteries_per_base=_batt_psd,
+                            shield_batteries_per_base=0 if self._flow.name == "carrier" else _batt_psd,
                             max_on_route=mor,
                             exclude_base_locations={main_loc},
                         )
@@ -5678,7 +5739,7 @@ class ProductionManager(Manager):
                     self.ai.register_behavior(   # 兜底:拿不到 placements → 全局
                         ProtossStaticDefence(
                             photon_cannons_per_base=ms.cannons,
-                            shield_batteries_per_base=_batt_psd, max_on_route=mor,
+                            shield_batteries_per_base=0 if self._flow.name == "carrier" else _batt_psd, max_on_route=mor,
                         )
                     )
             else:
@@ -5965,7 +6026,10 @@ class ProductionManager(Manager):
                                     bloc, UnitID.SHIELDBATTERY,
                                     max_on_route=1,
                                     static_defence=False,
-                                    to_count_per_base=max(
+                                    to_count_per_base=min(1, max(
+                                        batt if _batt_psd else 0,
+                                        _front_battery_target,
+                                    )) if self._flow.name == "carrier" else max(
                                         batt if _batt_psd else 0,
                                         _front_battery_target,
                                     ),
@@ -6002,7 +6066,7 @@ class ProductionManager(Manager):
                     self.ai.register_behavior(
                         ProtossStaticDefence(
                             photon_cannons_per_base=cannons,
-                            shield_batteries_per_base=_batt_psd,
+                            shield_batteries_per_base=0 if self._flow.name == "carrier" else _batt_psd,
                             max_on_route=mor,
                             exclude_base_locations=set(base_locs) - {bloc},
                             closest_to_override=(
@@ -6015,7 +6079,7 @@ class ProductionManager(Manager):
                     self.ai.register_behavior(  # 兜底:拿不到 placements → 原全局单实例
                         ProtossStaticDefence(
                             photon_cannons_per_base=cannons,
-                            shield_batteries_per_base=_batt_psd, max_on_route=mor,
+                            shield_batteries_per_base=0 if self._flow.name == "carrier" else _batt_psd, max_on_route=mor,
                             closest_to_override=rally,  # O31:塔跟主基 ramp 堵口
                         )
                     )
@@ -6542,6 +6606,9 @@ class ProductionManager(Manager):
                         f"矿={self.ai.minerals:.0f},气={self.ai.vespene:.0f})"
                     ),
                 })
+        # 航母流的分矿补气不随扩张基金或过渡期冻结；急性 rush 仍优先生存。
+        if self._flow.name == "carrier" and not self._rush_active:
+            self._ensure_expansion_gas()
         if (
             (not self._rush_active or _rush_hold_tech)
             and not _rebuild_nexus
@@ -6572,13 +6639,16 @@ class ProductionManager(Manager):
                     core_tech_allowed(_expand_holding, self._fleet_transitioned)
                     or _early_core_missing
                     or _zerg_timing_sprint_core
-                ) and not _fleet_reserve
-                and not self._o380_cannon_fund_active
-                and not self._o381_nexus_fund_active,
+                    or self._flow.name == "carrier"
+                ) and (self._flow.name == "carrier" or (
+                    not _fleet_reserve
+                    and not self._o380_cannon_fund_active
+                    and not self._o381_nexus_fund_active
+                )),
             )
             # O13:每个就绪基地双气满采,优先级高于一切矿物开销(气矿买上再谈产能/滚雪球)
             # O124-②:过渡期缓气(叉海不吃气),退出后恢复满采
-            if not transition_pauses_gas(self._transition_active):
+            if self._flow.name != "carrier" and not transition_pauses_gas(self._transition_active):
                 self._ensure_expansion_gas()
             # O79:每个就绪基地保底 2 pylon(电力跟 Nexus 走,不等防御激活)
             # O127-①:防御紧急且 forge 未拍 → 保底水晶让位(o126b 局1:O79
@@ -7196,7 +7266,8 @@ class ProductionManager(Manager):
             preemptive_armed=self._o507_voidray_preempt_armed,
         )
         if (
-            zerg_macro_carrier_direct_train_needed(
+            not self._carrier_mineral_reserve
+            and zerg_macro_carrier_direct_train_needed(
                 opp_race=self._opp_race,
                 ai_build=self._ai_build,
                 now=self.ai.time,
@@ -10258,7 +10329,7 @@ class ProductionManager(Manager):
         # GW1 完工前 10s 抢走 150,首叉 163→178
         tr = self._flow.transition
         # O208:Zerg Timing 混编地面需要 2 兵营产能；Rush 保持 flows.yml 的 1。
-        _timing_gateway_cap = tr.gateway_cap
+        _timing_gateway_cap = tr.gateway_cap if tr is not None else 0
         if (
             self._transition_active
             and self._opp_race in ("zerg", "terran")
@@ -11021,8 +11092,8 @@ class ProductionManager(Manager):
         self._gas_hard_stop_active = gas_hard_stop_required(
             rush_window=_rush_stop_now,
             mineral_crisis=self._mineral_crisis_gas_stop,
-            early_pull=self._early_gas_pull,
-            imbalance_pull=self._o358_gas_pull,
+            early_pull=self._early_gas_pull and self._flow.name != "carrier",
+            imbalance_pull=self._o358_gas_pull and self._flow.name != "carrier",
             gas_restore=self._o365_gas_restore,
         )
         # O380-②:与 ares Mining 共用同一目标；main.py 本帧也会用
@@ -11171,6 +11242,14 @@ class ProductionManager(Manager):
                         }
                     return mixed
                 return {UnitID.ZEALOT: {"proportion": 1.0, "priority": 0}}
+        if (
+            self._flow.name == "carrier"
+            and len(getattr(self, "_first_expand_carrier_tags", set())) < 3
+        ):
+            # 首三艘优先航母，保留配置中的少量地面保底。
+            return self._apply_floor({
+                UnitID.CARRIER: {"proportion": 1.0, "priority": 0}
+            })
         # O292(D1,o291a game_01 实证):ZT 首波预备产兵 —— rush 确认=波到脸
         # 才开闸,GW1 156s 就绪后空转 93s,首叉 249s,波 278s 到脸只 1 叉
         # +2 塔,矿 415/气 552 烂银行。GW 就绪即开闸:追猎/叉子混编(气全
@@ -13394,6 +13473,28 @@ class ProductionManager(Manager):
         从建造点拽走)。失败环节由调用方写事件(下轮尸检直接读)。
         """
         _budget_exempt = survival_exempt or rebalance_exempt
+        if self._flow.name == "carrier" and sid == UnitID.SHIELDBATTERY:
+            anchor = closest_to if closest_to is not None else base_location
+            base = min(
+                self.ai.townhalls,
+                key=lambda th: th.position.distance_to(anchor),
+                default=None,
+            )
+            if base is not None and sum(
+                1 for s in self.ai.structures
+                if s.type_id == UnitID.SHIELDBATTERY
+                and s.position.distance_to(base.position) < 15
+            ) + self._pending_near(
+                UnitID.SHIELDBATTERY, base.position, 15.0
+            ) >= 1:
+                return "base_battery_cap"
+        if (
+            getattr(self, "_carrier_mineral_reserve", False)
+            and sid not in (UnitID.PYLON, UnitID.NEXUS)
+            and not survival_exempt
+            and not self._defense_urgent
+        ):
+            return "carrier_mineral_reserve"
         # O503:O337/F2/O380 等所有炮塔入口统一服从终结 latch，避免
         # 只包住某个调用方后由另一通道在 O403 后重新派工。
         if (
@@ -14820,9 +14921,8 @@ class ProductionManager(Manager):
             # O167b:8 农民开局矿极紧，兵营落地前连 1 气都别开，
             # 把 75 矿留给 Pylon/Gateway/Cybercore 科技链。
             max_gas_buildings = 0
-        # O17x:核心科技缺失期 further 收紧气矿——Cybercore 未排队前完全不下气矿，
-        # 把 75 矿和农民彻底留给 Pylon/Gateway/Cybercore;Cybercore 排队/就绪后
-        # 才允许 1 气，为 Stargate 蓄气但不抢科技链资金。
+        # 核心科技缺失时，carrier 在兵营已承诺且达到农民门槛后允许双气；
+        # 其他流派仍遵循原来的 Cybercore / 单气限制。
         if self._early_core_missing:
             if carrier_early_gas_allowed(
                 flow_name=self._flow.name,
@@ -14833,7 +14933,7 @@ class ProductionManager(Manager):
                     + building_counter[UnitID.ASSIMILATOR]
                 ),
             ):
-                max_gas_buildings = 1
+                max_gas_buildings = 2
             elif self._structure_present_or_pending(UnitID.CYBERNETICSCORE):
                 max_gas_buildings = min(max_gas_buildings, 1)
             else:
@@ -14856,7 +14956,7 @@ class ProductionManager(Manager):
         # O187:Zerg Timing/Rush 例外 —— 舰队科技(Stargate/FleetBeacon)需要气,
         # 若 transition 全程锁气,星门永远落不了地,transition 退出后 100-200s
         # 无舰队。允许下气矿但保留 max_gas_buildings 上限,不抢前期防御资金。
-        _gas_paused = transition_pauses_gas(self._transition_active) and not (
+        _gas_paused = self._flow.name != "carrier" and transition_pauses_gas(self._transition_active) and not (
             self._opp_race == "zerg" and self._ai_build in ("rush", "timing")
         )
         # O299-③(o298b game_03 实证):rush 确认后 forge/首塔资金窗仍被新
@@ -15164,6 +15264,8 @@ class ProductionManager(Manager):
                 # FB 让位二矿——O212 Lane1 game_03 实证:FB 抢先派工吸走 300 矿,
                 # 首座 Nexus 拖到 466s 才落成,经济崩盘。先把二矿拍下去再舰队。
                 if (
+                    self._flow.name != "carrier"
+                    and
                     self._ai_build in ("power", "macro")
                     and self.ai.townhalls.amount == 1
                     and not self._structure_present_or_pending(UnitID.NEXUS)

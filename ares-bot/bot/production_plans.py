@@ -8,6 +8,28 @@ from __future__ import annotations
 import math
 
 
+def carrier_first_expand_ready(
+    *, carriers_completed: int, carriers_pending: int, minerals: float,
+    nexus_cost: float,
+) -> bool:
+    """首扩等三艘出厂；造航母时已有足够星核资金则可提前。"""
+    return carriers_completed >= 3 or (
+        carriers_pending > 0 and minerals >= nexus_cost
+    )
+
+
+def carrier_mineral_reserve_active(
+    *, flow_name: str, fleet_beacon_ready: bool, idle_stargates: int,
+    vespene: float, carrier_gas_cost: float, supply_left: float,
+    carrier_supply_cost: float,
+) -> bool:
+    """有空闲产线、科技、人口和足够瓦斯时优先凑航母晶矿。"""
+    return (
+        flow_name == "carrier" and fleet_beacon_ready and idle_stargates > 0
+        and vespene >= carrier_gas_cost and supply_left >= carrier_supply_cost
+    )
+
+
 _CARRIER_SUPPORT_MATCHUPS = frozenset({
     ("zerg", "macro"),
     ("zerg", "air"),
@@ -467,12 +489,12 @@ def carrier_early_gas_allowed(
     *, flow_name: str, gateway_present_or_pending: bool,
     workers: int, current_gas_buildings: int, worker_floor: int = 12,
 ) -> bool:
-    """carrier 第一气不等待 Cybercore 已经排队。"""
+    """carrier 在兵营承诺且经济达到门槛后，尽早开主基地双气。"""
     return (
         flow_name == "carrier"
         and gateway_present_or_pending
         and workers >= worker_floor
-        and current_gas_buildings <= 0
+        and current_gas_buildings < 2
     )
 
 
@@ -481,13 +503,7 @@ def carrier_opening_gas_cap(
     stargate_present_or_pending: bool,
     fleet_beacon_ready: bool,
 ) -> int:
-    """首星门前1气、航标完成前2气，避免早气反向饿死矿物科技链。"""
-    if flow_name != "carrier":
-        return max(0, normal_target)
-    if not stargate_present_or_pending:
-        return min(max(0, normal_target), 1)
-    if not fleet_beacon_ready:
-        return min(max(0, normal_target), 2)
+    """气矿目标按已就绪基地数决定，不等待舰队科技。"""
     return max(0, normal_target)
 
 
@@ -495,7 +511,7 @@ def carrier_opening_gas_needed(
     *, flow_name: str, committed_gas: int, normal_target: int,
     stargate_present_or_pending: bool, fleet_beacon_ready: bool,
 ) -> bool:
-    """O563:所有补气入口共用首SG前1气、FB前2气的全局承诺帽。"""
+    """所有补气入口共用按基地数计算的气矿目标。"""
     return max(0, committed_gas) < carrier_opening_gas_cap(
         flow_name=flow_name,
         normal_target=normal_target,
@@ -512,7 +528,7 @@ def carrier_gas_dispatch_allowed(
 
     ``build_with_specific_worker`` 的 tracker 承诺要到下一帧才稳定可见；
     Carrier 的 flow 结构链和分矿补气链若在同帧各读一次旧账，会同时派出
-    两座气矿，绕过首 SG 前 1 气帽。短节流只覆盖这段承诺可见性空窗。
+    多座气矿，绕过气矿承诺帽。短节流只覆盖这段承诺可见性空窗。
     """
     return flow_name != "carrier" or now - last_dispatch_at >= min_interval
 
@@ -8273,11 +8289,15 @@ def zerg_macro_gas_stop_blocked(
 
 
 def zerg_macro_upgrade_kept(upgrade_name: str) -> bool:
-    """O445:Macro冻结L2/L3研究，把约千气留给暴风/虚空/高模。"""
+    """保留空军攻防全链；高阶护盾仍让位于舰队和防御。"""
     return str(upgrade_name).upper() in {
         "PSISTORMTECH",
         "PROTOSSAIRWEAPONSLEVEL1",
         "PROTOSSAIRARMORSLEVEL1",
+        "PROTOSSAIRWEAPONSLEVEL2",
+        "PROTOSSAIRARMORSLEVEL2",
+        "PROTOSSAIRWEAPONSLEVEL3",
+        "PROTOSSAIRARMORSLEVEL3",
         "PROTOSSSHIELDSLEVEL1",
     }
 

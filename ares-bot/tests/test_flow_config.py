@@ -105,9 +105,13 @@ class TestShippedFlowsUnchanged(unittest.TestCase):
         self.assertEqual(fc.core_structures,
                          ["GATEWAY", "CYBERNETICSCORE", "STARGATE", "FLEETBEACON"])
         self.assertEqual(fc.upgrades, [
-            "TEMPESTGROUNDATTACKUPGRADE",
+            "PROTOSSAIRWEAPONSLEVEL1",
             "PROTOSSAIRARMORSLEVEL1",
+            "PROTOSSAIRWEAPONSLEVEL2",
             "PROTOSSAIRARMORSLEVEL2",
+            "PROTOSSAIRWEAPONSLEVEL3",
+            "PROTOSSAIRARMORSLEVEL3",
+            "TEMPESTGROUNDATTACKUPGRADE",
         ])
         self.assertEqual(fc.extra_production.id_name, "STARGATE")
         self.assertEqual((fc.extra_production.cap, fc.extra_production.base), (6, 1))
@@ -233,9 +237,9 @@ class TestPivotRushCannons(unittest.TestCase):
         self.assertEqual(
             (fc.pre_fleet.id_name, fc.pre_fleet.cap,
              fc.pre_fleet.per_enemy, fc.pre_fleet.max, fc.pre_fleet.exit_ground),
-            ("ZEALOT", 5, 0.5, 8, 6),
+            ("ZEALOT", 2, 0.0, 2, 2),
         )
-        self.assertEqual((fc.pre_fleet.id2, fc.pre_fleet.cap2), ("STALKER", 2))
+        self.assertEqual((fc.pre_fleet.id2, fc.pre_fleet.cap2), ("STALKER", 0))
         # O213:carrier 加 rally_min_army 抑制 trickle
         self.assertEqual(fc.rally_min_army, 16)
         # stalker 旧式 auto_expand 不受影响(冻结块)
@@ -339,14 +343,7 @@ class TestTransitionConfig(unittest.TestCase):
     def test_carrier_shipped_transition(self):
         _yaml_or_skip(self)
         tr = FlowConfig.load("carrier").transition
-        self.assertIsNotNone(tr)
-        # O205:transition 地面彻底去气,把气全部让给舰队;纯 ZEALOT 做肉盾。
-        self.assertEqual(tr.ground_spawn, {
-            "ZEALOT": {"proportion": 1.0, "priority": 0},
-        })
-        # O204:gateway_cap 2→1,再少一座兵营=150 矿给 FB/二矿。
-        self.assertEqual(tr.gateway_cap, 1)
-        self.assertEqual(tr.fleet_at, 280.0)     # O177:400→320;O216:320→280,与 production_manager 中 Zerg Timing 的 _timing_fb_gate 对齐,加速舰队转型
+        self.assertIsNone(tr)  # 舰队科技不为地面过渡冻结
 
     def test_other_flows_have_no_transition(self):
         """冻结:tempest/stalker/dt 不配 transition(行为零变化)。"""

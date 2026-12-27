@@ -779,6 +779,15 @@ def update_gas_topup(ai) -> None:
 # release_from_build_tracker 把它从 tracker 摘除（O2 修复）。
 _PLAYER_YIELD: float = 3.0
 _PLAYER_BUILD_YIELD: float = 30.0  # O27: 司令下 BUILD_* 命令(造建筑)的让权倒计时(远位气矿要走+拍)
+_PLAYER_BUILD_MAX_YIELD: float = 180.0  # 避免失效建造命令永久占住工人
+
+
+def player_worker_building(unit) -> bool:
+    """工人仍有建造订单时，避免倒计时到期后被采矿覆盖。"""
+    return any(
+        getattr(getattr(order.ability, "id", None), "name", "").startswith("BUILD")
+        for order in unit.orders
+    )
 
 
 def player_yield_for_ability(ability_name: str) -> float:
@@ -1417,13 +1426,15 @@ class MyBot(AresBot):
     def _handle_player_control(self) -> None:
         """人机共驾·让权：司令**操作**（选中并对其下命令）某单位 → bot 让权，超时无新操作自动收回。
 
-        两个信号叠加，既准又不误判：
+        农民选中即让权，避免司令选择建筑位置期间 bot 覆盖操作；其他单位仍
+        以选中且收到命令触发。选中的农民持续让权，建造订单在合理时限内保持。
+        其他单位使用两个信号：
         - 门控 = `Unit.is_selected`（raw_affects_selection=False 保证它纯反映司令的鼠标选择）；
         - 触发 = 本帧 state.actions 里有针对它的命令 = 司令下了令。
         二者同时满足才让权，从而把"bot 给没被选中的农民下的采矿命令"挡在外面。让权后挪到
         PERSISTENT_BUILDER role（combat/oracle/mining 都按 role 选兵→自然跳过它），**bot 不再
         碰它** → 此后针对它的命令必是司令的，每有新命令就把倒计时刷回 _PLAYER_YIELD 秒。倒计时
-        只由操作刷新、不由持续选中刷新 → 选着不动、超时无操作即挪回原 role，bot 重新接管（无需
+        只由操作刷新；农民例外，选中期间不收回。超时后挪回原 role（无需
         手动取消选择）。STEER_DEBUG=1 打印接管/刷新/归还，供实测校验。"""
         now = self.time
         debug = bool(os.environ.get("STEER_DEBUG"))
@@ -1441,9 +1452,10 @@ class MyBot(AresBot):
             if not u.is_selected:
                 continue
             tag = u.tag
+            is_worker = u.type_id.name in ("PROBE", "SCV", "DRONE")
             already = tag in self._player_ctrl
             has_cmd = tag in cmd_tags
-            if not already and not has_cmd:
+            if not already and not has_cmd and not is_worker:
                 continue  # 选中但还没下命令 → 先不让权（严格"操作即让权"）
             if not already:
                 prev = self._current_role(tag)
@@ -1454,9 +1466,12 @@ class MyBot(AresBot):
                 # 换别的矿工重派同一建筑。
                 release_from_build_tracker(self.mediator, tag)
                 self._player_ctrl[tag] = {
-                    "role": prev,
+                    # 原建造任务已从 tracker 摘除，不能恢复无主 BUILDER role。
+                    "role": UnitRole.GATHERING.name if is_worker else prev,
                     "until": now + player_yield_for_ability(cmd_ability.get(tag, "")),
                 }
+                if is_worker and cmd_ability.get(tag, "").startswith("BUILD"):
+                    self._player_ctrl[tag]["build_until"] = now + _PLAYER_BUILD_MAX_YIELD
                 self._events.append(
                     {"t": round(now, 1), "msg": f"司令接管 {u.type_id.name}"}
                 )
@@ -1467,13 +1482,26 @@ class MyBot(AresBot):
                 self._player_ctrl[tag]["until"] = now + player_yield_for_ability(
                     cmd_ability.get(tag, "")
                 )
+                if is_worker:
+                    if cmd_ability.get(tag, "").startswith("BUILD"):
+                        self._player_ctrl[tag]["build_until"] = now + _PLAYER_BUILD_MAX_YIELD
+                    else:
+                        self._player_ctrl[tag].pop("build_until", None)
                 if debug:
                     print(f"[player-ctrl] t={now:.1f} 刷新 tag={tag}", flush=True)
 
         for tag in list(self._player_ctrl):
+            unit = self.all_own_units.find_by_tag(tag)
+            if unit is not None and unit.type_id.name in ("PROBE", "SCV", "DRONE"):
+                if unit.is_selected:
+                    self._player_ctrl[tag]["until"] = max(
+                        self._player_ctrl[tag]["until"], now + _PLAYER_YIELD
+                    )
+                if (now < self._player_ctrl[tag].get("build_until", 0)
+                        and player_worker_building(unit)):
+                    continue
             if now >= self._player_ctrl[tag]["until"]:
                 prev = self._player_ctrl.pop(tag)["role"]
-                unit = self.all_own_units.find_by_tag(tag)
                 if unit is not None:
                     # prev 正常都有;拿不到(接管瞬间的一帧窗口)给兜底 role —— 别让它
                     # 滞留在 PERSISTENT_BUILDER 永远不干活

@@ -8,6 +8,7 @@ import sys
 import unittest
 from collections import defaultdict
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _ROOT = os.path.dirname(_HERE)
@@ -24,10 +25,57 @@ from ares.consts import UnitRole  # noqa: E402
 from sc2.ids.unit_typeid import UnitTypeId as UnitID  # noqa: E402
 
 from bot.main import (  # noqa: E402
+    MyBot,
     recall_pivot_scout_after_intel,
     recall_scouting_workers,
     release_from_build_tracker,
 )
+
+
+class TestPlayerWorkerControl(unittest.TestCase):
+    def test_selected_worker_is_protected_then_build_order_survives_timeout(self):
+        worker = SimpleNamespace(tag=7, type_id=SimpleNamespace(name="PROBE"),
+                                 is_selected=True, orders=[])
+        mediator = MagicMock()
+        mediator.get_building_tracker_dict = {}
+        mediator.get_building_counter = defaultdict(int)
+        ai = SimpleNamespace(time=0.0, state=SimpleNamespace(actions_unit_commands=[]),
+                             units=[worker], all_own_units=SimpleNamespace(find_by_tag=lambda tag: worker),
+                             mediator=mediator, _player_ctrl={}, _events=[],
+                             _current_role=lambda tag: UnitRole.BUILDING.name)
+        MyBot._handle_player_control(ai)
+        mediator.assign_role.assert_called_with(tag=7, role=UnitRole.PERSISTENT_BUILDER)
+        self.assertIn(7, ai._player_ctrl)
+
+        ai.time = 1.0
+        ai.state.actions_unit_commands = [SimpleNamespace(
+            unit_tags=[7], ability_id=SimpleNamespace(name="BUILD_NEXUS"))]
+        MyBot._handle_player_control(ai)
+        worker.is_selected = False
+        worker.orders = [SimpleNamespace(ability=SimpleNamespace(id=SimpleNamespace(name="BUILD_NEXUS")))]
+        ai.state.actions_unit_commands = []
+        ai.time = 40.0
+        MyBot._handle_player_control(ai)
+        self.assertIn(7, ai._player_ctrl)
+
+        worker.orders = []
+        MyBot._handle_player_control(ai)
+        self.assertNotIn(7, ai._player_ctrl)
+        mediator.assign_role.assert_called_with(tag=7, role=UnitRole.GATHERING)
+
+    def test_selected_worker_stays_protected_without_commands(self):
+        worker = SimpleNamespace(tag=8, type_id=SimpleNamespace(name="PROBE"),
+                                 is_selected=True, orders=[])
+        mediator = MagicMock()
+        mediator.get_building_tracker_dict = {}
+        ai = SimpleNamespace(time=0.0, state=SimpleNamespace(actions_unit_commands=[]),
+                             units=[worker], all_own_units=SimpleNamespace(find_by_tag=lambda tag: worker),
+                             mediator=mediator, _player_ctrl={}, _events=[],
+                             _current_role=lambda tag: UnitRole.GATHERING.name)
+        MyBot._handle_player_control(ai)
+        ai.time = 20.0
+        MyBot._handle_player_control(ai)
+        self.assertIn(8, ai._player_ctrl)
 
 
 def _fake_mediator(tracker: dict, counter) -> SimpleNamespace:
