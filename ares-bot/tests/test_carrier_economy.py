@@ -8,7 +8,11 @@ from bot.production_plans import carrier_gas_limited_expand
 class CarrierEconomyTests(unittest.TestCase):
     def test_second_base_and_air_upgrade_chain(self):
         flow = FlowConfig.load("carrier")
-        self.assertEqual((flow.auto_expand.at, flow.auto_expand.to), (210, 2))
+        self.assertEqual(
+            (flow.auto_expand.max_bases, flow.auto_expand.when_workers,
+             flow.auto_expand.advantage_supply, flow.auto_expand.first_expand_at),
+            (6, 16, 12, 150.0),
+        )
         for kind in ("PROTOSSAIRWEAPONS", "PROTOSSAIRARMORS", "PROTOSSSHIELDS"):
             for level in (1, 2, 3):
                 self.assertIn(f"{kind}LEVEL{level}", flow.upgrades)
