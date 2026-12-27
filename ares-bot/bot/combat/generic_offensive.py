@@ -16,10 +16,11 @@ from typing import TYPE_CHECKING
 
 from ares import ManagerMediator, UnitTreeQueryType
 from ares.behaviors.combat import CombatManeuver
-from ares.behaviors.combat.individual import AMove, PathUnitToTarget, StutterUnitBack
+from ares.behaviors.combat.individual import AMove, AttackTarget, PathUnitToTarget, StutterUnitBack
 from cython_extensions.combat_utils import cy_pick_enemy_target
 from cython_extensions.units_utils import cy_in_attack_range
 from sc2.unit import Unit
+from sc2.ids.unit_typeid import UnitTypeId as UnitID
 from sc2.units import Units
 
 from bot.combat.base_unit import BaseUnit
@@ -40,6 +41,14 @@ def _pick_focus(enemies, focus, origin=None) -> Unit:
     if chosen is not None:
         return chosen
     return cy_pick_enemy_target(enemies)
+
+
+def carrier_medivac_target(unit, enemies):
+    """只点可见且在放机距离内的医疗运输机，不为追击深入。"""
+    candidates = [e for e in enemies if e.type_id == UnitID.MEDIVAC
+                  and not e.is_memory and getattr(e, "can_be_attacked", True)
+                  and unit.distance_to(e) <= 8.0 + unit.radius + e.radius]
+    return min(candidates, key=unit.distance_to, default=None)
 
 
 @dataclass
@@ -85,6 +94,23 @@ class GenericOffensive(BaseUnit):
         for unit in units:
             maneuver_plan: CombatManeuver = CombatManeuver()
             enemy_near: Units = near[unit.tag].filter(lambda u: not u.is_memory)
+            # 航母没有常规武器射程，不能用 cy_in_attack_range 判放机；
+            # 司令显式焦点优先，未指定时优先点掉可及的医疗运输机。
+            medivac = (carrier_medivac_target(unit, enemy_near)
+                       if unit.type_id == UnitID.CARRIER and not focus else None)
+            if medivac is not None:
+                maneuver_plan.add(AttackTarget(unit, medivac))
+                self.ai.register_behavior(maneuver_plan)
+                continue
+            if unit.type_id == UnitID.CARRIER:
+                # 航母本体没有常规武器冷却，不能用普通风筝行为判能否攻击。
+                targets = [enemy for enemy in enemy_near
+                           if getattr(enemy, "can_be_attacked", True)
+                           and unit.distance_to(enemy) <= 8.0 + unit.radius + enemy.radius]
+                if targets:
+                    maneuver_plan.add(AttackTarget(unit, _pick_focus(targets, focus, origin=unit)))
+                    self.ai.register_behavior(maneuver_plan)
+                    continue
             in_range: list[Unit] = cy_in_attack_range(unit, enemy_near)
 
             # O148-②(o147 系列守军战损复盘):防守战伤兵后拉 —— 盾+血 <30%

@@ -96,6 +96,9 @@ class BuildStructure(MacroBehavior):
     find_alternative: bool = True
 
     def execute(self, ai: "AresBot", config: dict, mediator: ManagerMediator) -> bool:
+        # 后续版本 O1/O6：无资金不派建造工人，避免走到工地后干等。
+        if not ai.can_afford(self.structure_id):
+            return False
         if self.structure_id not in STRUCTURE_TO_BUILDING_SIZE:
             logger.error(
                 f"Invalid structure type passed to `BuildStructure`: "

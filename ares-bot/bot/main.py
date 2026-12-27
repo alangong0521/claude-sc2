@@ -897,6 +897,8 @@ class MyBot(AresBot):
         self._o11_released_at: dict = {}
 
     async def on_step(self, iteration: int) -> None:
+        # 必须先于父类的 building manager 和开局建造器，避免本帧先抢走选中的工人。
+        self._handle_player_control()
         await super(MyBot, self).on_step(iteration)
 
         if iteration == 0 and not os.environ.get("STEER_NO_RESET"):
@@ -1092,6 +1094,9 @@ class MyBot(AresBot):
         if self._scout_done:
             # 已经派过一个了：活着的就管它撤回，死了不补
             scout = self.units.find_by_tag(self._scout_tag) if self._scout_tag else None
+            if scout is not None and scout.tag in getattr(self, "_player_ctrl", {}):
+                self._scout_tag = None
+                return
             if scout is not None:
                 # O22: 途中遇敌(marine/坦克等)立即逃跑 —— 邻近 <_SCOUT_FLEE_RADIUS 格内有
                 # 敌地面作战单位 → gather(home_mineral) 撤退。优先级高于摸敌家撤回/idle 推进,
@@ -1490,6 +1495,13 @@ class MyBot(AresBot):
                 if debug:
                     print(f"[player-ctrl] t={now:.1f} 刷新 tag={tag}", flush=True)
 
+            if has_cmd and is_worker:
+                if cmd_ability.get(tag, "").startswith("BUILD"):
+                    self._player_ctrl[tag]["until"] = now + _PLAYER_BUILD_YIELD
+                    self._player_ctrl[tag]["build_until"] = now + _PLAYER_BUILD_MAX_YIELD
+                else:
+                    self._player_ctrl[tag].pop("build_until", None)
+
         for tag in list(self._player_ctrl):
             unit = self.all_own_units.find_by_tag(tag)
             if unit is not None and unit.type_id.name in ("PROBE", "SCV", "DRONE"):
@@ -1504,7 +1516,7 @@ class MyBot(AresBot):
                 prev = self._player_ctrl.pop(tag)["role"]
                 if unit is not None:
                     # prev 正常都有;拿不到(接管瞬间的一帧窗口)给兜底 role —— 别让它
-                    # 滞留在 PERSISTENT_BUILDER 永远不干活
+                    # 避免滞留在司令控制组永远不干活
                     role = UnitRole(prev) if prev else (
                         UnitRole.GATHERING
                         if unit.type_id.name in ("PROBE", "SCV", "DRONE")
